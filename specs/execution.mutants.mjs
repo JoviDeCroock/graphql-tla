@@ -236,6 +236,22 @@ export default [
       replace: "    : { groups: acc.groups, visited: acc.visited, failed: false };",
     },
     {
+      name: "lets the operation's variable through where the fragment's variable of that name has no value",
+      find: 'scope.fragment !== "" && fx().fragments.get(scope.fragment)!.variableDefinitions.some((d) => d.name === name);',
+      replace: 'scope.fragment !== "" && scope.values.some((b) => b.name === name);',
+    },
+    {
+      name: "collects an inline fragment's selections with the operation's variables",
+      find: "          : collect(objectType, selection.selectionSet, scope, 0, acc)",
+      replace: "          : collect(objectType, selection.selectionSet, OPERATION, 0, acc)",
+    },
+    {
+      name: "reads a spread's own @skip and @include with the variables of the fragment it spreads",
+      find: "  !isIncluded(selection, scope)\n    ? acc",
+      replace:
+        '  !isIncluded(selection, selection.kind === "fragmentSpread" ? { fragment: selection.name, values: [] } : scope)\n    ? acc',
+    },
+    {
       name: "gives an object whose sub-selection can't be collected no fields, instead of an error",
       find: "  cannotCollect(positionOf(path), outcome) ||\n",
       replace: "",

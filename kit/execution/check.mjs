@@ -20,6 +20,7 @@ import * as graphql from "graphql17";
 import { REPORT_FORMAT, provenance, section } from "../report.mjs";
 import { CHECKS } from "./checks.mjs";
 import { REPORT_CONTROLS } from "./controls.mjs";
+import { FRAGMENT_ARGUMENTS } from "../fixtures.mjs";
 import { isOutsideCheck, outsideCheck, outsideSpec } from "./outside.mjs";
 import { protocolControls } from "./protocol-controls.mjs";
 import { positions, startOf } from "./positions.mjs";
@@ -38,14 +39,13 @@ const isFatal = (id, strict) => LEVEL.get(id) === "MUST" || LEVEL.get(id) === "A
 
 // A fixture outside the spec (outside.mjs) runs something no release has:
 // graphql-js 17's @experimental_disableErrorPropagation, or the fragment
-// arguments proposal. What it changes is the response, so each failure of
-// the response (its data and errors) counts under the fixture's INFO check
-// instead of its own. Protocol problems and the checks on resolver calls
-// don't depend on it, and keep their own checks and levels.
-const KEEP_OUTSIDE_SPEC = new Set(["protocol", "callsOnce", "callsSelected", "callsReachable", "mutationFieldsOnce", "calledSerially", "parentValue"]);
+// arguments proposal. Each failure in it counts under the fixture's INFO
+// check instead of its own, but for the checks its kind keeps: protocol
+// problems and the informational checks on calls always, and with error
+// propagation off, which changes only the response, every check on calls.
 const gradedAs = (fixture, id) => {
   const outside = outsideSpec(fixture);
-  return outside && !KEEP_OUTSIDE_SPEC.has(id) ? outside.check : id;
+  return outside && !outside.keeps.has(id) ? outside.check : id;
 };
 // The INFO check among these that says a failure is outside the spec, if any.
 const outsideAmong = (ids) => ids.find(isOutsideCheck);
@@ -704,7 +704,12 @@ export const normalize = (fixture, c) => {
   for (const error of errors) {
     if (!isMap(error)) continue;
     if (!Array.isArray(error.locations) || error.locations.length === 0) {
-      warn("errorLocationsPresent", "execution errors raised at a field have no locations (§7.1.6: should)");
+      // With fragment arguments, an error at a path where no outcome raised
+      // one is that of a spread whose arguments couldn't be coerced. The
+      // proposal names no syntax element for it, so its locations aren't
+      // graded (docs/fragment-arguments.md).
+      const ofSpread = fixture.requires?.includes(FRAGMENT_ARGUMENTS) && Array.isArray(error.path) && !raised.has(pathKey(error.path.map(String)));
+      if (!ofSpread) warn("errorLocationsPresent", "execution errors raised at a field have no locations (§7.1.6: should)");
       continue;
     }
     if (!Array.isArray(error.path) || !raised.has(pathKey(error.path.map(String)))) continue;
@@ -1468,14 +1473,15 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
   const failuresByTla = new Map(cases.map((c, i) => [c.tla, results[i].failures]));
   // Whether a case in a fixture outside the spec broke something that
   // counts under the fixture's INFO check.
-  const brokeOutside = (raw, fixture) => {
-    const m = malformedOf.get(raw);
-    if (m) return m.ids.some((id) => isOutsideCheck(gradedAs(fixture, id)));
-    return (
-      (warningsOf.get(raw) ?? []).some((w) => isOutsideCheck(w.id)) ||
-      (failuresByTla.get(tlaOf.get(raw)) ?? []).some((f) => isOutsideCheck(gradedAs(fixture, f)))
+  // A malformed case counts too with what the reference found in the part
+  // of it that could still be checked (its partial).
+  const failuresOfPartial = new Map(partials.map((p, i) => [p, partialResults[i].failures]));
+  const brokeOutside = (raw, fixture) =>
+    (malformedOf.get(raw)?.ids ?? []).some((id) => isOutsideCheck(gradedAs(fixture, id))) ||
+    (warningsOf.get(raw) ?? []).some((w) => isOutsideCheck(w.id)) ||
+    [...(failuresByTla.get(tlaOf.get(raw)) ?? []), ...(failuresOfPartial.get(malformedOf.get(raw)?.partial) ?? [])].some((f) =>
+      isOutsideCheck(gradedAs(fixture, f)),
     );
-  };
 
   // Checks made before the reference, over every case submitted. In a
   // fixture outside the spec, the checks graded as its INFO check apply

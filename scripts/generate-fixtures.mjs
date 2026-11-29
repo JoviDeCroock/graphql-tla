@@ -185,10 +185,11 @@ const readVariant = (file, id, headerVariables) => {
   const variables = { ...headerVariables };
   for (const definition of operation.variableDefinitions ?? []) {
     const name = definition.variable.name.value;
-    if (!(name in variables) && definition.defaultValue) {
+    if (!Object.hasOwn(variables, name) && definition.defaultValue) {
       variables[name] = definition.defaultValue.value;
     }
-    if (!(name in variables)) throw new Error(`${file}: no value for $${name}`);
+    if (!Object.hasOwn(variables, name)) throw new Error(`${file}: no value for $${name}: the specs model an operation's variables as Booleans that have a value`);
+    if (typeof variables[name] !== "boolean") throw new Error(`${file}: $${name} is ${JSON.stringify(variables[name])}: the specs model an operation's variables as Booleans that have a value`);
   }
 
   const types = {};
@@ -277,6 +278,15 @@ const readVariant = (file, id, headerVariables) => {
   }
   if (incremental.length > 0 && (operation.directives ?? []).some((d) => d.name.value === "experimental_disableErrorPropagation")) {
     throw new Error(`${file}: @defer and @stream without error propagation; the specs don't model the two together`);
+  }
+
+  // A fixture's failures count under one informational check
+  // (kit/execution/outside.mjs), and none says both of fragment arguments
+  // and error propagation off.
+  const usesFragmentArguments =
+    Object.values(fragments).some((f) => (f.variableDefinitions ?? []).length > 0) || /\.\.\.\s*[_A-Za-z][_0-9A-Za-z]*\s*\(/.test(text.replace(/#.*$/gm, ""));
+  if (usesFragmentArguments && (operation.directives ?? []).some((d) => d.name.value === "experimental_disableErrorPropagation")) {
+    throw new Error(`${file}: fragment arguments with error propagation off: no informational check covers the two together`);
   }
 
   return {

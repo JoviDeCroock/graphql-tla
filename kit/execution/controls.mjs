@@ -739,4 +739,62 @@ export const REPORT_CONTROLS = [
       return problems.join("; ");
     },
   },
+  {
+    name: "a dropped error in a fragment arguments fixture is counted, also in a case with a call it doesn't select",
+    strict: true,
+    bases: [(c, fixture) => withFragmentArguments(fixture) && hasErrors(c) && c.trace.some((e) => e.call?.length === 1)],
+    // One case with both faults: its errors dropped, and a root resolver
+    // called at a field the operation doesn't select.
+    make: ([c]) => {
+      const call = c.trace.find((e) => e.call?.length === 1);
+      return [{ ...c, response: withoutErrors(c.response, () => false), trace: [...c.trace, { ...call, call: ["notSelected"] }] }];
+    },
+    expect: (report) => {
+      const problems = [];
+      const info = check(report, "fragmentArguments");
+      if (info.failing !== 1 || info.cases !== 1) problems.push(`fragmentArguments fails on ${info.failing} of ${info.cases} cases, not 1 of 1`);
+      if (check(report, "callsSelected").failing !== 1) problems.push(`callsSelected fails on ${check(report, "callsSelected").failing} cases, not 1`);
+      return problems.join("; ");
+    },
+  },
+  {
+    name: "a wrong parent value in a fragment arguments fixture is informational",
+    strict: true,
+    bases: [(c, fixture) => withFragmentArguments(fixture) && c.trace.some((e) => e.call?.length === 1 && "parent" in e)],
+    // The first root call is given something that isn't the initial value.
+    make: ([c]) => {
+      const i = c.trace.findIndex((e) => e.call?.length === 1 && "parent" in e);
+      return [{ ...c, trace: c.trace.map((e, k) => (k === i ? { ...e, parent: "wrong" } : e)) }];
+    },
+    expect: (report, [c]) => {
+      const problems = [];
+      const info = check(report, "fragmentArguments");
+      if (info.failing !== 1 || info.cases !== 1) problems.push(`fragmentArguments fails on ${info.failing} of ${info.cases} cases, not 1 of 1`);
+      const own = check(report, "parentValue");
+      if (own.cases !== 0 || own.failing !== 0) problems.push(`parentValue, a MUST with sections, was graded on ${own.cases} cases of a proposal's fixture and fails on ${own.failing}`);
+      if (fixtureOf(report, c.fixture).status !== "pass") problems.push(`${c.fixture} fails, though what it broke is informational`);
+      return problems.join("; ");
+    },
+  },
+  {
+    name: "an error of a spread whose arguments can't be coerced needs no locations",
+    strict: true,
+    // A case whose only error is at a position where no resolver raised: the
+    // field whose sub-selection couldn't be collected.
+    bases: [
+      (c, fixture) =>
+        withFragmentArguments(fixture) &&
+        c.response?.errors?.length === 1 &&
+        Array.isArray(c.response.errors[0].path) &&
+        c.trace.some((e) => e.settle && e.settle.join("/") === c.response.errors[0].path.join("/") && e.outcome?.kind === "object"),
+    ],
+    make: ([c]) => [{ ...c, response: { ...c.response, errors: c.response.errors.map(({ locations: _, ...e }) => e) } }],
+    expect: (report) => {
+      const problems = [];
+      const info = check(report, "fragmentArguments");
+      if (info.failing !== 0 || info.cases !== 1) problems.push(`fragmentArguments fails on ${info.failing} of ${info.cases} cases, not 0 of 1`);
+      if (check(report, "errorLocationsPresent").failing !== 0) problems.push("errorLocationsPresent fails");
+      return problems.join("; ");
+    },
+  },
 ];

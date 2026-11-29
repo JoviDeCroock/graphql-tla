@@ -1026,7 +1026,15 @@ const controls = (lexCases, parseCases, proposalCases, sdlCases, printCases) => 
     });
   }
   const noSuchSyntax = proposalCases.find((c) => !c.result.ok && c.source === "{...F ( ) }");
-  if (noSuchSyntax && withArguments) add("a spread with no arguments between its parentheses is accepted", noSuchSyntax, withArguments.result);
+  // The tree a parser that takes `( )` would give: the spread with an
+  // Arguments node that has no argument.
+  const oneArgument = proposalWith(graphql17, "{...F (a: 1) }");
+  if (noSuchSyntax && oneArgument.ok) {
+    add("a spread with no arguments between its parentheses is accepted", noSuchSyntax, {
+      ok: true,
+      tree: rewrite(oneArgument.tree, (t) => (t.kind === "FragmentSpread" ? { ...t, children: [{ ...t.children[0], children: [] }, ...t.children.slice(1)] } : t)),
+    });
+  }
   // The same source without the proposal: September 2026 has no such syntax.
   const rejected = new Map(parseCases.filter((c) => !c.result.ok).map((c) => [c.source, c]));
   const alsoRead = (test) => proposalOk.find((c) => rejected.has(c.source) && hasNode(c.result.tree, test));

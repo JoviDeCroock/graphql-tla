@@ -55,7 +55,7 @@ export const positions = (fixture, trace) => {
   const lookup = (scope, name) =>
     scope.defined.has(name)
       ? { has: scope.values.has(name), value: scope.values.get(name) }
-      : { has: name in operationValues, value: operationValues[name] };
+      : { has: Object.hasOwn(operationValues, name), value: operationValues[name] };
   const scopedValues = (scope) => {
     const values = { ...operationValues };
     for (const name of scope.defined) {
