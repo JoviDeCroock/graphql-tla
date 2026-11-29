@@ -5824,6 +5824,141 @@
      }
     }
    ]
+  },
+  {
+   "name": "a deferred fragment completed without its data is informational, and a call the operation doesn't select is not",
+   "cases": [
+    {
+     "v": 1,
+     "fixture": "deferIf_on",
+     "trace": [
+      {
+       "call": [
+        "me"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      },
+      {
+       "settle": [
+        "me"
+       ],
+       "outcome": {
+        "kind": "object",
+        "type": "User",
+        "token": "o:me"
+       }
+      },
+      {
+       "call": [
+        "me",
+        "id"
+       ],
+       "type": "ID!",
+       "after": 1,
+       "parent": "o:me"
+      },
+      {
+       "settle": [
+        "me",
+        "id"
+       ],
+       "outcome": {
+        "kind": "leaf"
+       }
+      },
+      {
+       "call": [
+        "me",
+        "name"
+       ],
+       "type": "String",
+       "after": 2,
+       "parent": "o:me"
+      },
+      {
+       "settle": [
+        "me",
+        "name"
+       ],
+       "outcome": {
+        "kind": "null"
+       }
+      }
+     ],
+     "initialValue": "root",
+     "response": {
+      "data": {
+       "me": {
+        "id": "v"
+       }
+      },
+      "pending": [
+       {
+        "id": "0",
+        "path": [
+         "me"
+        ]
+       }
+      ],
+      "hasNext": true
+     },
+     "incremental": {
+      "at": 4,
+      "updates": [
+       {
+        "at": 6,
+        "response": {
+         "hasNext": false,
+         "completed": [
+          {
+           "id": "0"
+          }
+         ]
+        }
+       }
+      ],
+      "ended": "done"
+     }
+    },
+    {
+     "v": 1,
+     "fixture": "defer",
+     "trace": [
+      {
+       "call": [
+        "me"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      },
+      {
+       "settle": [
+        "me"
+       ],
+       "outcome": {
+        "kind": "null"
+       }
+      },
+      {
+       "call": [
+        "notSelected"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      }
+     ],
+     "initialValue": "root",
+     "response": {
+      "data": {
+       "me": null
+      }
+     }
+    }
+   ]
   }
  ]
 }
