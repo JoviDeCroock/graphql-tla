@@ -1,0 +1,268 @@
+// Bugs planted in Incremental.tla's reading of the incremental delivery
+// proposal (graphql-spec#1110). scripts/check.mjs checks each against
+// IncrementalVectors.tla with only `property` enabled.
+const file = "Incremental.tla";
+const module = "IncrementalVectors.tla";
+
+// A clause of StreamClauses that always holds.
+const clauseAlwaysHolds = (clause, property) => ({
+  name: `${clause} always holds`,
+  find: `   ${clause} |->`,
+  replace: `   ${clause} |-> TRUE \\/`,
+  property,
+});
+
+const mutants = [
+  // What turns a directive off, and what the service acted on.
+  {
+    name: "a variable that is false doesn't turn @defer or @stream off",
+    find: 'IN condition.variable \\in DOMAIN scoped /\\ scoped[condition.variable] = "false"',
+    replace: "IN FALSE",
+    property: "DeferredFragmentsHold",
+  },
+  {
+    name: "every @defer that is on is deferred, whatever the service announced",
+    find: "  /\\ Deferred(selection.defer.label, path) \\in x.plan.deferred\n",
+    replace: "",
+    property: "ExecutionPlansHold",
+  },
+  // Field collection.
+  {
+    name: "a fragment deferred inside another isn't its child",
+    find: "                                     THEN Append(usage, Deferred(selection.defer.label, path))",
+    replace: "                                     THEN <<Deferred(selection.defer.label, path)>>",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a deferred visit of a fragment hides a later visit that isn't deferred",
+    find: '                           ELSE IF Visit(selection.name, FALSE, "") \\in acc.visited \\/ visit \\in acc.visited THEN acc',
+    replace: "                           ELSE IF \\E v \\in acc.visited : v.name = selection.name THEN acc",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a fragment spread under one @defer isn't collected again under another",
+    find: "                              IF defers THEN Visit(selection.name, TRUE, selection.defer.label)",
+    replace: '                              IF defers THEN Visit(selection.name, TRUE, "")',
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a field's sub-selections forget the fragment the field was deferred in",
+    find: "                             details[i].fragmentVariables, details[i].usage, 1,",
+    replace: "                             details[i].fragmentVariables, NoUsage, 1,",
+    property: "DeferredFragmentsHold",
+  },
+  // The execution plan.
+  {
+    name: "a field also selected outside every @defer is still deferred",
+    find: "  LET all == {details[i].usage : i \\in DOMAIN details} IN\n  IF NoUsage \\in all THEN {}",
+    replace: "  LET all == {details[i].usage : i \\in DOMAIN details} \\ {NoUsage} IN\n  IF NoUsage \\in all THEN {}",
+    property: "DeferredFragmentsHold",
+  },
+  {
+    name: "a field of a fragment and of one deferred inside it belongs to both",
+    find: "  ELSE {u \\in all : ~\\E v \\in all : IsAncestor(v, u)}",
+    replace: "  ELSE all",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a unit executes every field of its objects, deferred or not",
+    find: "Mine(grouped, unit) == SelectSeq(grouped, LAMBDA g : FilteredUsages(g.fields) = unit)",
+    replace: "Mine(grouped, unit) == grouped",
+    property: "DeferredFragmentsHold",
+  },
+  // @stream.
+  {
+    name: "a streamed list completes all its items with the list",
+    find: "  IF ~outer \\/ StreamsAt(x, path, details) = {} THEN length\n",
+    replace: "  IF TRUE THEN length\n",
+    property: "StreamsHold",
+  },
+  {
+    name: "a streamed list's initial items are all the client ends up with",
+    find: "                      IN IF held > sent THEN held - sent ELSE 0]",
+    replace: "                      IN held]",
+    property: "StreamsHold",
+  },
+  {
+    name: "an item that fails a stream may still be sent",
+    find: '      failed |-> \\E r \\in results : r.kind = "error",\n      ordered |->\n        \\A i \\in 1..Least(count, length - held) :',
+    replace: "      failed |-> FALSE,\n      ordered |->\n        \\A i \\in 1..Least(count, length - held) :",
+    property: "StreamsHold",
+  },
+  {
+    name: "an incremental list result may bring more items than the list has",
+    find: "      whole |-> held + count <= length,",
+    replace: "      whole |-> TRUE,",
+    property: "StreamsHold",
+  },
+  {
+    name: "a stream is completed before its last item",
+    find: "       ELSE held = length\n",
+    replace: "       ELSE TRUE\n",
+    property: "StreamsHold",
+  },
+  {
+    name: "a stream may fail on an error that stayed inside a nullable item",
+    find: '        failures == {r \\in {ItemResult(x, path, i - 1) : i \\in (held + 1)..length} : r.kind = "error"}',
+    replace: '        failures == {r \\in {ItemResult(x, path, i - 1) : i \\in (held + 1)..length} : r.raised # {}}',
+    property: "StreamsHold",
+  },
+  // What had settled.
+  {
+    name: "a payload is checked against everything that settled, not what had when it was sent",
+    find: "  LET upTo == Least(n, Len(settles)) IN",
+    replace: "  LET upTo == Len(settles) IN",
+    property: "DeferredFragmentsHold",
+  },
+  // Incremental object results.
+  {
+    name: "an incremental object result may bring part of an execution group",
+    find: "        /\\ \\A unit \\in units : GroupKeys(x, position, unit) \\subseteq keys\n",
+    replace: "",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a field may be sent twice",
+    find: "      fresh |-> keys \\cap KeysOf(JsonAt(data, position)) = {} /\\ Cardinality(keys) = Len(entry.data.entries),",
+    replace: "      fresh |-> TRUE,",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a failed execution group's data may be sent",
+    find: '      failed |-> \\E r \\in results : r.kind = "error",\n      ordered |->\n        \\A unit \\in units :',
+    replace: "      failed |-> FALSE,\n      ordered |->\n        \\A unit \\in units :",
+    property: "DeferredFragmentsHold",
+  },
+  {
+    name: "an incremental object result may come under any fragment's id",
+    find: "          /\\ Deferred(notice.label, notice.path) \\in FragmentsOf(unit)\n",
+    replace: "          /\\ TRUE\n",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "an incremental object result needn't come under the notice with the longest path",
+    find: "          /\\ \\A other \\in FragmentsOf(unit) : Len(other.path) <= Len(notice.path),",
+    replace: "          /\\ TRUE,",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "an incremental object result's subPath is ignored",
+    find: "  ELSE NoticeOf(notices, entry.id).path \\o entry.subPath",
+    replace: "  ELSE NoticeOf(notices, entry.id).path",
+    property: "ExecutionPlansHold",
+  },
+  // Completion notices.
+  {
+    name: "a fragment may be completed with errors though nothing failed",
+    find: "       THEN /\\ \\E r \\in failures : \\E i \\in DOMAIN completion.errors : completion.errors[i] \\in r.cause\n            /\\ ErrorsWereRaised(completion.errors, failures)\n       ELSE \\A g \\in groups",
+    replace: "       THEN TRUE\n       ELSE \\A g \\in groups",
+    property: "DeferredFragmentsHold",
+  },
+  {
+    name: "a fragment may be completed before all its data is with the client",
+    find: "       ELSE \\A g \\in groups : GroupKeys(x, g.path, g.unit) \\subseteq KeysOf(JsonAt(data, g.path))",
+    replace: "       ELSE TRUE",
+    property: "DeferredFragmentsHold",
+  },
+  {
+    name: "a fragment is complete once the fields at its own position are there, whatever it adds deeper",
+    find: "                         : path \\in ObjectPaths(data, <<>>)}",
+    replace: "                         : path \\in {notice.path}}",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "of two fragments that share a failed group, one may be completed without errors",
+    find: "                          : unit \\in {u \\in GroupsAt(x, path) : fragment \\in FragmentsOf(u)}}",
+    replace: "                          : unit \\in {u \\in GroupsAt(x, path) : FragmentsOf(u) = {fragment}}}",
+    property: "ExecutionPlansHold",
+  },
+  // Pending notices.
+  {
+    name: "a pending notice may name a @defer that isn't at its position, or is off",
+    find: "    \\E u \\in DOMAIN usage : usage[u] = Deferred(label, path)\n",
+    replace: "    TRUE\n",
+    property: "NoticesHold",
+  },
+  {
+    name: "a pending notice may come before the client has its position",
+    find: '             \\/ isDefer(k, notice) /\\ at.kind = "object",',
+    replace: "             \\/ isDefer(k, notice),",
+    property: "NoticesHold",
+  },
+  {
+    name: "one directive may be announced twice at one position",
+    find: "     /\\ \\A i, j \\in DOMAIN all : i # j => (all[i].label # all[j].label \\/ all[i].path # all[j].path)\n",
+    replace: "",
+    property: "NoticesHold",
+  },
+  {
+    name: "an incremental result may come after its notice was completed",
+    find: "       /\\ payloads[k].incremental[i].id \\notin ClosedUpTo(payloads, k - 1),",
+    replace: "       /\\ TRUE,",
+    property: "NoticesHold",
+  },
+  {
+    name: "a notice may be completed twice",
+    find: "          /\\ payloads[k].completed[i].id \\notin ClosedUpTo(payloads, k - 1)\n",
+    replace: "",
+    property: "NoticesHold",
+  },
+  // Errors.
+  {
+    name: "two completion notices may not report the same error",
+    find: "sent == payloads[1].errors \\o Flatten([k \\in DOMAIN payloads |->\n                Flatten([i \\in DOMAIN payloads[k].incremental |-> payloads[k].incremental[i].errors])])",
+    replace:
+      "sent == payloads[1].errors \\o Flatten([k \\in DOMAIN payloads |->\n                Flatten([i \\in DOMAIN payloads[k].incremental |-> payloads[k].incremental[i].errors])\n                  \\o Flatten([i \\in DOMAIN payloads[k].completed |-> payloads[k].completed[i].errors])])",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a completion notice may repeat an error",
+    find: "          Unique(payloads[k].completed[i].errors),",
+    replace: "          TRUE,",
+    property: "ErrorsHold",
+  },
+  {
+    name: "errors beside an incremental result aren't checked against what was raised in it",
+    find: "     /\\ everyEntry(LAMBDA k, i : ErrorsWereRaised(payloads[k].incremental[i].errors, view(k, i).results)),",
+    replace: "     /\\ TRUE,",
+    property: "ErrorsHold",
+  },
+  {
+    name: "a null an error caused inside an incremental result needn't be reported",
+    find: "          v.failed \\/ NullsExplained(payloads[k].incremental[i].errors, v.results)),",
+    replace: "          TRUE),",
+    property: "ErrorsHold",
+  },
+  // The proposal's own examples.
+  {
+    name: "a stream needn't be completed (Appendix E, Example 1, as printed)",
+    find: "     \\A i \\in DOMAIN all : all[i].id \\in ClosedUpTo(payloads, Len(payloads)),",
+    replace: "     \\A i \\in DOMAIN all : all[i].id \\in ClosedUpTo(payloads, Len(payloads)) \\/ StreamKnownAt(X(Len(payloads)), all[i].label, all[i].path),",
+    property: "ProposalExamplesHold",
+  },
+  {
+    name: "data both fragments contain may only come under the first one's id (Appendix E, Example 2)",
+    find: "          /\\ Deferred(notice.label, notice.path) \\in FragmentsOf(unit)\n",
+    replace: "          /\\ \\A other \\in FragmentsOf(unit) : other = Deferred(notice.label, notice.path) \\/ notice.label = \"homeWorldDefer\"\n",
+    property: "ProposalExamplesHold",
+  },
+  // Every clause counts.
+  clauseAlwaysHolds("complete", "DeferredFragmentsHold"),
+  clauseAlwaysHolds("dataMatches", "DeferredFragmentsHold"),
+  clauseAlwaysHolds("keyOrder", "ErrorsHold"),
+  clauseAlwaysHolds("errorsWereRaised", "ErrorsHold"),
+  clauseAlwaysHolds("errorPathsUnique", "ErrorsHold"),
+  clauseAlwaysHolds("errorsInsideNulls", "ErrorsHold"),
+  clauseAlwaysHolds("nullsExplained", "ErrorsHold"),
+  clauseAlwaysHolds("pendingIdUnique", "NoticesHold"),
+  clauseAlwaysHolds("pendingKnown", "NoticesHold"),
+  clauseAlwaysHolds("initialCount", "StreamsHold"),
+  clauseAlwaysHolds("incrementalKnown", "NoticesHold"),
+  clauseAlwaysHolds("incrementalOwner", "ExecutionPlansHold"),
+  clauseAlwaysHolds("completedKnown", "NoticesHold"),
+  clauseAlwaysHolds("completedMatches", "StreamsHold"),
+  clauseAlwaysHolds("pendingCompleted", "NoticesHold"),
+  clauseAlwaysHolds("hasNext", "NoticesHold"),
+];
+
+export default mutants.map((m) => ({ file, module, ...m }));
