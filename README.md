@@ -11,7 +11,9 @@
   - the response format (§7).
 - **A conformance kit**, [`kit/`](kit), that drives a GraphQL implementation through a small adapter and checks every answer against the references: execution responses, and in the other areas parsing, validation, coercion, schema validity, introspection and schema coordinates. Ten adapters cover eleven implementations (graphql-js 16 and 17 share one), and the [conformance sheet](conformance/README.md) records what each one passes and breaks.
 - **Models of behaviour over time:** mutations, subscriptions, `@defer` and `@stream`.
-- **One proposal, stated next to the spec:** fragment arguments ([graphql-spec#1081](https://github.com/graphql/graphql-spec/pull/1081)), in the parser, validation, coercion and execution references, switched off for everything that grades September 2026. See [docs/fragment-arguments.md](docs/fragment-arguments.md).
+- **Two proposals, stated next to the spec** and switched off for everything that grades September 2026:
+  - fragment arguments ([graphql-spec#1081](https://github.com/graphql/graphql-spec/pull/1081)), in the parser, validation, coercion and execution references. See [docs/fragment-arguments.md](docs/fragment-arguments.md).
+  - incremental delivery, `@defer` and `@stream` ([graphql-spec#1110](https://github.com/graphql/graphql-spec/pull/1110)), in validation, in a reference of its own that says which incremental streams the proposal allows, and in the kit, which follows a stream result by result. See [docs/incremental-delivery.md](docs/incremental-delivery.md).
 
 **Editions.** The kit grades the [September 2026 edition](https://spec.graphql.org/September2026/), the latest release. Some of its rules are newer than the October 2021 edition: every one of them first appeared in September 2025 or September 2026, and the kit labels the vectors, checks and findings that rely on one with that release ("since September 2025", "new in September 2026"). Where September 2025 or October 2021 gives a rule another level (a SHOULD where September 2026 has a MUST, for example), the check says so, and `introspect` can also grade an implementation's October 2021 or September 2025 introspection types. That way an implementation of an older edition can tell which of its failures that edition shares. Section numbers and links ([`kit/spec-sections.json`](kit/spec-sections.json)) are September 2026's. The references were written from the working draft at graphql/graphql-spec@bfcc722b32f4, which differs from September 2026 only editorially and numbers its sections the same.
 
@@ -41,9 +43,10 @@ fixtures/*.graphql ──generate──▶ specs/lib/fixtures.ts ──▶ specs
 | Introspection | [`Introspection.tla`](specs/Introspection.tla) | §4: the `__schema` a service must return. |
 | Validation | [`Validation.tla`](specs/Validation.tla) | §5: every rule, each returning its violations. |
 | Coercion | [`Coercion.tla`](specs/Coercion.tla) | §3.5 and §3.9–§3.12 input coercion, `GetOperation`, `CoerceVariableValues`, `CoerceArgumentValues`, a subscription's source stream (`CreateSourceEventStream`), and request errors (§7.1). |
+| Incremental delivery | [`Incremental.tla`](specs/Incremental.tla) | The proposal graphql-spec#1110, on top of `Reference.tla`: field collection with defer usages, the execution plan, and the clauses that say whether a stream of results is one the proposal allows for what the resolvers did. |
 | Scenarios | [`mutation.ts`](specs/mutation.ts), [`subscription.ts`](specs/subscription.ts), [`defer.ts`](specs/defer.ts), [`stream.ts`](specs/stream.ts) | Step-by-step models of behaviour over time. |
 
-Fixtures are plain GraphQL. Each [`fixtures/*.graphql`](fixtures) file holds a schema, one operation and its fragments, plus optional headers: `# variables:` (the variable values), `# variants:` (several sets of variable values, each its own fixture, named `<file>_<variant>`), `# maxListLength:`, `# invalidResults:` (resolvers may return values of the wrong shape) and `# spec:` (the sections it exercises). The 26 files make 31 fixtures:
+Fixtures are plain GraphQL. Each [`fixtures/*.graphql`](fixtures) file holds a schema, one operation and its fragments, plus optional headers: `# variables:` (the variable values), `# variants:` (several sets of variable values, each its own fixture, named `<file>_<variant>`), `# maxListLength:`, `# invalidResults:` (resolvers may return values of the wrong shape) and `# spec:` (the sections it exercises). The 39 files make 46 fixtures:
 
 - `nullPropagation`: Non-Null chains and `data: null`.
 - `lists`: `[Post!]` and `[String]!`, with items completing in parallel.
@@ -69,6 +72,7 @@ Fixtures are plain GraphQL. Each [`fixtures/*.graphql`](fixtures) file holds a s
 - `subscriptionAlias`: an aliased root field selected twice, once through a fragment.
 - `noPropagation`: execution without error propagation (graphql-js 17's `@experimental_disableErrorPropagation`).
 - `fragmentArguments` (two variants), `fragmentArgumentsDetails`, `fragmentArgumentsNull`: the fragment arguments proposal (graphql-spec#1081). A fragment's variables with defaults, shadowing and forwarding; a field selected both by the operation and inside a fragment, whose sub-selections keep their own variables; and a null for a Non-Null fragment variable. No release has these, so they run only for adapters with `fragment-arguments`, and their failures are informational.
+- `defer`, `deferNested`, `deferOverlap`, `deferPaths`, `deferSpreads`, `deferList`, `deferIf` (two variants), `deferFragmentArguments`, `stream`, `streamNonNull`, `streamIf` (two variants), `deferStream`, `streamItems`: the incremental delivery proposal (graphql-spec#1110). A fragment that can fail; nested and overlapping fragments, and one spread twice; `@defer` under a list and inside streamed items; `if` as a variable and as a fragment variable; `@stream` on nullable and Non-Null items. `deferStream` and `deferOverlap` are the proposal's own examples. No release has these, so they run only for adapters with `incremental-defer` or `incremental-stream`, and the kit reports them under the informational checks `incrementalDefer` and `incrementalStream`.
 
 ## Running
 
@@ -101,7 +105,7 @@ The kit has seven areas. Each checks one part of the spec against its TLA+ refer
 
 | Area | Spec | Reference | How | Checks |
 | --- | --- | --- | --- | --- |
-| [`execution`](docs/conformance.md) | §6, §7, and §3's result coercion | `Reference.tla` | drives your resolvers through 31 fixtures, every outcome and schedule, and checks each response against every response the spec allows; with capabilities, also subscription streams (§6.2.3), the value each resolver was called on, and custom scalar and ID results | 47 |
+| [`execution`](docs/conformance.md) | §6, §7, and §3's result coercion | `Reference.tla` | drives your resolvers through 46 fixtures, every outcome and schedule, and checks each response against every response the spec allows; with capabilities, also subscription streams (§6.2.3), the value each resolver was called on, custom scalar and ID results, and, outside the spec, incremental streams (`@defer` and `@stream`) | 50 |
 | [`parse`](docs/kit/parse.md) | §2, and §3's type system grammar | `Lexer.tla`, `Parser.tla` | accept or reject 2,847 source texts, mostly in minimal pairs; 713 of them type system documents (capability `parse-sdl`), and 20 crash probes | 51 |
 | [`validate`](docs/kit/validate.md) | §5, §2.2 | `Validation.tla` | 3,370 documents, each breaking one rule (two in 27 documented cases) or none, so each rule gets its own verdict, plus copies with descriptions and comments that must get the same verdict | 36 |
 | [`coerce`](docs/kit/coerce.md) | §2.10.4, §3.5, §3.9–§3.12, §6.1, §6.2.3.1, §6.4.1, §7.1 | `Coercion.tla` | 2,244 requests with variables and literals: a request error, a field error, or the coerced arguments; also operation selection, a subscription's source stream, and the shape of every response | 42 |
@@ -115,7 +119,7 @@ An adapter is a small program that speaks newline-delimited JSON. It builds the 
 
 | Adapter | Implementation | Notes |
 | --- | --- | --- |
-| [`graphql-js`](adapters/graphql-js) | graphql-js 16.15 and 17.1 | The reference adapter: about 350 lines for execution, and a short module per other area. In execution it fails only `nothingAfterCancel`, a SHOULD, so only under `--strict`: both versions still deliver the result of an event that was executing when the client cancelled. |
+| [`graphql-js`](adapters/graphql-js) | graphql-js 16.15 and 17.1 | The reference adapter: about 390 lines for execution, and a short module per other area. In execution it fails only `nothingAfterCancel`, a SHOULD, so only under `--strict`: both versions still deliver the result of an event that was executing when the client cancelled. |
 | [`graphql-java`](adapters/graphql-java) | graphql-java 26.2 | In execution, when a subscription event's Non-Null root field is null, the response stream fails instead of sending `{ data: null, errors }` (§6.2.3.2, 1338 cases and 11 streams); two errors can share a path in a subscription event (§6.4.4, MUST since September 2026, 6 cases); and errors raised while completing a value have no `locations` (§7.1.6, a SHOULD, 7428 cases). The parser has no descriptions on executable definitions (§2.2, 85 vectors, since September 2025) and none of September 2026's new syntax (30 vectors), and the validator crashes on both (63 documents). Validation misses `__typename` merge conflicts (§5.3.2, 22) and crashes on `@skip` or `@include` at a subscription's root (§5.2.4.1, 22). ID input accepts any value (§3.5.5, 31), and a subscription whose source stream can't be created is answered with `"data": null` (§7.1.3, 5, new in September 2026). The schema builder crashes on 4 schemas, rejects 14 valid ones (12 new in September 2026) and doesn't check 13 rules, such as a type named `__T` (§3.3). September 2026's introspection query is rejected, so introspect is graded against September 2025, where only SHOULDs fail. No `coordinate`. |
 | [`hotchocolate`](adapters/hotchocolate) | Hot Chocolate 15.1.21 (.NET) | In execution, a null item at a Non-Null list position nulls the list but no error is reported (§6.4.4, 153 cases), and a fraction returned for an Int is rounded instead of raising an error (§3.5.1, 317 cases). A field whose first occurrence is skipped keeps that occurrence's key position and error location (§7.2.2, §7.1.6, SHOULDs), and a result arrives after the client cancels (§6.2.3.2, a SHOULD). In the other areas: a byte order mark after the first character is rejected, though §2.1.6 makes it ignored (352 vectors); block strings decode escapes, and malformed escapes crash the parser (§2.10.4, 16 crashes); variable defaults are checked without their wrappers and null literals always pass (§5.6.1, 28); `@skip` and `@include` at a subscription's root are allowed (§5.2.4.1, 27); JSON `1.0` is refused for an Int variable (§3.5.1, 11); an omitted nullable input field of a value type gets a value (§3.10, 10); 32 of 64 schema checks fail, most for a rule that isn't checked; introspection names `__Type.isOneOf` `oneOf`, so it is graded against September 2025 without it (§4.2, 37 results); and schema coordinates accept Ignored tokens (§2.14, 23, since September 2025). |
 | [`graphql-dotnet`](adapters/graphql-dotnet) | graphql-dotnet 8.8.5 (.NET) | In execution, a non-finite Float leaves the client without a response (§3.5.2, 365 cases); a subscription that selects its root field twice under one response name is refused at validation (§5.2.4.1), so the `subscriptionAlias` fixture fails throughout (1502 cases, 18 streams); and errors at merged fields have no `locations` (§7.1.6, a SHOULD, 2690 cases). Validation treats every Non-Null type as equal to every other in §5.8.5 (72 vectors), misses `__typename` conflicts (§5.3.2, 22) and has no rule for §5.1.1 (15) or §5.2.1.1 (11, since September 2025). The parser has no descriptions on executable definitions (§2.2, 85, since September 2025) and none of September 2026's new syntax (31). The schema builder applies only object type extensions, merges duplicate definitions, has no cycle checks (§3.10, §3.13) and crashes on 8 schemas; 33 of 64 schema checks fail. Introspection has no `specifiedByURL`, `isRepeatable` or input-value deprecation (§4.2, 37 results), and leaves the schema's directives with type system locations out of `__schema.directives` (§4.2.1, 6). No `coerce` or `coordinate`. |
@@ -126,7 +130,7 @@ An adapter is a small program that speaks newline-delimited JSON. It builds the 
 | [`async-graphql`](adapters/async-graphql) | async-graphql 7.0.17, dynamic schemas | Execution only. Resolver errors have no `path` (§7.1.6, 13819 cases). Errors don't stop at the nearest nullable field, so any error nulls all of `data` (§6.4.4, 1275 cases). Fields aren't merged, so a field selected twice resolves twice, a mutation root field included (§6.3.4, 411). A null object or list item is completed as an object (§6.4.3), an integer ID is returned as a number (§3.5.5, 173), and an Int outside 32 bits is passed through (§3.5.1, a SHOULD, 135). The response stream ends after any event whose result has an error (§6.2.3.2, a SHOULD, 23 streams). |
 | [`apollo-kotlin`](adapters/apollo-kotlin) | Apollo Kotlin apollo-execution 5.2.0 (JVM) | Takes part in all seven areas. In execution, an unknown enum value is passed through and a non-finite Float leaves the client without a response (§3.5, `resultCoercion`, 701 cases); a propagating Non-Null error drops the errors of earlier mutation root fields (`serialErrorsKept`, 60); execution errors have no `locations` (a SHOULD). Every request error carries `"data": null` (§7.1.3, 1621 coerce vectors), and an argument's default literal reaches the resolver uncoerced. Validation has no Single Root Field rule (§5.2.4.1, 62) and drops Lone Anonymous Operation and All Variables Used to warnings; the schema builder leaves most §3 type validation rules unchecked; `__type(name:)` raises for an unknown type (§4.2.1); coordinates are lexed with the document lexer, so ignored tokens are accepted inside them (§2.14, 25). |
 
-The kit checks the checker too. Every execution run evaluates 88 negative controls: 50 broken variants of cases recorded from graphql-js ([`kit/execution/controls.json`](kit/execution/controls.json)), 27 made at check time for checks the recordings can't reach (parent values, streams, locations, repeated keys, custom scalars), and 11 report controls. Each must be caught by the clause or check it names. The other areas run a self-test of their own on every run: 10 controls in `parse`, 15 in `validate`, 12 in `coordinate`, 353 in `introspect`, 1015 in `schema` and 38,540 generated ones in `coerce`.
+The kit checks the checker too. Every execution run evaluates 129 negative controls: 50 broken variants of cases recorded from graphql-js ([`kit/execution/controls.json`](kit/execution/controls.json)), 67 made at check time for checks the recordings can't reach (parent values, streams, locations, repeated keys, custom scalars, incremental streams), and 12 report controls. Each must be caught by the clause or check it names. The other areas run a self-test of their own on every run: 10 controls in `parse`, 15 in `validate`, 12 in `coordinate`, 353 in `introspect`, 1015 in `schema` and 38,540 generated ones in `coerce`.
 
 **[The conformance sheet](conformance/README.md)** shows what each implementation was checked against and what it breaks, by spec section and by check, with the shortest failing case for each failure. Every cell is a count from a kit report (`--report`); `npm run conformance` regenerates it.
 
@@ -134,7 +138,7 @@ The kit checks the checker too. Every execution run evaluates 88 negative contro
 
 ### Execution
 
-Across the 31 fixtures, the executor's three variants (errors under a nulled position reported, dropped, or dropped with their resolvers cancelled), every schedule and every combination of resolver outcomes, `ExecutionConformance.tla` checks six properties:
+Across the 46 fixtures, the executor's three variants (errors under a nulled position reported, dropped, or dropped with their resolvers cancelled), every schedule and every combination of resolver outcomes, `ExecutionConformance.tla` checks seven properties:
 
 - **`ResponseIsValid`:** the response sent satisfies `Reference!Valid` for the resolvers settled at that moment.
 - **`ResponseStaysValid`:** it stays valid as abandoned resolvers keep settling.
@@ -142,6 +146,7 @@ Across the 31 fixtures, the executor's three variants (errors under a nulled pos
 - **`EventuallyResponds`:** a response is always sent.
 - **`RootFieldsAreSerial`:** a mutation's root fields execute one after another.
 - **`Refines`:** all of the above, as refinement of `GraphQLResponse.tla`.
+- **`IgnoringDeferAndStreamIsExecuteQuery`:** `Incremental.tla`, with no `@defer` and no `@stream` acted on, completes to exactly `Reference!ExecuteQuery`, whatever has settled. The executor ignores both directives, which the proposal lets a service do.
 
 `Reference!Valid` requires all of the following:
 
@@ -187,7 +192,7 @@ No schema in the differential breaks an extension rule (or a few others, such as
 
 ### Validation
 
-`Validation.tla` states every §5 rule as an operator over a schema and a document. Each operator is named after the rule, quotes its formal text, and returns its violations. `scripts/differential-validation.mjs` builds about 3,800 documents and runs each rule alone in graphql-js 16 and 17: about 115,000 cases. Every disagreement must match a documented discrepancy, and each documented discrepancy must still occur. Among them:
+`Validation.tla` states every §5 rule as an operator over a schema and a document. Each operator is named after the rule, quotes its formal text, and returns its violations. `scripts/differential-validation.mjs` builds about 3,800 documents and runs each rule alone in graphql-js 16 and 17: about 115,000 cases. Every disagreement must match a documented discrepancy, and each documented discrepancy must still occur. Among them: The incremental delivery proposal's four rules and its stream check are stated behind a switch (`IsValidWith`), and compared with graphql-js 17 on about 2,400 more documents that use `@defer` and `@stream`.
 
 - graphql-js 16 throws on `@skip(if: $v)` at a subscription root, and has no Operation Type Existence rule;
 - both versions skip `__typename` in SameResponseShape, compare arguments by syntax, require fragments to be reachable from an operation, and reject a nullable OneOf variable even when it has a default.
@@ -224,6 +229,14 @@ Three `likePost { likes }` root fields, each nullable or Non-Null, chosen nondet
 
 The kit's subscription stream checks (`subscription-stream`, [docs/conformance.md](docs/conformance.md#subscription-streams)) grade implementations on these properties.
 
+### Incremental streams
+
+`Incremental.tla` states the incremental delivery proposal (graphql-spec#1110) over the fixtures, as `Reference.tla` states September 2026. The proposal lets a service ignore any `@defer` or `@stream` and doesn't say when results are sent, so the module doesn't compute a stream. It says whether one is allowed: it reads what the service acted on off the stream's pending notices, works out from the proposal's field collection and execution plan what the initial result, each execution group and each streamed item must then be, and checks every result against that, with the resolvers that had settled when it was sent. `StreamClauses` has 16 named clauses, from `dataMatches` to `pendingCompleted`.
+
+`IncrementalVectors.tla` holds 80 streams with the exact clauses each breaks, among them the proposal's own two examples: one is valid as printed, and the other never completes its stream. The kit grades an implementation's streams with the same clauses ([docs/conformance.md](docs/conformance.md#incremental-delivery)), and [docs/incremental-delivery.md](docs/incremental-delivery.md) lists the readings and the gaps found in the proposal's text.
+
+The two scenario models below are older and separate: each follows graphql-js for one fixed operation, with liveness and cancellation, and isn't checked against `Incremental.tla`.
+
 ### `@defer`
 
 A step-by-step model of incremental delivery, following RFC graphql-spec#1110 and graphql-js 17.1.0, for one operation. The operation has:
@@ -256,7 +269,7 @@ Every resolver settles in its own step. Each `@defer` may be honored or inlined,
 
 ## Mutants
 
-A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 354 in all over 135 properties. For example:
+A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 477 in all over 146 properties. For example:
 
 - nulling a failing Non-Null field instead of its parent;
 - filtering errors against the final null set, which drops a mutation's earlier errors;
