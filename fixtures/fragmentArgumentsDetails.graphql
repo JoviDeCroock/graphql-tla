@@ -2,11 +2,13 @@
 # field details its CollectSubfields keeps. `friend` is selected twice, by
 # the operation and inside Friend, so its field set has two entries, each
 # with the variables in scope where it was selected. Its sub-selections are
-# collected entry by entry: `name` from the operation's, and from Friend's,
-# where $email is true, `email` but not the inline fragment's `name`. A
-# fragment's variables stay in scope under the fields and inline fragments
-# inside it. The fixture cites no section, and the kit reports its failures
-# under the informational fragmentArguments check.
+# collected entry by entry: `name` from the operation's, and `email` from
+# Friend's, where $email is true. A fragment's variables stay in scope
+# under the fields inside it. (The inline fragment's `name` shows nothing
+# here, since the operation selects `name` too: fragmentArgumentsScope has
+# an inline fragment whose scope decides the response.) The fixture cites
+# no section, and the kit reports its failures under the informational
+# fragmentArguments check.
 # maxListLength: 0
 
 type Query {
