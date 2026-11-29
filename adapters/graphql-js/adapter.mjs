@@ -54,7 +54,7 @@ const reverse = (v) =>
       : Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reverse(x)]));
 const breakResponse = (r) =>
   fault === "drop-errors"
-    ? { data: r.data }
+    ? (({ errors: _, ...rest }) => rest)(r)
     : fault === "reverse-keys"
       ? { ...r, data: reverse(r.data) }
       : fault === "wrong-leaf"

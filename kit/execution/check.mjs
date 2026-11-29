@@ -20,7 +20,7 @@ import * as graphql from "graphql17";
 import { REPORT_FORMAT, provenance, section } from "../report.mjs";
 import { CHECKS } from "./checks.mjs";
 import { REPORT_CONTROLS } from "./controls.mjs";
-import { FRAGMENT_ARGUMENTS } from "../fixtures.mjs";
+import { FRAGMENT_ARGUMENTS, INCREMENTAL_DEFER, INCREMENTAL_STREAM } from "../fixtures.mjs";
 import { isOutsideCheck, outsideCheck, outsideSpec } from "./outside.mjs";
 import { protocolControls } from "./protocol-controls.mjs";
 import { positions, startOf } from "./positions.mjs";
@@ -338,6 +338,10 @@ export const DATA_CLAUSES = new Set([
 const INITIAL_ENTRIES = ["data", "errors", "pending", "incremental", "completed", "hasNext", "extensions"];
 const UPDATE_ENTRIES = ["pending", "incremental", "completed", "hasNext", "extensions"];
 const isPath = (v) => Array.isArray(v) && v.every((k) => typeof k === "string" || (Number.isInteger(k) && k >= 0));
+// §7 "Response Position": "Path segments that represent list indices must
+// be 0-indexed integers." A string of digits is no response name (a Name
+// doesn't start with a digit), so it is an index written as a string.
+const indexAsString = (path) => path.find((k) => typeof k === "string" && /^[0-9]+$/.test(k));
 
 // The format of an incremental stream's results, before anything is said of
 // what they hold. Each problem is reported as `incrementalFormat`. Returns
@@ -374,7 +378,10 @@ const incrementalFormat = (results, add) => {
     for (const notice of entries("pending")) {
       if (!isMap(notice) || typeof notice.id !== "string" || !isPath(notice.path) || ("label" in notice && typeof notice.label !== "string")) {
         bad(`a pending notice isn't a map with a string id, a path and at most a string label: ${JSON.stringify(notice)}`);
-      } else extra(notice, ["id", "path", "label"], "a pending notice");
+      } else {
+        extra(notice, ["id", "path", "label"], "a pending notice");
+        if (indexAsString(notice.path) !== undefined) add("incrementalFormat", `a pending notice's path has the list index ${JSON.stringify(indexAsString(notice.path))} as a string: ${JSON.stringify(notice)}`);
+      }
     }
     for (const entry of entries("incremental")) {
       const isList = isMap(entry) && "items" in entry;
@@ -384,8 +391,13 @@ const incrementalFormat = (results, add) => {
       else if ("subPath" in entry && (isList || !isPath(entry.subPath))) bad(`an incremental result has a subPath that isn't a path, or has one beside items: ${JSON.stringify(entry)}`);
       else if ("errors" in entry && !(Array.isArray(entry.errors) && entry.errors.length > 0)) bad(`an incremental result's errors isn't a non-empty list: ${JSON.stringify(entry)}`);
       // graphql-js's results may have extensions, which the text describes
-      // for the stream's results only. It isn't counted against them.
-      else extra(entry, ["id", "data", "items", "subPath", "errors", "extensions"], "an incremental result");
+      // for the stream's results only. It isn't counted against them, but
+      // it "must have a map as its value" wherever it is.
+      else {
+        extra(entry, ["id", "data", "items", "subPath", "errors", "extensions"], "an incremental result");
+        if ("extensions" in entry && !isMap(entry.extensions)) add("incrementalFormat", `an incremental result has an extensions entry that isn't a map: ${JSON.stringify(entry)}`);
+        if ("subPath" in entry && indexAsString(entry.subPath) !== undefined) add("incrementalFormat", `an incremental result's subPath has the list index ${JSON.stringify(indexAsString(entry.subPath))} as a string: ${JSON.stringify(entry)}`);
+      }
     }
     for (const notice of entries("completed")) {
       if (!isMap(notice) || typeof notice.id !== "string" || ("errors" in notice && !(Array.isArray(notice.errors) && notice.errors.length > 0))) {
@@ -565,6 +577,14 @@ export const normalize = (fixture, c) => {
   }
   // An incremental stream is checked as the response a client holds once it
   // has merged it all, and the reference then reads the stream itself.
+  if (c.incremental !== undefined && !fixture.requires?.some((r) => r === INCREMENTAL_DEFER || r === INCREMENTAL_STREAM)) {
+    // Only a fixture with @defer or @stream is answered with a stream, and
+    // only its cases are read by Incremental!StreamClauses, whose failures
+    // are informational. Anywhere else a case that says it is one is a
+    // fault of whatever made the case.
+    add("protocol", "the case has an incremental stream, in a fixture with neither @defer nor @stream");
+    return { problems, ids };
+  }
   const incremental = c.incremental !== undefined ? incrementalView(c, add) : undefined;
   if (c.incremental !== undefined && !incremental) return { problems, ids };
   const response = incremental ? incremental.response : c.response;
@@ -823,7 +843,10 @@ export const normalize = (fixture, c) => {
 // ---------------------------------------------------------------------------
 // TLA+
 
-const str = (s) => JSON.stringify(String(s));
+// A TLA+ string. TLA+ reads \" \\ \t \n \f \r and no other escape, so the
+// rest of what JSON writes (\b, \u0001) is spelled out, backslash and all:
+// an id or a label is the implementation's to choose.
+const str = (s) => JSON.stringify(String(s)).replace(/\\(.)/g, (pair, ch) => ('"\\tnfr'.includes(ch) ? pair : `\\\\${ch}`));
 const seq = (items) => `<<${items.join(", ")}>>`;
 const NO_OUTCOME = { kind: "", type: "", length: 0 };
 const outcomeToTla = (o) =>

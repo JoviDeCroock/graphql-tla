@@ -21,10 +21,10 @@
 // of this data.
 // A fixture may also use @defer and @stream (the incremental delivery
 // proposal, graphql-spec#1110): in a query, each with a label no other has
-// (at most one @defer and one @stream may go without), an \`if\` that is
+// (at most one @defer and one @stream may go without), an `if` that is
 // true, false or a variable, and for @stream a literal initialCount of 0 or
 // more.
-// and the kit reads `# invalidResults: true` and `# spec: 6.3.2, 3.8` (the
+// The kit also reads `# invalidResults: true` and `# spec: 6.3.2, 3.8` (the
 // sections a fixture exercises, for the conformance sheet). kit/fixtures.mjs
 // expands variants the same way (fixtureVariants), so a variant is an
 // ordinary fixture everywhere: in the kit, the reference and the executor.

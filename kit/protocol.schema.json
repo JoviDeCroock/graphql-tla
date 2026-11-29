@@ -173,7 +173,7 @@
     },
     "adapterMessage": {
       "title": "A message the adapter sends",
-      "description": "First `hello`, then for execution: call, response, idle, stream-error, no-response, error, for subscription streams done and source-cancelled, and for an incremental stream (incremental-defer, incremental-stream) update and done; for the other areas, `result` or `error` for each request. Other properties are allowed on every adapter message: the kit ignores fields it doesn't read.",
+      "description": "First `hello`, then for execution: call, response, idle, stream-error, no-response, error, for subscription streams done and source-cancelled, and for an incremental stream (incremental-defer, incremental-stream) update, then done or stream-error; for the other areas, `result` or `error` for each request. Other properties are allowed on every adapter message: the kit ignores fields it doesn't read.",
       "type": "object",
       "required": [
         "type"

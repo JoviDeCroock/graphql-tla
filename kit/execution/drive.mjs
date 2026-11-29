@@ -39,10 +39,10 @@ const RESPONSES = new Set(["response", "stream-error", "no-response"]);
 // data, pending, and hasNext"), told from an execution result by either of
 // the entries only it has.
 const isMap = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-export const startsIncrementalStream = (fixture, response) =>
-  fixture.requires.some((c) => c === INCREMENTAL_DEFER || c === INCREMENTAL_STREAM) &&
-  isMap(response) &&
-  ("hasNext" in response || "pending" in response);
+const usesIncremental = (fixture) => fixture.requires.some((c) => c === INCREMENTAL_DEFER || c === INCREMENTAL_STREAM);
+export const startsIncrementalStream = (fixture, response) => usesIncremental(fixture) && isMap(response) && ("hasNext" in response || "pending" in response);
+const lateUpdate = (message) =>
+  `an update for execution ${message.id}, whose incremental stream had ended or gone quiet for too long: ${JSON.stringify(message.response)}`;
 
 // The type named in a call, against the fixture's schema.
 const typeOf = (fixture, name) => {
@@ -270,6 +270,9 @@ export class Driver {
         if (this.finished.has(message.id) && RESPONSES.has(message.type)) {
           throw new Error(`a second response for execution ${message.id}: ${JSON.stringify(message.response)}`);
         }
+        // Nor may an incremental stream go on once it ended, or once the
+        // kit gave it up as stalled: that result would go ungraded.
+        if (this.finished.has(message.id) && message.type === "update") throw new Error(lateUpdate(message));
         continue;
       }
       if (message.type === "idle") return;
@@ -288,6 +291,11 @@ export class Driver {
         // it arrived.
         const repeated = repeatedKeys(message);
         run.incremental.updates.push({ at: run.trace.length, response: message.response, ...(repeated.length ? { duplicateKeys: repeated } : {}) });
+      } else if (message.type === "update" && run.response !== undefined && run.incremental === undefined && usesIncremental(run.fixture) && isMap(run.response)) {
+        // The response had neither hasNext nor pending, and results follow
+        // it all the same: it is read as a stream, and the format check
+        // says what its initial result lacks.
+        run.incremental = { at: run.responseAt, updates: [{ at: run.trace.length, response: message.response }], ended: undefined };
       } else if (streaming && (message.type === "done" || message.type === "stream-error")) {
         run.incremental.ended = message.type === "done" ? "done" : "error";
         if (message.type === "stream-error") run.incremental.message = String(message.message ?? "");
@@ -303,6 +311,7 @@ export class Driver {
         if (message.type === "no-response") run.noResponse = String(message.message ?? "");
         run.response = { response: message.response, "stream-error": STREAM_FAILED, "no-response": NO_RESPONSE }[message.type];
         if (message.type === "response") run.duplicateKeys = repeatedKeys(message);
+        run.responseAt = run.trace.length;
         if (message.type === "response" && startsIncrementalStream(run.fixture, message.response)) {
           run.incremental = { at: run.trace.length, updates: [], ended: undefined };
         }
@@ -321,6 +330,7 @@ export class Driver {
       if (RESPONSES.has(message.type) && this.finished.has(message.id)) {
         throw new Error(`a second response for execution ${message.id}: ${JSON.stringify(message.response)}`);
       }
+      if (message.type === "update" && this.finished.has(message.id)) throw new Error(lateUpdate(message));
     }
   }
 
