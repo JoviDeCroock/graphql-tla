@@ -27,15 +27,18 @@ When the proposal's text changes, the modules below change with it. Each quotes 
 | --- | --- | --- |
 | §2 grammar: `FragmentSpread : ... FragmentName Arguments? Directives?` and `FragmentDefinition : Description? fragment FragmentName VariablesDefinition? TypeCondition Directives? SelectionSet` | `Parser.tla`: `ParseExecutableWith(source, {FragmentArguments})`, `ParseDocumentWith(source, grammar, {FragmentArguments})`. `ParseExecutable` and `ParseDocument` are September 2026 and reject both | 33 vectors and three properties (`FragmentArgumentsParse`, `FragmentArgumentsAreNew`, `FragmentArgumentsOnlyAdd`), four mutants, and a differential against graphql-js 17's `experimentalFragmentArguments` parser over 45,882 inputs (`scripts/differential-lexer.mjs`) |
 | §5 validation: `SameArguments` and `SameVariableScope` in Field Selection Merging, the spread pair check, Argument Names, Argument Uniqueness and Required Arguments for spreads, Variable Uniqueness and Variables Are Input Types for fragments, All Variable Uses Defined, All Variables Used and All Variable Usages Are Allowed with fragment variables | `Validation.tla` | 56 vectors, the proposal's own examples among them (`FragmentArgumentExamplesHold`), and 19 mutants (`validation-fragment-arguments.mutants.mjs`) |
-| §6 coercion: fragment variable values, `GetScopedVariableValues`, `CoerceFieldArgumentValues`, a spread's `CoerceArgumentValues`, and what the response is when it raises | `Coercion.tla`, "Fragment arguments" | 48 cases (`FragmentArgumentExamples`) and 12 mutants |
-| §6 execution: `CollectFields` with fragment variables, field details, `CollectSubfields` | `Reference.tla`, and the executor `specs/execution.ts`, which `ExecutionConformance.tla` checks against it | The fixtures `fragmentArguments` (two variants), `fragmentArgumentsDetails` and `fragmentArgumentsNull`, and eight mutants |
-| An implementation | The kit's execution area: capability `fragment-arguments`, INFO check `fragmentArguments` ([conformance.md](conformance.md#fragment-arguments)) | graphql-js 17.1.0 passes all 6,312 cases of the four fixtures (7,638 distinct cases in the run, all passing) |
+| §6 coercion: fragment variable values, `GetScopedVariableValues`, `CoerceFieldArgumentValues`, a spread's `CoerceArgumentValues`, and what the response is when it raises | `Coercion.tla`, "Fragment arguments" | 54 cases (`FragmentArgumentExamples`) and 15 mutants |
+| §6 execution: `CollectFields` with fragment variables, field details, `CollectSubfields` | `Reference.tla`, and the executor `specs/execution.ts`, which `ExecutionConformance.tla` checks against it | The fixtures `fragmentArguments` (two variants), `fragmentArgumentsDetails`, `fragmentArgumentsNull` and `fragmentArgumentsScope`, and eleven mutants |
+| An implementation | The kit's execution area: capability `fragment-arguments`, INFO check `fragmentArguments` ([conformance.md](conformance.md#fragment-arguments)) | graphql-js 17.1.0 passes all 7,862 cases of the five fixtures (7,734 distinct cases in the run, all passing) |
 
 Not done, and so not claimed:
 
 - The kit's `parse`, `validate` and `coerce` areas have no vectors for the proposal. Their vectors are September 2026's, and an implementation's parser or validator for the proposal is not graded. Only graphql-js 17's parser is compared, by the differential.
 - `scripts/differential-validation.mjs` and `scripts/differential-coercion.mjs` don't run graphql-js 17's experimental validation and coercion against the proposal's operators. The differences from graphql-js listed below were found by hand, not by a differential.
-- Execution fixtures model `@skip` and `@include` only, so their fragment variables are Boolean. Field arguments that read fragment variables are stated in `Coercion.tla` and not run through the kit.
+- Execution fixtures model `@skip` and `@include` only, so their fragment variables are Boolean, and an operation's variables are Booleans that have a value: a request that leaves a variable out, or gives it null, is in `Coercion.tla` only. Field arguments that read fragment variables are stated in `Coercion.tla` and not run through the kit.
+- The fixtures' fields are nullable and none is a list, so a spread error that propagates, and one under a list item, are stated in `Coercion.tla` only (`SpreadErrorData`, `SpreadErrorPositions`). No fixture has a spread that is visited twice or whose type condition doesn't apply.
+- Field Selection Merging more than six fields deep. `Validation.tla` stops comparing there (`MergeFuel`, as it did before the proposal), so two spreads of one fragment with different arguments that only meet seven merged sets down are accepted.
+- Whether the fixtures are valid documents isn't checked by a tool: `Validation.tla` isn't run on them. They are valid by the rules as read here. graphql-js 17.1.0's validator rejects `fragmentArgumentsNull` and `fragmentArgumentsScope` (the first row of the table below), and its adapter executes without validating.
 - An execution error's `locations` for a spread whose arguments can't be coerced. The proposal doesn't say which syntax element the error is associated with.
 - A spread argument that fails at the root selection set (gap 1 below). `Reference.tla` and `Coercion.tla` take a reading; `specs/execution.ts` doesn't model it, and `scripts/generate-fixtures.mjs` refuses a fixture that could get there.
 
@@ -51,7 +54,7 @@ Where the text needs reading, this is what the modules take. Two other models re
 
 **`SameVariableScope`.** Two usages of an operation variable are in the same scope. Two usages of a fragment's variable are in the same scope when they were reached through spreads of that fragment with `SameArguments`, compared in the scopes those spreads are in, recursively.
 
-**The spread pair check.** "Given each pair of members … that are both FragmentSpread" with the same name must have `SameArguments`. It applies in every set `FieldsInSetCanMerge` is called on, the `mergedSet` of two fields' sub-selections included, and whatever the parent types are. That is what the text says; see gap 2.
+**The spread pair check.** "Let {spreadsForFragment} be the set of fragment spreads for a given named fragment in {set} including visiting fragments and inline fragments. Given each pair of distinct members {spreadA} and {spreadB} in {spreadsForFragment}: {SameArguments(spreadA, spreadB)} must be true." It applies in every set `FieldsInSetCanMerge` is called on, the `mergedSet` of two fields' sub-selections included, and whatever the parent types are. That is what the text says; see gap 2.
 
 **All Variables Used.** A fragment's variable must be used in the fragment's selection set. A use in a spread's arguments there counts. A use only in a directive on the fragment definition itself does not: the text says "within the fragment's selection set" by way of `variableUsages` of the selection set.
 
@@ -59,7 +62,7 @@ Where the text needs reading, this is what the modules take. Two other models re
 
 **Directives on a fragment variable definition** are at `VARIABLE_DEFINITION`. The proposal adds no directive location.
 
-**All Variable Usages Are Allowed, in a spread's arguments.** A variable given directly as an argument's value is checked against the fragment variable's type, and the fragment variable's default counts as the location's default value, as an argument definition's default does for a field. So `query ($v: Int) { ...F(x: $v) }` is valid with `fragment F($x: Int! = 5)`. A variable inside a list or an input object in the argument gets no such default, as in §5.8.5.
+**All Variable Usages Are Allowed, in a spread's arguments.** A variable given directly as an argument's value is checked against the fragment variable's type, and the fragment variable's default counts as the location's default value, as an argument definition's default does for a field. The text says so: "When {variableUsage} is located in an {Argument} provided to a named fragment spread, the expected type and default value of that {Argument} are those of the _fragment variable_ of the same name defined by the referenced fragment." So `query ($v: Int) { ...F(x: $v) }` is valid with `fragment F($x: Int! = 5)`. A variable inside a list or an input object in the argument gets no such default, as in §5.8.5.
 
 **When a spread's arguments are coerced.** In `CollectFields`, after the spread's `@skip` and `@include`, after the visited check, and after `DoesFragmentTypeApply`. So a spread that is skipped, already visited, or doesn't apply never raises. All of a fragment's variables are coerced when the spread is collected, used or not.
 
@@ -69,7 +72,7 @@ Where the text needs reading, this is what the modules take. Two other models re
 
 **`@skip` and `@include` with a variable that is null or has no value** are "not true", so the selection is not skipped and not included. This is September 2026's open question ([spec-gaps.md](spec-gaps.md), item 30), which the proposal makes reachable from a literal: `...F(b: null)` with `fragment F($b: Boolean = false)`. The kit doesn't grade it.
 
-**A spread whose arguments can't be coerced.** `CoerceArgumentValues` "raise[s] an execution error". Where the selection set being collected is a field's, the error is that field's: `CompleteValue` was completing its position, so the position is null with an error at its path (a list item's path for an item), none of its fields is executed, and the error propagates from there as any other. For a subscription's root selection set it is a request error: `CreateSourceEventStream` collects the root fields before operation execution begins (§7.1.5). For a query's or mutation's root selection set, see gap 1.
+**A spread whose arguments can't be coerced.** `CoerceArgumentValues` "raise[s] an execution error". Where the selection set being collected is a field's, the error is that field's: `CompleteValue` was completing its position, so the position is null with an error at its path (a list item's path for an item), none of its fields is executed, and the error propagates from there as any other. For a subscription's root selection set it is a request error: `CreateSourceEventStream` collects the root fields before operation execution begins (§7.1.5). A spread below a subscription's root field is collected when an event is executed, so it is that event's execution error, and the source stream exists. For a query's or mutation's root selection set, see gap 1.
 
 ## Gaps in the proposal's text
 
@@ -80,9 +83,8 @@ These are places where the text at `dfd8475` leaves a choice or says less than i
 3. **"Identical sets of arguments"** is now also the test for spreads, and still undefined (item 21 of [spec-gaps.md](spec-gaps.md)). With defaults in play the question has a new case: is `...F` identical to `...F(x: 5)` when 5 is the default?
 4. **A variable used only in a directive on the fragment definition** (`fragment F($x: Boolean) on T @d(if: $x)`) is not a use within the fragment's selection set, so All Variables Used rejects it. If that is meant to be allowed, the rule needs to say so.
 5. **The location of a directive on a fragment's variable definition.** The text adds none, so it is `VARIABLE_DEFINITION`. graphql-js has `FRAGMENT_VARIABLE_DEFINITION`.
-6. **A spread's argument and the fragment variable's default.** All Variable Usages Are Allowed speaks of the location's default value for arguments and input fields. That a fragment variable's default plays that part for a spread's argument follows from "the argument definitions of a fragment are its variable definitions", but no sentence says it, and graphql-js decides the other way.
-7. **`@skip(if: $b)` with `$b` null** was reachable only through a nullable operation variable with a null value. `...F(b: null)` makes it a matter of two literals.
-8. **Executable directives on merged fields** other than `@skip` and `@include` are taken from the first field and never compared. This predates the proposal; fragment variables make it easier to write two merged fields whose directive arguments differ.
+6. **`@skip(if: $b)` with `$b` null** was reachable only through a nullable operation variable with a null value. `...F(b: null)` makes it a matter of two literals.
+7. **Executable directives on merged fields.** `ExecuteField` reads the field's arguments from the first field detail, and Field Selection Merging compares arguments, not directives. So for two merged fields with a custom directive whose arguments differ, the text doesn't say which the directive sees. This predates the proposal; fragment variables make it easier to write: `{ ...A(x: 1) ...B(x: 2) }` with `f @d(x: $x)` in both fragments.
 
 Neither reviewer found a document that the merging rule accepts and that executes ambiguously: every field set at runtime comes from the root selection set by collection and merging, the root call of `FieldsInSetCanMerge` follows that chain pair by pair with full spread paths, and a pair that passes `SameArguments` has equal values wherever its arguments read fragment variables. The rule rejects some documents that would execute unambiguously (`fragment H($x: Int) on Query { a { f(arg: $x) } ...K(x: $x) }` with a `K` that selects the same field), which is conservative, not unsound. Listing every pair of spread paths can take exponential time in the depth of nested spreads; the proposal's rule shares that with September 2026's.
 
@@ -92,12 +94,14 @@ With `parse(document, { experimentalFragmentArguments: true })`:
 
 | | The proposal's text, as read here | graphql-js 17.1.0 |
 | --- | --- | --- |
-| `query ($v: Int) { ...F(x: $v) }` with `fragment F($x: Int! = 5)` | Valid: the fragment variable's default is the location's default | `Variable "$v" of type "Int" used in position expecting type "Int!"` |
+| `query ($v: Int) { ...F(x: $v) }` with `fragment F($x: Int! = 5)` | Valid: "the expected type and default value of that {Argument} are those of the _fragment variable_" (§5.8.5) | `Variable "$v" of type "Int" used in position expecting type "Int!"` |
+| `...F(x: 1, x: 2)` | Argument Uniqueness rejects it: the rule "applies to arguments provided to" named fragment spreads too | Valid |
+| `fragment F($x: Int, $x: Int) on T` | Variable Uniqueness rejects it | Valid |
 | `fragment F($x: Boolean) on T @d(if: $x) { f }` | `$x` is never used | Valid |
 | `fragment F($x: Int @d) on T`, with `@d on VARIABLE_DEFINITION` | Valid | `Directive "@d" may not be used on FRAGMENT_VARIABLE_DEFINITION` |
 | `...F(b: null)`, `fragment F($b: Boolean = false) { f @include(if: $b) }` | `f` is not included (not graded) | An execution error: `@include(if:)` is Non-Null |
 
-It agrees on everything the fixtures run: shadowing, defaults, forwarding, field details, and a Non-Null fragment variable given null, which nulls the field whose sub-selection was being collected with an error at its path.
+These are about validation, and were found by hand and by the reviews below, not by a differential. In execution it agrees on everything the fixtures run: shadowing (also by a variable that has no value), defaults, forwarding, field details, inline fragments, a spread's own `@skip`, and a Non-Null fragment variable given null, which nulls the field whose sub-selection was being collected with an error at its path.
 
 ## Review
 
@@ -108,3 +112,10 @@ The semantics above were put to two other models, GPT-6.2 Sol and Claude Opus 5.
 - The spread pair check stays as the text has it, with gap 2 recorded. One reviewer showed that dropping it would make graphql-js's shared visited set observable.
 - Coercion counts across field details are not graded: an implementation may coerce a spread's arguments once for a field set or once per detail.
 - One objection was not taken: keeping two visits through identical spreads as separate members. The text does make them distinct members; the modules merge them because no comparison can tell them apart, so the verdict is the same.
+
+The finished work was then read by the same two models, each on its own, against the proposal's text. What that changed:
+
+- A sixth gap was no gap: §5.8.5 does say a fragment variable's default is the default of a spread's argument. It is now a difference of graphql-js from the text, with two more that the reviews found (duplicate arguments on a spread, duplicate variables on a fragment).
+- `Coercion.tla` made a spread below a subscription's root field a request error. It is the event's execution error, and `Valid` now also says where a spread error under a field is reported.
+- The fixture `fragmentArgumentsScope` covers what the others didn't: a fragment's variable with no value hiding the operation's, an inline fragment's scope, and a spread's own `@skip`, with a planted bug in the executor for each.
+- In the kit, a wrong parent value in a proposal's fixture counted against a September 2026 MUST, a case with a protocol problem hid what the reference found in it, and a spread error was asked for `locations` the proposal doesn't define. All three are fixed, with a control each.

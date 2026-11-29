@@ -92,7 +92,7 @@ What the spec specifies and no reference states:
 
 - **One oracle.** Every reference was checked differentially against graphql-js only. A misreading of the spec that graphql-js shares would pass everywhere. The documented discrepancies (in the [README](../README.md#what-is-checked)) show the references aren't copies of graphql-js: they disagree with it on long escapes, `__typename` in field merging, Float overflow, lone surrogates, and more.
 - **Generators use graphql-js for syntax.** The validate, coerce and schema vector generators use graphql-js to parse and print documents. They take no verdict from it.
-- **Mutants.** Every property must be broken by at least one planted bug (354 mutants over 135 properties), and each differential must catch the bugs planted in its reference. That shows the properties are not vacuous. It doesn't show they match the spec.
+- **Mutants.** Every property must be broken by at least one planted bug (360 mutants over 135 properties), and each differential must catch the bugs planted in its reference. That shows the properties are not vacuous. It doesn't show they match the spec.
 
 ## Changes since the references were written
 
