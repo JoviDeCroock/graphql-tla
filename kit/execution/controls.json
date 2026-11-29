@@ -5845,70 +5845,44 @@
         "me"
        ],
        "outcome": {
-        "kind": "object",
-        "type": "User",
-        "token": "o:me"
+        "kind": "null"
        }
       },
       {
        "call": [
-        "me",
-        "id"
+        "stats"
        ],
-       "type": "ID!",
+       "type": "Int!",
        "after": 1,
-       "parent": "o:me"
+       "parent": "root"
       },
       {
        "settle": [
-        "me",
-        "id"
+        "stats"
        ],
        "outcome": {
         "kind": "leaf"
-       }
-      },
-      {
-       "call": [
-        "me",
-        "name"
-       ],
-       "type": "String",
-       "after": 2,
-       "parent": "o:me"
-      },
-      {
-       "settle": [
-        "me",
-        "name"
-       ],
-       "outcome": {
-        "kind": "null"
        }
       }
      ],
      "initialValue": "root",
      "response": {
       "data": {
-       "me": {
-        "id": "v"
-       }
+       "me": null
       },
       "pending": [
        {
         "id": "0",
-        "path": [
-         "me"
-        ]
+        "path": []
        }
       ],
       "hasNext": true
      },
      "incremental": {
-      "at": 4,
+      "at": 2,
       "updates": [
        {
-        "at": 6,
+        "at": 4,
         "response": {
          "hasNext": false,
          "completed": [

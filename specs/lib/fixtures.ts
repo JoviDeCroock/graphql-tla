@@ -1214,14 +1214,19 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
           kind: "object",
           fields: new Map<string, TypeRef>([
             ["me", { name: "User", wrappers: [] }],
+            ["stats", { name: "Int", wrappers: ["nonNull"] }],
           ]),
           possibleTypes: new Set<string>(["Query"]),
+        }],
+        ["Int", {
+          kind: "scalar",
+          fields: new Map<string, TypeRef>(),
+          possibleTypes: new Set<string>([]),
         }],
         ["User", {
           kind: "object",
           fields: new Map<string, TypeRef>([
             ["id", { name: "ID", wrappers: ["nonNull"] }],
-            ["name", { name: "String", wrappers: [] }],
           ]),
           possibleTypes: new Set<string>(["User"]),
         }],
@@ -1230,12 +1235,12 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
           fields: new Map<string, TypeRef>(),
           possibleTypes: new Set<string>([]),
         }],
-        ["String", {
+        ["Boolean", {
           kind: "scalar",
           fields: new Map<string, TypeRef>(),
           possibleTypes: new Set<string>([]),
         }],
-        ["Boolean", {
+        ["String", {
           kind: "scalar",
           fields: new Map<string, TypeRef>(),
           possibleTypes: new Set<string>([]),
@@ -1267,30 +1272,30 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
+        ],
+      },
+      {
+        kind: "inlineFragment",
+        name: "",
+        alias: "",
+        typeCondition: "",
+        skip: { kind: "absent", value: false, variable: "" },
+        include: { kind: "absent", value: false, variable: "" },
+        arguments: [],
+        defer: { present: true, if: { kind: "variable", value: false, variable: "defer" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
+        selectionSet: [
           {
-            kind: "inlineFragment",
-            name: "",
+            kind: "field",
+            name: "stats",
             alias: "",
             typeCondition: "",
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
-            defer: { present: true, if: { kind: "variable", value: false, variable: "defer" }, label: "" },
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
             stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
-            selectionSet: [
-              {
-                kind: "field",
-                name: "name",
-                alias: "",
-                typeCondition: "",
-                skip: { kind: "absent", value: false, variable: "" },
-                include: { kind: "absent", value: false, variable: "" },
-                arguments: [],
-                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
-                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
-                selectionSet: [],
-              },
-            ],
+            selectionSet: [],
           },
         ],
       },
@@ -1313,14 +1318,19 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
           kind: "object",
           fields: new Map<string, TypeRef>([
             ["me", { name: "User", wrappers: [] }],
+            ["stats", { name: "Int", wrappers: ["nonNull"] }],
           ]),
           possibleTypes: new Set<string>(["Query"]),
+        }],
+        ["Int", {
+          kind: "scalar",
+          fields: new Map<string, TypeRef>(),
+          possibleTypes: new Set<string>([]),
         }],
         ["User", {
           kind: "object",
           fields: new Map<string, TypeRef>([
             ["id", { name: "ID", wrappers: ["nonNull"] }],
-            ["name", { name: "String", wrappers: [] }],
           ]),
           possibleTypes: new Set<string>(["User"]),
         }],
@@ -1329,12 +1339,12 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
           fields: new Map<string, TypeRef>(),
           possibleTypes: new Set<string>([]),
         }],
-        ["String", {
+        ["Boolean", {
           kind: "scalar",
           fields: new Map<string, TypeRef>(),
           possibleTypes: new Set<string>([]),
         }],
-        ["Boolean", {
+        ["String", {
           kind: "scalar",
           fields: new Map<string, TypeRef>(),
           possibleTypes: new Set<string>([]),
@@ -1366,30 +1376,30 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
+        ],
+      },
+      {
+        kind: "inlineFragment",
+        name: "",
+        alias: "",
+        typeCondition: "",
+        skip: { kind: "absent", value: false, variable: "" },
+        include: { kind: "absent", value: false, variable: "" },
+        arguments: [],
+        defer: { present: true, if: { kind: "variable", value: false, variable: "defer" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
+        selectionSet: [
           {
-            kind: "inlineFragment",
-            name: "",
+            kind: "field",
+            name: "stats",
             alias: "",
             typeCondition: "",
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
-            defer: { present: true, if: { kind: "variable", value: false, variable: "defer" }, label: "" },
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
             stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
-            selectionSet: [
-              {
-                kind: "field",
-                name: "name",
-                alias: "",
-                typeCondition: "",
-                skip: { kind: "absent", value: false, variable: "" },
-                include: { kind: "absent", value: false, variable: "" },
-                arguments: [],
-                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
-                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
-                selectionSet: [],
-              },
-            ],
+            selectionSet: [],
           },
         ],
       },
@@ -1469,7 +1479,7 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             kind: "inlineFragment",
             name: "",
             alias: "",
-            typeCondition: "",
+            typeCondition: "Post",
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
@@ -5196,7 +5206,7 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         ["Query", {
           kind: "object",
           fields: new Map<string, TypeRef>([
-            ["items", { name: "Item", wrappers: ["list"] }],
+            ["rows", { name: "Item", wrappers: ["list","list"] }],
           ]),
           possibleTypes: new Set<string>(["Query"]),
         }],
@@ -5228,7 +5238,7 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
     operation: [
       {
         kind: "field",
-        name: "items",
+        name: "rows",
         alias: "",
         typeCondition: "",
         skip: { kind: "absent", value: false, variable: "" },
@@ -5269,7 +5279,7 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         ["Query", {
           kind: "object",
           fields: new Map<string, TypeRef>([
-            ["items", { name: "Item", wrappers: ["list"] }],
+            ["rows", { name: "Item", wrappers: ["list","list"] }],
           ]),
           possibleTypes: new Set<string>(["Query"]),
         }],
@@ -5301,7 +5311,7 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
     operation: [
       {
         kind: "field",
-        name: "items",
+        name: "rows",
         alias: "",
         typeCondition: "",
         skip: { kind: "absent", value: false, variable: "" },

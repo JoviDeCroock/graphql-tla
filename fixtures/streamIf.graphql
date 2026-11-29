@@ -1,13 +1,15 @@
-# Outside every release: @stream (graphql-spec#1110) with an `if`, no label
-# and no initialCount, which is 0. With $stream false "it must not be
-# streamed and all of the list items must be included". The fixture cites
-# no section, and the kit reports its failures under the informational
-# incrementalStream check.
+# Outside every release: @stream (graphql-spec#1110) on a list of lists,
+# with an `if`, no label and no initialCount, which is 0. "If the field
+# type incorporates multiple List type modifiers, only the outermost list
+# is streamed": each streamed item is a whole inner list. With $stream
+# false "it must not be streamed and all of the list items must be
+# included". The fixture cites no section, and the kit reports its failures
+# under the informational incrementalStream check.
 # variants: { "on": { "stream": true }, "off": { "stream": false } }
 # maxListLength: 1
 
 type Query {
-  items: [Item]
+  rows: [[Item]]
 }
 
 type Item {
@@ -15,7 +17,7 @@ type Item {
 }
 
 query ($stream: Boolean!) {
-  items @stream(if: $stream) {
+  rows @stream(if: $stream) {
     id
   }
 }

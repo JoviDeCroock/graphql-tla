@@ -312,10 +312,11 @@ InitialResult(x) ==
 (* Response positions *)
 
 NoType == [name |-> "", wrappers |-> <<>>]
-NoPosition == [exists |-> FALSE, type |-> NoType, details |-> <<>>]
+NoPosition == [exists |-> FALSE, type |-> NoType, details |-> <<>>, item |-> FALSE]
 
-\* The position at `path`, given what has settled: [exists, type, details],
-\* its declared type and the field details that select it. The root exists
+\* The position at `path`, given what has settled: [exists, type, details,
+\* item], its declared type, the field details that select it, and whether
+\* it is an item of a list and not a field's own value. The root exists
 \* and no field selects it. ObjectTypeAt is the object type whose fields
 \* are collected at an object position (NoObjectType anywhere else), and
 \* GroupedAt its collected fields map, every unit's entries together.
@@ -342,7 +343,7 @@ GroupedAt(x, path) ==
       IN IF collected.failed THEN <<>> ELSE Executed(x.fx, objectType, collected.grouped)
 
 PositionAt(x, path) ==
-  IF path = <<>> THEN [exists |-> TRUE, type |-> NoType, details |-> <<>>]
+  IF path = <<>> THEN [exists |-> TRUE, type |-> NoType, details |-> <<>>, item |-> FALSE]
   ELSE
     LET parent == SubSeq(path, 1, Len(path) - 1)
         key == path[Len(path)]
@@ -357,9 +358,9 @@ PositionAt(x, path) ==
        THEN LET group == grouped[CHOOSE i \in DOMAIN grouped : grouped[i].key = key]
             IN [exists |-> TRUE,
                 type |-> FieldType(x.fx, ObjectTypeAt(x, parent), group.fields[1].field.name),
-                details |-> group.fields]
+                details |-> group.fields, item |-> FALSE]
        ELSE IF isItem
-       THEN [exists |-> TRUE, type |-> OfType(Nullable(above.type)), details |-> above.details]
+       THEN [exists |-> TRUE, type |-> OfType(Nullable(above.type)), details |-> above.details, item |-> TRUE]
        ELSE NoPosition
 
 \* The unit that executes the fields of the object at `path`: the unit its
@@ -398,7 +399,9 @@ ItemResult(x, path, index) ==
 
 \* Whether a @defer labelled `label` was collected at the object position
 \* `path`, and whether the list at `path` is one a @stream labelled `label`
-\* streams. A notice for anything else names no directive at that position.
+\* streams: a field's own value, not a list inside it ("only the outermost
+\* list is streamed"). A notice for anything else names no directive at
+\* that position.
 DefersKnownAt(x, label, path) ==
   LET grouped == GroupedAt(x, path) IN
   \E i \in DOMAIN grouped : \E d \in DOMAIN grouped[i].fields :
@@ -407,7 +410,7 @@ DefersKnownAt(x, label, path) ==
 
 StreamKnownAt(x, label, path) ==
   LET position == PositionAt(x, path) IN
-  /\ path # <<>> /\ position.exists /\ position.details # <<>>
+  /\ path # <<>> /\ position.exists /\ position.details # <<>> /\ ~position.item
   /\ path \in DOMAIN x.O /\ x.O[path].kind = "list" /\ IsList(Nullable(position.type))
   /\ \E s \in StreamsAt(x, path, position.details) : s.label = label
 

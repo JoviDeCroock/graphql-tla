@@ -1,25 +1,27 @@
-# Outside every release: @defer (graphql-spec#1110) with an `if`, and no
-# label. With $defer false the fragment "must not be deferred", and the
-# response is one execution result. Without a label, the pending notice has
-# none. The fixture cites no section, and the kit reports its failures
-# under the informational incrementalDefer check.
+# Outside every release: @defer (graphql-spec#1110) at the root, with an
+# `if`, and no label. The pending notice's path is the empty list, and
+# without a label it has none. `stats` is Non-Null: deferred, an error there
+# fails the fragment and leaves `data` as it was; with $defer false the
+# fragment "must not be deferred", the response is one execution result,
+# and the same error nulls `data`. The fixture cites no section, and the
+# kit reports its failures under the informational incrementalDefer check.
 # variants: { "on": { "defer": true }, "off": { "defer": false } }
 # maxListLength: 0
 
 type Query {
   me: User
+  stats: Int!
 }
 
 type User {
   id: ID!
-  name: String
 }
 
 query ($defer: Boolean!) {
   me {
     id
-    ... @defer(if: $defer) {
-      name
-    }
+  }
+  ... @defer(if: $defer) {
+    stats
   }
 }

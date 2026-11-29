@@ -107,6 +107,12 @@ const mutants = [
     replace: '        failures == {r \\in {ItemResult(x, path, i - 1) : i \\in (held + 1)..length} : r.raised # {}}',
     property: "StreamsHold",
   },
+  {
+    name: "a list inside a streamed field's value may be streamed too",
+    find: "  /\\ path # <<>> /\\ position.exists /\\ position.details # <<>> /\\ ~position.item\n",
+    replace: "  /\\ path # <<>> /\\ position.exists /\\ position.details # <<>>\n",
+    property: "StreamsHold",
+  },
   // What had settled.
   {
     name: "a payload is checked against everything that settled, not what had when it was sent",

@@ -1212,15 +1212,20 @@ Fixtures == [
         ("Query" :> [
           kind |-> "object",
           fields |-> (
-            ("me" :> [name |-> "User", wrappers |-> <<>>])
+            ("me" :> [name |-> "User", wrappers |-> <<>>]) @@
+            ("stats" :> [name |-> "Int", wrappers |-> <<"nonNull">>])
           ),
           possibleTypes |-> {"Query"}
+        ]) @@
+        ("Int" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
         ]) @@
         ("User" :> [
           kind |-> "object",
           fields |-> (
-            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>]) @@
-            ("name" :> [name |-> "String", wrappers |-> <<>>])
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>])
           ),
           possibleTypes |-> {"User"}
         ]) @@
@@ -1229,12 +1234,12 @@ Fixtures == [
           fields |-> <<>>,
           possibleTypes |-> {}
         ]) @@
-        ("String" :> [
+        ("Boolean" :> [
           kind |-> "scalar",
           fields |-> <<>>,
           possibleTypes |-> {}
         ]) @@
-        ("Boolean" :> [
+        ("String" :> [
           kind |-> "scalar",
           fields |-> <<>>,
           possibleTypes |-> {}
@@ -1265,31 +1270,31 @@ Fixtures == [
             defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
             stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
-          ],
+          ]
+        >>
+      ],
+      [
+        kind |-> "inlineFragment",
+        name |-> "",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "defer"], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
           [
-            kind |-> "inlineFragment",
-            name |-> "",
+            kind |-> "field",
+            name |-> "stats",
             alias |-> "",
             typeCondition |-> "",
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
-            defer |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "defer"], label |-> ""],
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
             stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
-            selectionSet |-> <<
-              [
-                kind |-> "field",
-                name |-> "name",
-                alias |-> "",
-                typeCondition |-> "",
-                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
-                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
-                arguments |-> <<>>,
-                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
-                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
-                selectionSet |-> <<>>
-              ]
-            >>
+            selectionSet |-> <<>>
           ]
         >>
       ]
@@ -1311,15 +1316,20 @@ Fixtures == [
         ("Query" :> [
           kind |-> "object",
           fields |-> (
-            ("me" :> [name |-> "User", wrappers |-> <<>>])
+            ("me" :> [name |-> "User", wrappers |-> <<>>]) @@
+            ("stats" :> [name |-> "Int", wrappers |-> <<"nonNull">>])
           ),
           possibleTypes |-> {"Query"}
+        ]) @@
+        ("Int" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
         ]) @@
         ("User" :> [
           kind |-> "object",
           fields |-> (
-            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>]) @@
-            ("name" :> [name |-> "String", wrappers |-> <<>>])
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>])
           ),
           possibleTypes |-> {"User"}
         ]) @@
@@ -1328,12 +1338,12 @@ Fixtures == [
           fields |-> <<>>,
           possibleTypes |-> {}
         ]) @@
-        ("String" :> [
+        ("Boolean" :> [
           kind |-> "scalar",
           fields |-> <<>>,
           possibleTypes |-> {}
         ]) @@
-        ("Boolean" :> [
+        ("String" :> [
           kind |-> "scalar",
           fields |-> <<>>,
           possibleTypes |-> {}
@@ -1364,31 +1374,31 @@ Fixtures == [
             defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
             stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
-          ],
+          ]
+        >>
+      ],
+      [
+        kind |-> "inlineFragment",
+        name |-> "",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "defer"], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
           [
-            kind |-> "inlineFragment",
-            name |-> "",
+            kind |-> "field",
+            name |-> "stats",
             alias |-> "",
             typeCondition |-> "",
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
-            defer |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "defer"], label |-> ""],
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
             stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
-            selectionSet |-> <<
-              [
-                kind |-> "field",
-                name |-> "name",
-                alias |-> "",
-                typeCondition |-> "",
-                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
-                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
-                arguments |-> <<>>,
-                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
-                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
-                selectionSet |-> <<>>
-              ]
-            >>
+            selectionSet |-> <<>>
           ]
         >>
       ]
@@ -1468,7 +1478,7 @@ Fixtures == [
             kind |-> "inlineFragment",
             name |-> "",
             alias |-> "",
-            typeCondition |-> "",
+            typeCondition |-> "Post",
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
@@ -5195,7 +5205,7 @@ Fixtures == [
         ("Query" :> [
           kind |-> "object",
           fields |-> (
-            ("items" :> [name |-> "Item", wrappers |-> <<"list">>])
+            ("rows" :> [name |-> "Item", wrappers |-> <<"list", "list">>])
           ),
           possibleTypes |-> {"Query"}
         ]) @@
@@ -5227,7 +5237,7 @@ Fixtures == [
     operation |-> <<
       [
         kind |-> "field",
-        name |-> "items",
+        name |-> "rows",
         alias |-> "",
         typeCondition |-> "",
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
@@ -5268,7 +5278,7 @@ Fixtures == [
         ("Query" :> [
           kind |-> "object",
           fields |-> (
-            ("items" :> [name |-> "Item", wrappers |-> <<"list">>])
+            ("rows" :> [name |-> "Item", wrappers |-> <<"list", "list">>])
           ),
           possibleTypes |-> {"Query"}
         ]) @@
@@ -5300,7 +5310,7 @@ Fixtures == [
     operation |-> <<
       [
         kind |-> "field",
-        name |-> "items",
+        name |-> "rows",
         alias |-> "",
         typeCondition |-> "",
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],

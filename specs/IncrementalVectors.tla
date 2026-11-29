@@ -170,10 +170,15 @@ F2 == <<Initial(PostsData, <<Notice("0", Posts \o <<"0">>, "Title")>>, 5),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("title", Leaf)>>))>>, <<Done("0")>>, 7))>>
 
 \* ---------------------------------------------------------------- deferIf, deferFragmentArguments
-IfSettles == <<S(Me, Object("User")), S(<<"me", "id">>, Out("leaf")), S(<<"me", "name">>, Out("leaf"))>>
-G1 == <<Initial(MeObj(<<E("id", Leaf)>>), <<Notice("0", Me, "")>>, 2), Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0")>>, 3))>>
+MeSettles == <<S(Me, Object("User")), S(<<"me", "id">>, Out("leaf")), S(<<"me", "name">>, Out("leaf"))>>
+\* deferIf: a fragment deferred at the root, unlabelled.
+RootSettles(stats) == <<S(Me, Object("User")), S(<<"me", "id">>, Out("leaf")), S(<<"stats">>, stats)>>
+RootInitial == Initial(MeObj(<<E("id", Leaf)>>), <<Notice("0", <<>>, "")>>, 2)
+G1 == <<RootInitial, Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("stats", Leaf)>>))>>, <<Done("0")>>, 3))>>
+G5 == <<RootInitial, Last(Update(<<>>, <<>>, <<Failed("0", <<<<"stats">>>>)>>, 3))>>
+G6 == <<RootInitial, Last(Update(<<>>, <<IncE("0", <<>>, Obj(<<E("stats", Null)>>), <<<<"stats">>>>)>>, <<Done("0")>>, 3))>>
 V == <<"viewer">>
-ArgsSettles == IfSettles \o <<S(V, Object("User")), S(V \o <<"id">>, Out("leaf")), S(V \o <<"name">>, Out("leaf"))>>
+ArgsSettles == MeSettles \o <<S(V, Object("User")), S(V \o <<"id">>, Out("leaf")), S(V \o <<"name">>, Out("leaf"))>>
 ArgsData(viewer) == Obj(<<E("me", Obj(<<E("id", Leaf)>>)), E("viewer", Obj(viewer))>>)
 G3 == <<Initial(ArgsData(<<E("id", Leaf), E("name", Leaf)>>), <<Notice("0", Me, "Name")>>, 6), Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0")>>, 6))>>
 G4 == <<Initial(ArgsData(<<E("id", Leaf)>>), <<Notice("0", Me, "Name"), Notice("1", V, "Name")>>, 6),
@@ -254,6 +259,17 @@ K2 == <<Initial(SpreadsData(<<>>), <<Notice("0", Me, "A"), Notice("1", Me, "B"),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>)), Inc("2", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0"), Done("1"), Done("2")>>, 4))>>
 K3 == <<Initial(SpreadsData(<<E("name", Leaf)>>), <<Notice("0", Me, "A")>>, 4),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0")>>, 4))>>
+\* ---------------------------------------------------------------- streamIf: a list of lists
+Rows == <<"rows">>
+RowsSettles ==
+  <<S(Rows, Many(1)), S(Rows \o <<"0">>, Many(1)), S(Rows \o <<"0", "0">>, Object("Item")),
+    S(Rows \o <<"0", "0", "id">>, Out("leaf"))>>
+RowsData(rows) == Obj(<<E("rows", List(rows))>>)
+Row == List(<<Obj(<<E("id", Leaf)>>)>>)
+L1 == <<Initial(RowsData(<<>>), <<Notice("0", Rows, "")>>, 4), Last(Update(<<>>, <<Items("0", <<Row>>)>>, <<Done("0")>>, 4))>>
+L2 == <<Initial(RowsData(<<List(<<>>)>>), <<Notice("0", Rows \o <<"0">>, "")>>, 4),
+        Last(Update(<<>>, <<Items("0", <<Obj(<<E("id", Leaf)>>)>>)>>, <<Done("0")>>, 4))>>
+
 VARIABLE done
 Init == done = FALSE
 Next == UNCHANGED done
@@ -280,8 +296,11 @@ DeferredFragmentsHold == ~done =>
   /\ Fails("defer", DeferSettles, A27) = {"complete"} \* A27 complete (bio unsettled)
   /\ Fails("deferList", ListSettles, F1) = {} \* F1 list
   /\ Fails("deferList", ListSettles, F2) = {"complete", "dataMatches"} \* F2 dataMatches: item 1 not deferred, title missing
-  /\ Fails("deferIf_on", IfSettles, G1) = {} \* G1 no label
-  /\ Fails("deferIf_off", IfSettles, G1) = {"complete", "dataMatches", "pendingKnown"} \* G2 pendingKnown: if false
+  /\ Fails("deferIf_on", RootSettles(Out("leaf")), G1) = {} \* G1 no label
+  /\ Fails("deferIf_off", RootSettles(Out("leaf")), G1) = {"complete", "dataMatches", "pendingKnown"} \* G2 pendingKnown: if false
+  /\ Fails("deferIf_on", RootSettles(Out("error")), G5) = {} \* G5 a fragment at the root fails
+  /\ Fails("deferIf_on", RootSettles(Out("error")), G6) = {"dataMatches"} \* G6 dataMatches: null for a Non-Null root field
+  /\ Fails("deferIf_on", RootSettles(Out("leaf")), G5) = {"completedMatches"} \* G7 completedMatches: nothing failed
   /\ Fails("deferFragmentArguments", ArgsSettles, G3) = {} \* G3 fragment variable
   /\ Fails("deferFragmentArguments", ArgsSettles, G4) = {"dataMatches", "pendingKnown"} \* G4 pendingKnown: off under viewer
 
@@ -322,6 +341,9 @@ StreamsHold == ~done =>
   /\ Fails("streamItems", ItemsSettles, J1) = {} \* J1 defer in stream item
   /\ Fails("streamItems", ItemsSettles, J2) = {} \* J2 defer ignored in item
   /\ Fails("streamItems", ItemsSettles, J3) = {"dataMatches"} \* J3 dataMatches: name lost
+  /\ Fails("streamIf_on", RowsSettles, L1) = {} \* L1 a list of lists: each item is an inner list
+  /\ Fails("streamIf_on", RowsSettles, L2) = {"dataMatches", "pendingKnown", "incrementalOwner"} \* L2 pendingKnown: only the outermost list is streamed
+  /\ Fails("streamIf_off", RowsSettles, L1) = {"dataMatches", "pendingKnown", "incrementalOwner"} \* L3 pendingKnown: if false
 
 NoticesHold == ~done =>
   /\ Fails("defer", DeferSettles, A11) = {"hasNext"} \* A11 hasNext
