@@ -30,14 +30,14 @@
     "validate"
   ],
   "provenance": {
-    "kit": "d7cd666aafa3",
-    "date": "2026-11-28",
+    "kit": "a1d382d711d7",
+    "date": "2026-11-29",
     "strict": true,
     "random": 1500,
     "seed": 1,
     "exhaustive": true
   },
-  "checkerSelfTest": "passed (88 negative controls)",
+  "checkerSelfTest": "passed (91 negative controls)",
   "cases": {
     "submitted": 42304,
     "distinct": 6484,
@@ -1400,6 +1400,16 @@
     },
     {
       "id": "fragmentArgumentsNull",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs fragment-arguments",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the fragment arguments proposal, graphql-spec#1081): its failures are informational, under fragmentArguments, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "fragmentArgumentsScope",
       "spec": [],
       "status": "skipped",
       "reason": "needs fragment-arguments",

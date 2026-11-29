@@ -12,8 +12,8 @@ Generated from the conformance kit's reports. Back to the [sheet](README.md).
 - **Capabilities:** absent-vs-null, coerce, coordinate, custom-directives, custom-scalar-literals, custom-scalar-results, deferred-items, idle, introspect, invalid-results, mutation, nested-fields, parent-values, parse, parse-sdl, request-extensions, scalar-results, schema, schema-extensions, subscription, subscription-source, subscription-stream, uncoercible-results, unvalidated, validate
 - **Cases:** 42304 submitted, 6484 distinct, 4 malformed
 - **Adapter problems:** none
-- **Checker self-test:** passed (88 negative controls)
-- **Run:** kit d7cd666aafa3, 2026-11-28, strict, 1500 random runs per fixture (seed 1), exhaustive runs on
+- **Checker self-test:** passed (91 negative controls)
+- **Run:** kit a1d382d711d7, 2026-11-29, strict, 1500 random runs per fixture (seed 1), exhaustive runs on
 
 ### Findings
 
@@ -162,6 +162,7 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 | [`fragmentArguments_off`](../fixtures/fragmentArguments_off.graphql) | – | needs fragment-arguments |
 | [`fragmentArgumentsDetails`](../fixtures/fragmentArgumentsDetails.graphql) | – | needs fragment-arguments |
 | [`fragmentArgumentsNull`](../fixtures/fragmentArgumentsNull.graphql) | – | needs fragment-arguments |
+| [`fragmentArgumentsScope`](../fixtures/fragmentArgumentsScope.graphql) | – | needs fragment-arguments |
 | [`fragments`](../fixtures/fragments.graphql) | ✓ 1536 |  |
 | [`leaves`](../fixtures/leaves.graphql) | ✓ 1740 |  |
 | [`listPartialNull`](../fixtures/listPartialNull.graphql) | ✓ 1618 |  |
