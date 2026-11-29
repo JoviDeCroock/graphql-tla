@@ -382,6 +382,14 @@ const mutants = [
     differential: false,
     why: "the differential grades graphql-js against September 2026's definitions",
   },
+  {
+    name: "the arguments of the proposal's directives must come in the order the proposal writes them",
+    find: "  /\\ InputValuesMatch(FS, e.name \\notin builtin, e.args, a.args)\n  /\\ e.isDeprecated = a.isDeprecated",
+    replace: "  /\\ InputValuesMatch(FS, ~IsBuiltinDirectiveName(e.name), e.args, a.args)\n  /\\ e.isDeprecated = a.isDeprecated",
+    property: "IncrementalDeliveryBuiltinsFollowTheProposal",
+    differential: false,
+    why: "the differential grades graphql-js against September 2026's definitions",
+  },
 ];
 
 export default mutants.map((m) => ({ file, module, ...m }));

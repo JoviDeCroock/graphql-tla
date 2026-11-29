@@ -344,9 +344,9 @@ IncrementalDeliveryDirectives == <<
 \* B for a service that may provide them beside September 2026's. As with
 \* any built-in directive but the required ones, Mismatches takes a result
 \* with both, with either or with neither, and compares the ones it has
-\* with these definitions. Their arguments are compared in this order:
-\* DirectiveMatches leaves only September 2026's built-in directives
-\* unordered (IsBuiltinDirectiveName).
+\* with these definitions. Their arguments are compared by name, in any
+\* order, as every built-in directive's are: §4.2's stable ordering is for
+\* "a schema [...] produced from a TypeSystemDocument", which these aren't.
 IncrementalDeliveryBuiltins ==
   [types |-> IntrospectionTypes, directives |-> BuiltinDirectives \o IncrementalDeliveryDirectives]
 
@@ -702,12 +702,13 @@ TypeMatches(FS, e, a) ==
           /\ SameRefSet(e.possibleTypes[1], a.possibleTypes[1])
      ELSE e.possibleTypes = a.possibleTypes
 
-DirectiveMatches(FS, e, a) ==
+\* builtin: the names of the built-in directives the service provides.
+DirectiveMatches(FS, builtin, e, a) ==
   /\ e.name = a.name
   /\ DescriptionMatches(e.description, a.description)
   /\ e.isRepeatable = a.isRepeatable
   /\ Len(e.locations) = Len(a.locations) /\ Range(e.locations) = Range(a.locations)
-  /\ InputValuesMatch(FS, ~IsBuiltinDirectiveName(e.name), e.args, a.args)
+  /\ InputValuesMatch(FS, e.name \notin builtin, e.args, a.args)
   /\ e.isDeprecated = a.isDeprecated
   /\ e.deprecationReason = a.deprecationReason
 
@@ -829,7 +830,7 @@ Mismatches(S0, B, inc, full, actual) ==
   \cup {"directive " \o d.name :
          d \in {e \in Range(expectedDirectives) :
                  e.name \in Range(NamesOf(actual.directives))
-                 /\ ~DirectiveMatches(FS, e, ByName(actual.directives, e.name))}}
+                 /\ ~DirectiveMatches(FS, BuiltinDirectiveNames(P), e, ByName(actual.directives, e.name))}}
   \cup Check(NamesOf(Without(actual.directives, BuiltinDirectiveNames(B), 1, <<>>))
                = NamesOf(Without(expectedDirectives, BuiltinDirectiveNames(B), 1, <<>>)),
              "directive order")

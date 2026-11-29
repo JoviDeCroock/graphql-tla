@@ -568,6 +568,13 @@ IncrementalDeliveryBuiltinsFollowTheProposal == ~done =>
   /\ Mismatches(S, BID, FALSE, TRUE,
                 WithDirective(Both, "stream", [ByName(Both.directives, "stream") EXCEPT !.args = SubSeq(@, 1, 2)]))
        = {"directive stream"}
+  \* A built-in directive isn't "produced from a TypeSystemDocument", so
+  \* §4.2's stable ordering doesn't fix the order of its arguments.
+  \* graphql-js 17 returns @stream's as initialCount, if, label.
+  /\ Mismatches(S, BID, FALSE, TRUE,
+                WithDirective(Both, "stream",
+                              [ByName(Both.directives, "stream") EXCEPT !.args = <<@[3], @[1], @[2]>>]))
+       = {}
   /\ Mismatches(S, BID, FALSE, TRUE,
                 WithDirective(Both, "defer", [ByName(Both.directives, "defer") EXCEPT !.locations = <<"FIELD">>]))
        = {"directive defer"}
