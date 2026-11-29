@@ -1,9 +1,10 @@
 # Outside every release: @defer and @stream together (graphql-spec#1110),
 # the proposal's own "Example 1 - A query containing both defer and stream"
 # (Appendix E), without the field argument. The initial result has `name`
-# and the first film, and two pending notices. The fixture cites no
-# section, and the kit reports its failures under the informational
-# incrementalStream check.
+# and the first film, and two pending notices. A list here has two films
+# at most; the example's own three are in IncrementalVectors.tla. The
+# fixture cites no section, and the kit reports its failures under the
+# informational incrementalStream check.
 # maxListLength: 2
 
 type Query {
