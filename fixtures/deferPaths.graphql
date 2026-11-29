@@ -1,0 +1,36 @@
+# Outside every release: @defer (graphql-spec#1110) on two fragments, at
+# different depths, that share a field. `bio` is in fragment A, spread at
+# `me`, and in fragment B, spread at `profile`, so it is one incremental
+# result that either fragment could carry. The response format says which:
+# "one of the incremental pending notices with the longest path must be
+# chosen to minimize the size of the subPath", so it comes under B's id,
+# with no subPath. The fixture cites no section, and the kit reports its
+# failures under the informational incrementalDefer check.
+# maxListLength: 0
+
+type Query {
+  me: User
+}
+
+type User {
+  profile: Profile
+}
+
+type Profile {
+  bio: String
+}
+
+query {
+  me {
+    ... @defer(label: "A") {
+      profile {
+        bio
+      }
+    }
+    profile {
+      ... @defer(label: "B") {
+        bio
+      }
+    }
+  }
+}

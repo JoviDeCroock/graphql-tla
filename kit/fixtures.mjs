@@ -13,6 +13,13 @@
 // capability, so an adapter whose implementation can't parse it never sees
 // it.
 //
+// A fixture may also use @defer and @stream (the incremental delivery
+// proposal, graphql-spec#1110), which no release has either. Its schema
+// doesn't declare them: an implementation that has them provides them, as it
+// does @skip (§3.13 of the proposal: "GraphQL implementations may provide
+// the @defer and/or @stream directives"). Such a fixture requires
+// `incremental-defer`, `incremental-stream` or both.
+//
 // A file with a `# variants:` header is several fixtures: one per variant,
 // with the same schema and document and its own variable values. An
 // adapter sees each as an ordinary fixture with its own id.
@@ -28,6 +35,17 @@ export const PARSE_OPTIONS = { experimentalFragmentArguments: true };
 
 // The capability a fixture that uses fragment arguments requires.
 export const FRAGMENT_ARGUMENTS = "fragment-arguments";
+
+// The capabilities a fixture that uses @defer and @stream requires.
+export const INCREMENTAL_DEFER = "incremental-defer";
+export const INCREMENTAL_STREAM = "incremental-stream";
+
+// Whether an executable definition has a directive of this name.
+const usesDirective = (definition, name) => {
+  let found = false;
+  visit(definition, { Directive: (node) => void (found ||= node.name.value === name) });
+  return found;
+};
 
 // Whether an executable definition uses the fragment arguments proposal.
 const usesFragmentArguments = (definition) => {
@@ -101,6 +119,8 @@ export const loadFixtures = (dir) =>
           ...(operationType === "query" ? [] : [operationType]),
           ...(errorPropagation ? [] : ["error-propagation-off"]),
           ...(fragmentArguments ? [FRAGMENT_ARGUMENTS] : []),
+          ...(executable.some((d) => usesDirective(d, "defer")) ? [INCREMENTAL_DEFER] : []),
+          ...(executable.some((d) => usesDirective(d, "stream")) ? [INCREMENTAL_STREAM] : []),
         ],
       }));
     });

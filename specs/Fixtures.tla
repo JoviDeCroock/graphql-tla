@@ -79,6 +79,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "inlineFragment",
@@ -88,6 +90,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -97,6 +101,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -109,6 +115,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -119,6 +127,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "inlineFragment",
@@ -128,6 +138,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<
                   [
                     kind |-> "field",
@@ -137,6 +149,8 @@ Fixtures == [
                     skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                     selectionSet |-> <<
                       [
                         kind |-> "field",
@@ -146,6 +160,8 @@ Fixtures == [
                         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                         arguments |-> <<>>,
+                        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                         selectionSet |-> <<>>
                       ]
                     >>
@@ -170,6 +186,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -179,6 +197,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<
                   [
                     kind |-> "field",
@@ -188,6 +208,8 @@ Fixtures == [
                     skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                     selectionSet |-> <<>>
                   ],
                   [
@@ -198,6 +220,8 @@ Fixtures == [
                     skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                     selectionSet |-> <<>>
                   ]
                 >>
@@ -210,6 +234,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<
                   [
                     kind |-> "inlineFragment",
@@ -219,6 +245,8 @@ Fixtures == [
                     skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                     selectionSet |-> <<
                       [
                         kind |-> "field",
@@ -228,6 +256,8 @@ Fixtures == [
                         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                         arguments |-> <<>>,
+                        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                         selectionSet |-> <<>>
                       ]
                     >>
@@ -240,6 +270,8 @@ Fixtures == [
                     skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                     selectionSet |-> <<>>
                   ],
                   [
@@ -250,6 +282,8 @@ Fixtures == [
                     skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                     selectionSet |-> <<>>
                   ]
                 >>
@@ -270,6 +304,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -286,6 +322,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -295,6 +333,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -370,6 +410,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -379,6 +421,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -389,6 +433,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -398,6 +444,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -410,6 +458,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -419,6 +469,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -483,6 +535,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -492,6 +546,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -501,6 +557,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -515,6 +573,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -524,6 +584,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -534,6 +596,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -580,6 +644,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -625,6 +691,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -635,6 +703,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -645,6 +715,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -655,6 +727,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -665,6 +739,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -712,6 +788,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -722,6 +800,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -732,6 +812,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -742,6 +824,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -752,6 +836,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -803,12 +889,1410 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
     fragments |-> <<>>,
     variables |-> <<>>,
     maxListLength |-> 1,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  defer |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>]) @@
+            ("name" :> [name |-> "String", wrappers |-> <<>>]) @@
+            ("profile" :> [name |-> "Profile", wrappers |-> <<"nonNull">>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Profile" :> [
+          kind |-> "object",
+          fields |-> (
+            ("handle" :> [name |-> "String", wrappers |-> <<"nonNull">>]) @@
+            ("bio" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Profile"}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "field",
+            name |-> "name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Profile"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ],
+              [
+                kind |-> "field",
+                name |-> "profile",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<
+                  [
+                    kind |-> "field",
+                    name |-> "handle",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<>>
+                  ],
+                  [
+                    kind |-> "field",
+                    name |-> "bio",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<>>
+                  ]
+                >>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferFragmentArguments |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>]) @@
+            ("viewer" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>]) @@
+            ("name" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Details",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<
+              [name |-> "later", kind |-> "literal", value |-> "true", variable |-> ""]
+            >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ],
+      [
+        kind |-> "field",
+        name |-> "viewer",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Details",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<
+              [name |-> "later", kind |-> "literal", value |-> "false", variable |-> ""]
+            >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> (
+      ("Details" :> [
+        typeCondition |-> "User",
+        variableDefinitions |-> <<
+          [name |-> "later", nonNull |-> TRUE, hasDefault |-> FALSE, default |-> ""]
+        >>,
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "later"], label |-> "Name"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ])
+    ),
+    variables |-> <<>>,
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferIf_on |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>]) @@
+            ("name" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "defer"], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> (
+      ("defer" :> TRUE)
+    ),
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferIf_off |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>]) @@
+            ("name" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "defer"], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> (
+      ("defer" :> FALSE)
+    ),
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferList |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("posts" :> [name |-> "Post", wrappers |-> <<"list">>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("Post" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>]) @@
+            ("title" :> [name |-> "String", wrappers |-> <<"nonNull">>])
+          ),
+          possibleTypes |-> {"Post"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "posts",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Title"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "title",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 2,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferNested |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("name" :> [name |-> "String", wrappers |-> <<>>]) @@
+            ("profile" :> [name |-> "Profile", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Profile" :> [
+          kind |-> "object",
+          fields |-> (
+            ("handle" :> [name |-> "String", wrappers |-> <<"nonNull">>]) @@
+            ("bio" :> [name |-> "String", wrappers |-> <<>>]) @@
+            ("avatar" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Profile"}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "profile",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "handle",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Outer"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ],
+              [
+                kind |-> "field",
+                name |-> "profile",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<
+                  [
+                    kind |-> "field",
+                    name |-> "bio",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<>>
+                  ],
+                  [
+                    kind |-> "inlineFragment",
+                    name |-> "",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Inner"],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<
+                      [
+                        kind |-> "field",
+                        name |-> "avatar",
+                        alias |-> "",
+                        typeCondition |-> "",
+                        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                        arguments |-> <<>>,
+                        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                        selectionSet |-> <<>>
+                      ],
+                      [
+                        kind |-> "field",
+                        name |-> "bio",
+                        alias |-> "",
+                        typeCondition |-> "",
+                        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                        arguments |-> <<>>,
+                        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                        selectionSet |-> <<>>
+                      ]
+                    >>
+                  ]
+                >>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferOverlap |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("person" :> [name |-> "Person", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("Person" :> [
+          kind |-> "object",
+          fields |-> (
+            ("firstName" :> [name |-> "String", wrappers |-> <<>>]) @@
+            ("lastName" :> [name |-> "String", wrappers |-> <<>>]) @@
+            ("homeWorld" :> [name |-> "Planet", wrappers |-> <<"nonNull">>])
+          ),
+          possibleTypes |-> {"Person"}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Planet" :> [
+          kind |-> "object",
+          fields |-> (
+            ("name" :> [name |-> "String", wrappers |-> <<"nonNull">>]) @@
+            ("terrain" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Planet"}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "person",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "fragmentSpread",
+            name |-> "HomeWorldFragment",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "homeWorldDefer"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "fragmentSpread",
+            name |-> "NameAndHomeWorldFragment",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "nameAndWorld"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "field",
+            name |-> "firstName",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> (
+      ("HomeWorldFragment" :> [
+        typeCondition |-> "Person",
+        variableDefinitions |-> <<>>,
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "homeWorld",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ],
+              [
+                kind |-> "field",
+                name |-> "terrain",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ]) @@
+      ("NameAndHomeWorldFragment" :> [
+        typeCondition |-> "Person",
+        variableDefinitions |-> <<>>,
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "firstName",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "field",
+            name |-> "lastName",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "field",
+            name |-> "homeWorld",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ])
+    ),
+    variables |-> <<>>,
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferPaths |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("profile" :> [name |-> "Profile", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("Profile" :> [
+          kind |-> "object",
+          fields |-> (
+            ("bio" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Profile"}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "A"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "profile",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<
+                  [
+                    kind |-> "field",
+                    name |-> "bio",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<>>
+                  ]
+                >>
+              ]
+            >>
+          ],
+          [
+            kind |-> "field",
+            name |-> "profile",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "inlineFragment",
+                name |-> "",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "B"],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<
+                  [
+                    kind |-> "field",
+                    name |-> "bio",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<>>
+                  ]
+                >>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferSpreads |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>]) @@
+            ("you" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("name" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "A"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "B"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ],
+      [
+        kind |-> "field",
+        name |-> "you",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "C"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> (
+      ("Name" :> [
+        typeCondition |-> "User",
+        variableDefinitions |-> <<>>,
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ])
+    ),
+    variables |-> <<>>,
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferStream |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("person" :> [name |-> "Person", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("Person" :> [
+          kind |-> "object",
+          fields |-> (
+            ("name" :> [name |-> "String", wrappers |-> <<>>]) @@
+            ("homeWorld" :> [name |-> "Planet", wrappers |-> <<>>]) @@
+            ("films" :> [name |-> "Film", wrappers |-> <<"list">>])
+          ),
+          possibleTypes |-> {"Person"}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Planet" :> [
+          kind |-> "object",
+          fields |-> (
+            ("name" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Planet"}
+        ]) @@
+        ("Film" :> [
+          kind |-> "object",
+          fields |-> (
+            ("title" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Film"}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "person",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "fragmentSpread",
+            name |-> "HomeWorldFragment",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "homeWorldDefer"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "field",
+            name |-> "name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "field",
+            name |-> "films",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "filmsStream", initialCount |-> 1],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "title",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> (
+      ("HomeWorldFragment" :> [
+        typeCondition |-> "Person",
+        variableDefinitions |-> <<>>,
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "homeWorld",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ])
+    ),
+    variables |-> <<>>,
+    maxListLength |-> 2,
     errorPropagation |-> TRUE,
     invalidResults |-> FALSE
   ],
@@ -855,6 +2339,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -865,6 +2351,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -875,6 +2363,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -885,6 +2375,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -894,6 +2386,8 @@ Fixtures == [
             skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -912,6 +2406,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -968,6 +2464,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -978,6 +2476,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -988,6 +2488,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -998,6 +2500,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1007,6 +2511,8 @@ Fixtures == [
             skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1025,6 +2531,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1081,6 +2589,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -1091,6 +2601,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -1101,6 +2613,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -1111,6 +2625,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1120,6 +2636,8 @@ Fixtures == [
             skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1138,6 +2656,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1194,6 +2714,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -1204,6 +2726,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -1214,6 +2738,8 @@ Fixtures == [
         skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -1224,6 +2750,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "variable", value |-> FALSE, variable |-> "i"],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1233,6 +2761,8 @@ Fixtures == [
             skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "s"],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1251,6 +2781,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1309,6 +2841,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1321,6 +2855,8 @@ Fixtures == [
               [name |-> "email", kind |-> "literal", value |-> "true", variable |-> ""],
               [name |-> "flag", kind |-> "variable", value |-> "", variable |-> "flag"]
             >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1331,6 +2867,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "flag"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1343,6 +2881,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1352,6 +2892,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1373,6 +2915,8 @@ Fixtures == [
             skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "flag"],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1383,6 +2927,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "email"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1395,6 +2941,8 @@ Fixtures == [
             arguments |-> <<
               [name |-> "show", kind |-> "variable", value |-> "", variable |-> "flag"]
             >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1413,6 +2961,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1470,6 +3020,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1482,6 +3034,8 @@ Fixtures == [
               [name |-> "email", kind |-> "literal", value |-> "true", variable |-> ""],
               [name |-> "flag", kind |-> "variable", value |-> "", variable |-> "flag"]
             >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1492,6 +3046,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "flag"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1504,6 +3060,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1513,6 +3071,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1534,6 +3094,8 @@ Fixtures == [
             skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "flag"],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1544,6 +3106,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "email"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1556,6 +3120,8 @@ Fixtures == [
             arguments |-> <<
               [name |-> "show", kind |-> "variable", value |-> "", variable |-> "flag"]
             >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1574,6 +3140,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "show"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1630,6 +3198,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -1639,6 +3209,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -1648,6 +3220,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -1662,6 +3236,8 @@ Fixtures == [
             arguments |-> <<
               [name |-> "email", kind |-> "literal", value |-> "true", variable |-> ""]
             >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1682,6 +3258,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -1691,6 +3269,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "variable", value |-> FALSE, variable |-> "email"],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ],
               [
@@ -1701,6 +3281,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<
                   [
                     kind |-> "field",
@@ -1710,6 +3292,8 @@ Fixtures == [
                     skip |-> [kind |-> "variable", value |-> FALSE, variable |-> "email"],
                     include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                     arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                     selectionSet |-> <<>>
                   ]
                 >>
@@ -1768,6 +3352,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1777,6 +3363,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1789,6 +3377,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "fragmentSpread",
@@ -1800,6 +3390,8 @@ Fixtures == [
             arguments |-> <<
               [name |-> "show", kind |-> "literal", value |-> "null", variable |-> ""]
             >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1820,6 +3412,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1832,6 +3426,8 @@ Fixtures == [
             arguments |-> <<
               [name |-> "on", kind |-> "variable", value |-> "", variable |-> "show"]
             >>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1850,6 +3446,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "on"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -1922,6 +3520,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -1931,6 +3531,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1941,6 +3543,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -1950,6 +3554,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -1962,6 +3568,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -1972,6 +3580,8 @@ Fixtures == [
             skip |-> [kind |-> "literal", value |-> TRUE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -1981,6 +3591,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -1993,6 +3605,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -2002,6 +3616,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -2014,6 +3630,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "withName"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2032,6 +3650,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -2042,6 +3662,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "variable", value |-> FALSE, variable |-> "withName"],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2106,6 +3728,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -2116,6 +3740,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -2126,6 +3752,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -2189,6 +3817,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2198,6 +3828,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -2207,6 +3839,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -2263,6 +3897,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2272,6 +3908,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2284,6 +3922,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -2342,6 +3982,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2351,6 +3993,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2363,6 +4007,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -2379,6 +4025,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -2388,6 +4036,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ],
               [
@@ -2398,6 +4048,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -2410,6 +4062,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2476,6 +4130,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2485,6 +4141,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2497,6 +4155,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2506,6 +4166,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2518,6 +4180,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2527,6 +4191,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2594,6 +4260,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2603,6 +4271,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2615,6 +4285,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2624,6 +4296,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2636,6 +4310,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -2646,6 +4322,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -2656,6 +4334,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -2666,6 +4346,8 @@ Fixtures == [
         skip |-> [kind |-> "literal", value |-> TRUE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2675,6 +4357,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2687,6 +4371,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "literal", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -2703,6 +4389,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -2712,6 +4400,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -2724,6 +4414,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -2740,6 +4432,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -2749,6 +4443,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -2801,6 +4497,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -2859,6 +4557,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -2869,6 +4569,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2878,6 +4580,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -2888,6 +4592,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -2897,6 +4603,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -2965,6 +4673,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -2974,6 +4684,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -2983,6 +4695,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -2997,6 +4711,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -3056,6 +4772,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -3066,6 +4784,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -3075,6 +4795,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -3085,6 +4807,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -3095,6 +4819,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -3104,6 +4830,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -3161,6 +4889,8 @@ Fixtures == [
         skip |-> [kind |-> "literal", value |-> TRUE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -3171,6 +4901,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -3181,6 +4913,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -3190,6 +4924,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -3202,6 +4938,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -3212,6 +4950,8 @@ Fixtures == [
         skip |-> [kind |-> "literal", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "literal", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -3222,6 +4962,8 @@ Fixtures == [
         skip |-> [kind |-> "literal", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "literal", value |-> TRUE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -3232,6 +4974,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "literal", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -3242,6 +4986,8 @@ Fixtures == [
         skip |-> [kind |-> "literal", value |-> TRUE, variable |-> ""],
         include |-> [kind |-> "literal", value |-> TRUE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -3258,6 +5004,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -3268,6 +5016,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -3284,6 +5034,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -3340,6 +5092,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ],
       [
@@ -3350,6 +5104,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -3358,6 +5114,406 @@ Fixtures == [
     maxListLength |-> 0,
     errorPropagation |-> TRUE,
     invalidResults |-> TRUE
+  ],
+  stream |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("items" :> [name |-> "Item", wrappers |-> <<"list">>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("Item" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>])
+          ),
+          possibleTypes |-> {"Item"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "items",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "items", initialCount |-> 1],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 2,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  streamIf_on |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("items" :> [name |-> "Item", wrappers |-> <<"list">>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("Item" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Item"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "items",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "stream"], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> (
+      ("stream" :> TRUE)
+    ),
+    maxListLength |-> 1,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  streamIf_off |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("items" :> [name |-> "Item", wrappers |-> <<"list">>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("Item" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Item"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "items",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> TRUE, if |-> [kind |-> "variable", value |-> FALSE, variable |-> "stream"], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> (
+      ("stream" :> FALSE)
+    ),
+    maxListLength |-> 1,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  streamItems |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("items" :> [name |-> "Item", wrappers |-> <<"list">>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("Item" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<"nonNull">>]) @@
+            ("name" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Item"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "items",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "items", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "name"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 2,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  streamNonNull |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("feed" :> [name |-> "Feed", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("Feed" :> [
+          kind |-> "object",
+          fields |-> (
+            ("items" :> [name |-> "Item", wrappers |-> <<"list", "nonNull">>])
+          ),
+          possibleTypes |-> {"Feed"}
+        ]) @@
+        ("Item" :> [
+          kind |-> "object",
+          fields |-> (
+            ("name" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Item"}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "feed",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "items",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "items", initialCount |-> 1],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 2,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
   ],
   subscription |-> [
     schema |-> [
@@ -3414,6 +5570,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -3423,6 +5581,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -3433,6 +5593,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -3499,6 +5661,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -3508,6 +5672,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ]
         >>
@@ -3520,6 +5686,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,
@@ -3536,6 +5704,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -3545,6 +5715,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ],
               [
@@ -3555,6 +5727,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -3627,6 +5801,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<
           [
             kind |-> "field",
@@ -3636,6 +5812,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<>>
           ],
           [
@@ -3646,6 +5824,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -3655,6 +5835,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -3667,6 +5849,8 @@ Fixtures == [
             skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
             arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
             selectionSet |-> <<
               [
                 kind |-> "field",
@@ -3676,6 +5860,8 @@ Fixtures == [
                 skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
                 arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
                 selectionSet |-> <<>>
               ]
             >>
@@ -3690,6 +5876,8 @@ Fixtures == [
         skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
         arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
         selectionSet |-> <<>>
       ]
     >>,

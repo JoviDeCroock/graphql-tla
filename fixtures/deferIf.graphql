@@ -1,0 +1,25 @@
+# Outside every release: @defer (graphql-spec#1110) with an `if`, and no
+# label. With $defer false the fragment "must not be deferred", and the
+# response is one execution result. Without a label, the pending notice has
+# none. The fixture cites no section, and the kit reports its failures
+# under the informational incrementalDefer check.
+# variants: { "on": { "defer": true }, "off": { "defer": false } }
+# maxListLength: 0
+
+type Query {
+  me: User
+}
+
+type User {
+  id: ID!
+  name: String
+}
+
+query ($defer: Boolean!) {
+  me {
+    id
+    ... @defer(if: $defer) {
+      name
+    }
+  }
+}
