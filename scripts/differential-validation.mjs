@@ -1385,6 +1385,16 @@ const hasOtherLiteralIf = (n) => isDeferOrStream(n) && !["BooleanValue", "Variab
 const isIncludeWithoutIf = (n) => n.kind === "Directive" && n.name.value === "include" && argumentOf(n, "if") === undefined;
 // A label that is a literal, and not a String or null.
 const isOtherLabel = (value) => value !== undefined && !["StringValue", "NullValue", "Variable"].includes(value.kind);
+// Whether a label that is a literal, and not a String or null, is given
+// twice, which is when the reference alone finds labels that aren't unique.
+const otherLabelTwice = (doc) => {
+  const labels = [];
+  walk(doc, (n) => {
+    const label = isDeferOrStream(n) ? argumentOf(n, "label") : undefined;
+    if (isOtherLabel(label)) labels.push(graphql17.print(label));
+  });
+  return labels.some((label, i) => labels.indexOf(label) !== i);
+};
 const labelVariables = (doc) => {
   const names = [];
   walk(doc, (n) => {
@@ -1414,11 +1424,13 @@ const streamsOffFields = (doc) => {
 };
 
 // Whether the proposal's FieldsInSetCanMerge compares two fields of one
-// response name of which one is streamed, as Validation.tla reads it
-// (StreamsCanMerge): the pairs of each selection set, and of each mergedSet
-// of two fields whose parent types are equal or not both object types. It
-// only serves to tell which of graphql-js's stream conflicts the text
-// doesn't have (streams-below-exclusive-fields).
+// response name of which one is streamed: the pairs of each selection set,
+// and of each mergedSet of two fields whose parent types are equal or not
+// both object types. It only serves to tell which of graphql-js's stream
+// conflicts the text doesn't have (streams-below-exclusive-fields), so it
+// follows the text to any depth and not Validation.tla's MergeFuel: a pair
+// it is already comparing, which fragments that spread themselves under a
+// field come back to, adds nothing.
 const streamsOverlapByText = (doc) => {
   const g = graphql17;
   const schema = incrementalSchema;
@@ -1439,14 +1451,21 @@ const streamsOverlapByText = (doc) => {
     return definition ? g.getNamedType(definition.type) : undefined;
   };
   const subfields = (node, parent, out) => (node.selectionSet ? fieldsIn(node.selectionSet, typeOf(node, parent), new Set(), out) : out);
-  const overlap = (fields, fuel) => {
+  const ids = new Map();
+  const idOf = (x) => ids.get(x) ?? ids.set(x, ids.size).get(x);
+  const compared = new Set();
+  const overlap = (fields) => {
     const list = [...fields];
     for (const [a, parentA] of list) {
       for (const [b, parentB] of list) {
         if (a === b || (a.alias ?? a.name).value !== (b.alias ?? b.name).value) continue;
         if (directiveOf(a, "stream") || directiveOf(b, "stream")) return true;
         const mayBothApply = parentA === parentB || !g.isObjectType(parentA) || !g.isObjectType(parentB);
-        if (mayBothApply && fuel > 0 && overlap(subfields(b, parentB, subfields(a, parentA, new Map())), fuel - 1)) return true;
+        if (!mayBothApply) continue;
+        const pair = [[idOf(a), idOf(parentA)], [idOf(b), idOf(parentB)]].map((x) => x.join(":")).sort().join(" ");
+        if (compared.has(pair)) continue;
+        compared.add(pair);
+        if (overlap(subfields(b, parentB, subfields(a, parentA, new Map())))) return true;
       }
     }
     return false;
@@ -1457,7 +1476,7 @@ const streamsOverlapByText = (doc) => {
     doc,
     g.visitWithTypeInfo(typeInfo, {
       SelectionSet(node) {
-        found ||= overlap(fieldsIn(node, typeInfo.getParentType(), new Set(), new Map()), 6);
+        found ||= overlap(fieldsIn(node, typeInfo.getParentType(), new Set(), new Map()));
       },
     }),
   );
@@ -1587,7 +1606,7 @@ const DISCREPANCIES = [
     rule: "DeferAndStreamDirectiveLabelsAreUnique",
     text: "\"{label} must not be a variable\": a label that is an Int, an enum value or a list is no variable, and is a value like any other in {labelValues}. graphql-js 17 reports every label that isn't a String literal as not static, and doesn't compare it. §5.6.1 rejects the document either way.",
     applies: (c) =>
-      c.extra.every((s) => s === "unique") &&
+      c.extra.every((s) => s === "unique" && otherLabelTwice(c.doc)) &&
       c.missing.every((s) => some(c.doc, (n) => isDeferOrStream(n) && `@${n.name.value}(label:)` === s && isOtherLabel(argumentOf(n, "label")))) &&
       some(c.doc, (n) => isDeferOrStream(n) && isOtherLabel(argumentOf(n, "label"))),
   },
@@ -1753,7 +1772,7 @@ const runShards = async (validationSource, schemaTla, docs, cases, controls, sha
       accepted.push(...r.accepted);
       if (r.error) errors.push(r.error);
     }
-    return { refs, accepted, errors, also: results.every((r) => r.also !== "FALSE") };
+    return { refs, accepted, errors, also: results.every((r) => (kind.also ? r.also === "TRUE" : r.also !== "FALSE")) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

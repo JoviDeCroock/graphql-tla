@@ -422,6 +422,12 @@ export default [
       '              /\\ Provides(x.selection, "stream")\n              /\\ IsDirectiveDefined(S, "stream") /\\ S.directives["stream"] = StreamDirective\n              /\\ HasField(S, x.parent, x.selection.name)',
     property: "IncrementalDeliveryIsSwitched",
   },
+  {
+    name: "one rule asked without the proposal is asked with it (CheckWith)",
+    find: "CheckWith(rule, S, D, proposals) == CheckRuleWith(rule, WithIntrospection(S), D, proposals)",
+    replace: "CheckWith(rule, S, D, proposals) == CheckRuleWith(rule, WithIntrospection(S), D, {IncrementalDelivery})",
+    property: "IncrementalDeliveryIsSwitched",
+  },
 
   // The proposal only adds
   {

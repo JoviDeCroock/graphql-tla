@@ -3088,12 +3088,14 @@ IncrementalDeliveryExamplesHold ==
 
 \* The proposal is switched on, never found: without it a document is as
 \* valid as September 2026 makes it, whatever the schema calls its
-\* directives, and with it the proposal's rules decide too.
+\* directives, and every rule finds what September 2026's finds; with it
+\* the proposal's rules decide too.
 IncrementalDeliveryIsSwitched ==
   vector.group = "incrementalDeliveryDocuments" =>
     LET v == IncrementalDeliveryDocuments[vector.n] IN
     /\ IsValid(v.schema, v.doc) = v.released
     /\ IsValidWith(v.schema, v.doc, {}) = v.released
+    /\ \A rule \in Rules : CheckWith(rule, v.schema, v.doc, {}) = Check(rule, v.schema, v.doc)
     /\ IsValidWith(v.schema, v.doc, {IncrementalDelivery}) = v.proposed
 
 \* The proposal only adds: on September 2026's examples and the fragment
