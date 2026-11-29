@@ -12,8 +12,8 @@ Generated from the conformance kit's reports. Back to the [sheet](README.md).
 - **Capabilities:** absent-vs-null, coerce, coordinate, custom-directives, custom-scalar-literals, custom-scalar-results, deferred-items, idle, introspect, invalid-results, mutation, nested-fields, parent-values, parse, parse-sdl, request-extensions, scalar-results, schema, schema-extensions, subscription, subscription-source, subscription-stream, uncoercible-results, unvalidated, validate
 - **Cases:** 42304 submitted, 6484 distinct, 4 malformed
 - **Adapter problems:** none
-- **Checker self-test:** passed (88 negative controls)
-- **Run:** kit d7cd666aafa3, 2026-11-28, strict, 1500 random runs per fixture (seed 1), exhaustive runs on
+- **Checker self-test:** passed (129 negative controls)
+- **Run:** kit bb03e102ca68, 2026-11-29, strict, 1500 random runs per fixture (seed 1), exhaustive runs on
 
 ### Findings
 
@@ -93,6 +93,8 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 | The adapter follows the kit's protocol (call types, settles) (`protocol`) | ADAPTER | — | ✓ 42268 |
 | With error propagation off, an error nulls the position where it happened (graphql-js 17's @experimental_disableErrorPropagation) (`disabledPropagation`) | INFO | — | – |
 | With fragment arguments, a fragment's variables take the values its spread gives them (the proposal graphql-spec#1081) (`fragmentArguments`) | INFO | — | – needs `fragment-arguments` |
+| With @defer, deferred fragments come as an incremental stream the proposal graphql-spec#1110 allows (`incrementalDefer`) | INFO | — | – needs `incremental-defer` |
+| With @stream, a list's later items come as an incremental stream the proposal graphql-spec#1110 allows (`incrementalStream`) | INFO | — | – needs `incremental-stream` |
 
 - **Basis for `complete`:** No sentence says to respond only once execution is complete; the algorithms do. ExecuteRootSelectionSet (§6.3.1) returns {data} once ExecuteCollectedFields has run, and §6.3.3 says "Execution will recursively resolve and complete the value of every entry in the collected fields map". §7.1.5 adds: "The response data is the result of accumulating the resolved result of all response positions during execution." Positions §6.3.3 lets an implementation cancel don't hold the response back. September 2025 has the same algorithms and sentences, and October 2021's algorithms are the same.
 - **Basis for `dataMatches`:** When an error propagates to the root, §6.4.4 and §7.1.5 say data "should be null", in every release (October 2021: §6.4.4 and §7.1.1). The kit still requires null, because no other value conforms: the execution result must have a data entry (§7.1.1), {} or a partial map leaves out an entry ExecuteCollectedFields must produce (§6.3.3), and a map with null at the failed root field breaks that field's Non-Null type.
@@ -142,6 +144,8 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 - **Basis for `protocol`:** Not a spec rule: the kit's protocol with the adapter (docs/conformance.md). A case where the adapter broke it says nothing reliable about the implementation.
 - **Basis for `disabledPropagation`:** Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has execution without error propagation. §6.4.4 says: "Since Non-Null response positions cannot be null, execution errors are propagated to be handled by the parent response position." Every failure of the noPropagation fixture's response (its data and errors) counts here, never against a spec section, and never fails the run. Turning propagation off doesn't change which resolvers run, so protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, mutationFieldsOnce, calledSerially) keep their own checks.
 - **Basis for `fragmentArguments`:** Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, whose CollectFields coerces a fragment spread's arguments into fragment variables (CoerceArgumentValues with the fragment's variable definitions), reads @skip and @include through GetScopedVariableValues, where a fragment's variable hides the operation's variable of the same name, and keeps each collected field with the fragment variables it was selected under (field details). Every failure of the response (its data and errors) in a fixture that uses them counts here, never against a spec section, and never fails the run. The reference takes the proposal's text at the commit docs/fragment-arguments.md names, and that page lists where the text leaves a choice: where the error goes when a spread's arguments can't be coerced is one. Protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, mutationFieldsOnce, calledSerially) keep their own checks.
+- **Basis for `incrementalDefer`:** Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has @defer. It is a proposal, graphql-spec#1110, in which a service may answer a query that has the directive with an incremental stream: an initial result without the deferred fragments' fields, then results that add them, each under the id of a pending notice. A service may also ignore the directive, and then the response is one execution result, graded as any other. Incremental.tla says which streams the proposal allows for what the resolvers did (docs/incremental-delivery.md): each piece of data is what its fields complete to, and the pending notices, incremental results, completion notices and hasNext fit together. Every failure of the response in a fixture with @defer and no @stream counts here, as the clause it breaks, never against a spec section, and never fails the run. Protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, parentValue) keep their own checks.
+- **Basis for `incrementalStream`:** Not a GraphQL rule: no release has @stream. It is part of the proposal graphql-spec#1110, whose execution section doesn't specify it yet, so the reference reads it from the directive's definition and the response format: the list comes with at least initialCount items, the rest as incremental list results in order, an error that would null the list fails the stream instead, and the stream is completed. Every failure of the response in a fixture with @stream (with or without @defer) counts here, as the clause it breaks, never against a spec section, and never fails the run. A service may ignore the directive. Protocol problems and the checks on calls keep their own checks.
 
 ### Fixtures
 
@@ -154,6 +158,16 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 | [`conditionalMerge_on`](../fixtures/conditionalMerge_on.graphql) | ✓ 1514 |  |
 | [`conditionalMerge_off`](../fixtures/conditionalMerge_off.graphql) | ✓ 1514 |  |
 | [`deepLists`](../fixtures/deepLists.graphql) | ✓ 1524 |  |
+| [`defer`](../fixtures/defer.graphql) | – | needs incremental-defer |
+| [`deferFragmentArguments`](../fixtures/deferFragmentArguments.graphql) | – | needs fragment-arguments, incremental-defer |
+| [`deferIf_on`](../fixtures/deferIf_on.graphql) | – | needs incremental-defer |
+| [`deferIf_off`](../fixtures/deferIf_off.graphql) | – | needs incremental-defer |
+| [`deferList`](../fixtures/deferList.graphql) | – | needs incremental-defer |
+| [`deferNested`](../fixtures/deferNested.graphql) | – | needs incremental-defer |
+| [`deferOverlap`](../fixtures/deferOverlap.graphql) | – | needs incremental-defer |
+| [`deferPaths`](../fixtures/deferPaths.graphql) | – | needs incremental-defer |
+| [`deferSpreads`](../fixtures/deferSpreads.graphql) | – | needs incremental-defer |
+| [`deferStream`](../fixtures/deferStream.graphql) | – | needs incremental-defer, incremental-stream |
 | [`directives_kept`](../fixtures/directives_kept.graphql) | ✓ 1662 |  |
 | [`directives_skipped`](../fixtures/directives_skipped.graphql) | ✓ 1506 |  |
 | [`directives_excluded`](../fixtures/directives_excluded.graphql) | ✓ 1506 |  |
@@ -175,6 +189,11 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 | [`nullPropagation`](../fixtures/nullPropagation.graphql) | ✓ 1662 |  |
 | [`ordering`](../fixtures/ordering.graphql) | ✓ 1662 |  |
 | [`scalars`](../fixtures/scalars.graphql) | ✓ 1532 |  |
+| [`stream`](../fixtures/stream.graphql) | – | needs incremental-stream |
+| [`streamIf_on`](../fixtures/streamIf_on.graphql) | – | needs incremental-stream |
+| [`streamIf_off`](../fixtures/streamIf_off.graphql) | – | needs incremental-stream |
+| [`streamItems`](../fixtures/streamItems.graphql) | – | needs incremental-defer, incremental-stream |
+| [`streamNonNull`](../fixtures/streamNonNull.graphql) | – | needs incremental-stream |
 | [`subscription`](../fixtures/subscription.graphql) | ! 2/1558 |  |
 | [`subscriptionAlias`](../fixtures/subscriptionAlias.graphql) | ! 2/1558 |  |
 | [`unions`](../fixtures/unions.graphql) | ✓ 1782 |  |
