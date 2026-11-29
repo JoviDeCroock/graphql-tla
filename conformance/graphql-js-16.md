@@ -12,8 +12,8 @@ Generated from the conformance kit's reports. Back to the [sheet](README.md).
 - **Capabilities:** absent-vs-null, coerce, coordinate, custom-directives, custom-scalar-literals, custom-scalar-results, deferred-items, idle, introspect, invalid-results, mutation, nested-fields, parent-values, parse, parse-sdl, request-extensions, scalar-results, schema, schema-extensions, subscription, subscription-source, subscription-stream, uncoercible-results, unvalidated, validate
 - **Cases:** 42304 submitted, 6484 distinct, 4 malformed
 - **Adapter problems:** none
-- **Checker self-test:** passed (129 negative controls)
-- **Run:** kit bb03e102ca68, 2026-11-29, strict, 1500 random runs per fixture (seed 1), exhaustive runs on
+- **Checker self-test:** passed (142 negative controls)
+- **Run:** kit ee506bbf48ea+dirty, 2026-11-29, strict, 1500 random runs per fixture (seed 1), exhaustive runs on
 
 ### Findings
 
@@ -162,10 +162,12 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 | [`deferFragmentArguments`](../fixtures/deferFragmentArguments.graphql) | – | needs fragment-arguments, incremental-defer |
 | [`deferIf_on`](../fixtures/deferIf_on.graphql) | – | needs incremental-defer |
 | [`deferIf_off`](../fixtures/deferIf_off.graphql) | – | needs incremental-defer |
+| [`deferLate`](../fixtures/deferLate.graphql) | – | needs incremental-defer |
 | [`deferList`](../fixtures/deferList.graphql) | – | needs incremental-defer |
 | [`deferNested`](../fixtures/deferNested.graphql) | – | needs incremental-defer |
 | [`deferOverlap`](../fixtures/deferOverlap.graphql) | – | needs incremental-defer |
 | [`deferPaths`](../fixtures/deferPaths.graphql) | – | needs incremental-defer |
+| [`deferRevisit`](../fixtures/deferRevisit.graphql) | – | needs incremental-defer |
 | [`deferSpreads`](../fixtures/deferSpreads.graphql) | – | needs incremental-defer |
 | [`deferStream`](../fixtures/deferStream.graphql) | – | needs incremental-defer, incremental-stream |
 | [`directives_kept`](../fixtures/directives_kept.graphql) | ✓ 1662 |  |
@@ -176,6 +178,7 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 | [`fragmentArguments_off`](../fixtures/fragmentArguments_off.graphql) | – | needs fragment-arguments |
 | [`fragmentArgumentsDetails`](../fixtures/fragmentArgumentsDetails.graphql) | – | needs fragment-arguments |
 | [`fragmentArgumentsNull`](../fixtures/fragmentArgumentsNull.graphql) | – | needs fragment-arguments |
+| [`fragmentArgumentsScope`](../fixtures/fragmentArgumentsScope.graphql) | – | needs fragment-arguments |
 | [`fragments`](../fixtures/fragments.graphql) | ✓ 1536 |  |
 | [`leaves`](../fixtures/leaves.graphql) | ✓ 1740 |  |
 | [`listPartialNull`](../fixtures/listPartialNull.graphql) | ✓ 1618 |  |
@@ -192,6 +195,7 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 | [`stream`](../fixtures/stream.graphql) | – | needs incremental-stream |
 | [`streamIf_on`](../fixtures/streamIf_on.graphql) | – | needs incremental-stream |
 | [`streamIf_off`](../fixtures/streamIf_off.graphql) | – | needs incremental-stream |
+| [`streamInDefer`](../fixtures/streamInDefer.graphql) | – | needs incremental-defer, incremental-stream |
 | [`streamItems`](../fixtures/streamItems.graphql) | – | needs incremental-defer, incremental-stream |
 | [`streamNonNull`](../fixtures/streamNonNull.graphql) | – | needs incremental-stream |
 | [`subscription`](../fixtures/subscription.graphql) | ! 2/1558 |  |

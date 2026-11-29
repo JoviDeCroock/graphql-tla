@@ -30,14 +30,14 @@
     "validate"
   ],
   "provenance": {
-    "kit": "bb03e102ca68",
+    "kit": "ee506bbf48ea+dirty",
     "date": "2026-11-29",
     "strict": true,
     "random": 1500,
     "seed": 1,
     "exhaustive": true
   },
-  "checkerSelfTest": "passed (129 negative controls)",
+  "checkerSelfTest": "passed (142 negative controls)",
   "cases": {
     "submitted": 42304,
     "distinct": 6484,
@@ -1323,6 +1323,16 @@
       "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
     },
     {
+      "id": "deferLate",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
       "id": "deferList",
       "spec": [],
       "status": "skipped",
@@ -1354,6 +1364,16 @@
     },
     {
       "id": "deferPaths",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferRevisit",
       "spec": [],
       "status": "skipped",
       "reason": "needs incremental-defer",
@@ -1526,6 +1546,16 @@
     },
     {
       "id": "fragmentArgumentsNull",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs fragment-arguments",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the fragment arguments proposal, graphql-spec#1081): its failures are informational, under fragmentArguments, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "fragmentArgumentsScope",
       "spec": [],
       "status": "skipped",
       "reason": "needs fragment-arguments",
@@ -1905,6 +1935,16 @@
       "spec": [],
       "status": "skipped",
       "reason": "needs incremental-stream",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalStream, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "streamInDefer",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer, incremental-stream",
       "cases": 0,
       "failing": 0,
       "informational": 0,
