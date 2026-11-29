@@ -316,6 +316,40 @@ Sep2025Directives == <<
 \* B for a service that implements the September 2025 edition.
 Sep2025Builtins == [types |-> Sep2025IntrospectionTypes, directives |-> Sep2025Directives]
 
+-----------------------------------------------------------------------------
+(* The incremental delivery proposal's built-in directives *)
+
+\* @defer and @stream, as graphql-spec's incremental-integration branch has
+\* them at 506e6b2101cc (graphql-spec#1110). No release has them, and
+\* SpecBuiltins above doesn't. §3.13 there: "GraphQL implementations may
+\* provide the `@defer` and/or `@stream` directives. If either or both of
+\* these directives are provided, they must conform to the requirements
+\* defined in this specification."
+\*   "directive @defer(if: Boolean! = true, label: String)
+\*      on FRAGMENT_SPREAD | INLINE_FRAGMENT"
+\*   "directive @stream(if: Boolean! = true, label: String,
+\*      initialCount: Int! = 0) on FIELD"
+IncrementalDeliveryDirectives == <<
+  BuiltinDirective("defer",
+                   <<BuiltinInputValue("if", NN("Boolean"), Some(Value("boolean", "true", <<>>, <<>>))),
+                     BuiltinInputValue("label", Named("String"), None)>>,
+                   <<"FRAGMENT_SPREAD", "INLINE_FRAGMENT">>),
+  BuiltinDirective("stream",
+                   <<BuiltinInputValue("if", NN("Boolean"), Some(Value("boolean", "true", <<>>, <<>>))),
+                     BuiltinInputValue("label", Named("String"), None),
+                     BuiltinInputValue("initialCount", NN("Int"), Some(Value("int", "0", <<>>, <<>>)))>>,
+                   <<"FIELD">>)
+>>
+
+\* B for a service that may provide them beside September 2026's. As with
+\* any built-in directive but the required ones, Mismatches takes a result
+\* with both, with either or with neither, and compares the ones it has
+\* with these definitions. Their arguments are compared in this order:
+\* DirectiveMatches leaves only September 2026's built-in directives
+\* unordered (IsBuiltinDirectiveName).
+IncrementalDeliveryBuiltins ==
+  [types |-> IntrospectionTypes, directives |-> BuiltinDirectives \o IncrementalDeliveryDirectives]
+
 \* Whether September 2025 can express S: no directive definition has a
 \* directive applied (its DirectiveDefinition has no Directives), so none
 \* is deprecated, and none names the location DIRECTIVE_DEFINITION, which

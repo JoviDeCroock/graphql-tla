@@ -515,4 +515,63 @@ Oct2021ProfileIsSound == ~done =>
   /\ Mismatches(S21, B21, FALSE, TRUE, Actual21(R21(FALSE))) = {}
   /\ Mismatches(S21, B21, TRUE, TRUE, Actual21(R21(TRUE))) = {}
   /\ Mismatches(S21, B, FALSE, TRUE, Actual21(R21(FALSE))) # {}
+
+-----------------------------------------------------------------------------
+(* The incremental delivery proposal's @defer and @stream *)
+
+BID == IncrementalDeliveryBuiltins
+RID == SchemaResult(S, BID, FALSE)
+\* The result of a service that provides September 2026's built-in
+\* directives and `names` of the proposal's two.
+ProvidingOf(names) == Providing(BID, BuiltinDirectiveNames(B) \cup names)
+ResultProviding(names) == ActualOf(S, ProvidingOf(names), SchemaResult(S, ProvidingOf(names), FALSE))
+Both == ResultProviding({"defer", "stream"})
+\* `actual` with its directive `name` replaced.
+WithDirective(actual, name, directive) ==
+  [actual EXCEPT !.directives =
+     [i \in DOMAIN actual.directives |->
+        IF actual.directives[i].name = name THEN directive ELSE actual.directives[i]]]
+
+\* §3.13 on graphql-spec's incremental-integration branch.
+IncrementalDeliveryBuiltinsFollowTheProposal == ~done =>
+  /\ Names(RID.directives) = <<"d", "skip", "include", "deprecated", "specifiedBy", "oneOf", "defer", "stream">>
+  \* "directive @defer(if: Boolean! = true, label: String) on
+  \* FRAGMENT_SPREAD | INLINE_FRAGMENT"
+  /\ LET defer == ByName(RID.directives, "defer") IN
+     /\ Range(defer.locations) = {"FRAGMENT_SPREAD", "INLINE_FRAGMENT"}
+     /\ Len(defer.locations) = 2
+     /\ ~defer.isRepeatable
+     /\ Names(defer.args) = <<"if", "label">>
+     /\ defer.args[1].type = NNBoolean
+     /\ defer.args[1].defaultValue = Some(Value("boolean", "true", <<>>, <<>>))
+     /\ defer.args[2].type = <<Ref1("SCALAR", "String")>>
+     /\ defer.args[2].defaultValue = None
+  \* "directive @stream(if: Boolean! = true, label: String, initialCount:
+  \* Int! = 0) on FIELD"
+  /\ LET stream == ByName(RID.directives, "stream") IN
+     /\ stream.locations = <<"FIELD">>
+     /\ ~stream.isRepeatable
+     /\ Names(stream.args) = <<"if", "label", "initialCount">>
+     /\ stream.args[1] = ByName(RID.directives, "defer").args[1]
+     /\ stream.args[2] = ByName(RID.directives, "defer").args[2]
+     /\ stream.args[3].type = <<NonNull, Ref1("SCALAR", "Int")>>
+     /\ stream.args[3].defaultValue = Some(Value("int", "0", <<>>, <<>>))
+  \* "may provide the @defer and/or @stream directives": both, either or
+  \* neither.
+  /\ Mismatches(S, BID, FALSE, TRUE, Both) = {}
+  /\ Mismatches(S, BID, FALSE, TRUE, ResultProviding({"defer"})) = {}
+  /\ Mismatches(S, BID, FALSE, TRUE, ResultProviding({"stream"})) = {}
+  /\ Mismatches(S, BID, FALSE, TRUE, ResultProviding({})) = {}
+  /\ ResultProviding({}) = ActualOf(S, B, Result(FALSE))
+  \* "If either or both of these directives are provided, they must conform
+  \* to the requirements defined in this specification."
+  /\ Mismatches(S, BID, FALSE, TRUE,
+                WithDirective(Both, "stream", [ByName(Both.directives, "stream") EXCEPT !.args = SubSeq(@, 1, 2)]))
+       = {"directive stream"}
+  /\ Mismatches(S, BID, FALSE, TRUE,
+                WithDirective(Both, "defer", [ByName(Both.directives, "defer") EXCEPT !.locations = <<"FIELD">>]))
+       = {"directive defer"}
+  \* September 2026 has neither: a result with one isn't its.
+  /\ Mismatches(S, B, FALSE, TRUE, Both) # {}
+  /\ Mismatches(S, B, FALSE, TRUE, ResultProviding({"defer"})) # {}
 ====
