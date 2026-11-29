@@ -139,10 +139,11 @@ const readVariant = (file, id, headerVariables) => {
   const variables = { ...headerVariables };
   for (const definition of operation.variableDefinitions ?? []) {
     const name = definition.variable.name.value;
-    if (!(name in variables) && definition.defaultValue) {
+    if (!Object.hasOwn(variables, name) && definition.defaultValue) {
       variables[name] = definition.defaultValue.value;
     }
-    if (!(name in variables)) throw new Error(`${file}: no value for $${name}`);
+    if (!Object.hasOwn(variables, name)) throw new Error(`${file}: no value for $${name}: the specs model an operation's variables as Booleans that have a value`);
+    if (typeof variables[name] !== "boolean") throw new Error(`${file}: $${name} is ${JSON.stringify(variables[name])}: the specs model an operation's variables as Booleans that have a value`);
   }
 
   const types = {};
@@ -207,6 +208,15 @@ const readVariant = (file, id, headerVariables) => {
     if ((fragments[name]?.variableDefinitions ?? []).length > 0) {
       throw new Error(`${file}: the root selection set spreads ${name}, which defines variables; spread it under a field instead`);
     }
+  }
+
+  // A fixture is outside the spec in one way (kit/execution/outside.mjs
+  // reports it under one informational check), so fragment arguments don't
+  // go with error propagation off.
+  const usesFragmentArguments =
+    Object.values(fragments).some((f) => (f.variableDefinitions ?? []).length > 0) || /\.\.\.\s*[_A-Za-z][_0-9A-Za-z]*\s*\(/.test(text.replace(/#.*$/gm, ""));
+  if (usesFragmentArguments && (operation.directives ?? []).some((d) => d.name.value === "experimental_disableErrorPropagation")) {
+    throw new Error(`${file}: fragment arguments with error propagation off: a fixture is outside the spec in one way only`);
   }
 
   return {

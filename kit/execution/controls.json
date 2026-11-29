@@ -5824,6 +5824,140 @@
      }
     }
    ]
+  },
+  {
+   "name": "a dropped error in a fragment arguments fixture is counted, also in a case with a call it doesn't select",
+   "cases": [
+    {
+     "v": 1,
+     "fixture": "fragmentArgumentsDetails",
+     "trace": [
+      {
+       "call": [
+        "user"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      },
+      {
+       "settle": [
+        "user"
+       ],
+       "outcome": {
+        "kind": "error"
+       }
+      },
+      {
+       "call": [
+        "notSelected"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      }
+     ],
+     "initialValue": "root",
+     "response": {
+      "data": {
+       "user": null
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a wrong parent value in a fragment arguments fixture is informational",
+   "cases": [
+    {
+     "v": 1,
+     "fixture": "fragmentArgumentsDetails",
+     "trace": [
+      {
+       "call": [
+        "user"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "wrong"
+      },
+      {
+       "settle": [
+        "user"
+       ],
+       "outcome": {
+        "kind": "null"
+       }
+      }
+     ],
+     "initialValue": "root",
+     "response": {
+      "data": {
+       "user": null
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "an error of a spread whose arguments can't be coerced needs no locations",
+   "cases": [
+    {
+     "v": 1,
+     "fixture": "fragmentArgumentsNull",
+     "trace": [
+      {
+       "call": [
+        "user"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      },
+      {
+       "call": [
+        "viewer"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      },
+      {
+       "settle": [
+        "user"
+       ],
+       "outcome": {
+        "kind": "null"
+       }
+      },
+      {
+       "settle": [
+        "viewer"
+       ],
+       "outcome": {
+        "kind": "object",
+        "type": "User",
+        "token": "o:viewer"
+       }
+      }
+     ],
+     "initialValue": "root",
+     "response": {
+      "errors": [
+       {
+        "message": "Variable \"$on\" defined by fragment \"Inner\" has invalid value: Expected variable \"$show\" provided to non-null type \"Boolean!\" not to be null.",
+        "path": [
+         "viewer"
+        ]
+       }
+      ],
+      "data": {
+       "user": null,
+       "viewer": null
+      }
+     }
+    }
+   ]
   }
  ]
 }
