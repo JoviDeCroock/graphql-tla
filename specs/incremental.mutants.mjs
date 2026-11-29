@@ -1,6 +1,8 @@
 // Bugs planted in Incremental.tla's reading of the incremental delivery
 // proposal (graphql-spec#1110). scripts/check.mjs checks each against
-// IncrementalVectors.tla with only `property` enabled.
+// IncrementalVectors.tla with only `property` enabled, and the last three
+// against IncrementalIgnored.tla: with no directive acted on, the module
+// must still be Reference.tla.
 const file = "Incremental.tla";
 const module = "IncrementalVectors.tla";
 
@@ -271,4 +273,25 @@ const mutants = [
   clauseAlwaysHolds("hasNext", "NoticesHold"),
 ];
 
-export default mutants.map((m) => ({ file, module, ...m }));
+// With nothing acted on, each of these makes Incremental.tla differ from
+// Reference.tla on some fixture and some set of resolver outcomes.
+const ignored = [
+  {
+    name: "the proposal's field collection doesn't read @skip and @include",
+    find: "          IF ~IsIncluded(fx, selection, fragmentVariables) THEN acc\n",
+    replace: "          IF FALSE THEN acc\n",
+  },
+  {
+    name: "a @defer that is on defers its fragment though the service announced nothing",
+    find: "  /\\ Deferred(selection.defer.label, path) \\in x.plan.deferred\n",
+    replace: "",
+  },
+  {
+    name: "a list with @stream completes only its initialCount items though the service doesn't stream it",
+    find: "  IF ~outer \\/ StreamsAt(x, path, details) = {} THEN length\n  ELSE Least(length, (CHOOSE s \\in StreamsAt(x, path, details) : TRUE).initial)",
+    replace:
+      "  IF ~outer \\/ ~details[1].field.stream.present THEN length\n  ELSE Least(length, details[1].field.stream.initialCount)",
+  },
+].map((m) => ({ ...m, module: "IncrementalIgnored.tla", property: "IgnoringDeferAndStreamIsExecuteQuery" }));
+
+export default [...mutants, ...ignored].map((m) => ({ file, module, ...m }));

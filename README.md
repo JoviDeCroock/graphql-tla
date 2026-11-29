@@ -35,7 +35,7 @@ fixtures/*.graphql ──generate──▶ specs/lib/fixtures.ts ──▶ specs
 | Execution reference | [`Reference.tla`](specs/Reference.tla) | Field collection, `CompleteValue` with lists and abstract types, error propagation, serial mutations, `__typename`, execution without error propagation. `Clauses` says which rule a response breaks. |
 | Contract | [`GraphQLResponse.tla`](specs/GraphQLResponse.tla) | What an observer sees: resolvers settle, one response is sent, and it is valid, final and eventually sent. |
 | Executor | [`execution.ts`](specs/execution.ts) | A step-by-step executor for any fixture. Each resolver settles on its own, in any order, to any outcome its type allows, including results of the wrong shape. |
-| Refinement | [`ExecutionConformance.tla`](specs/ExecutionConformance.tla) | Proves that the executor refines the contract on every fixture, in every variant, under every schedule. |
+| Refinement | [`ExecutionConformance.tla`](specs/ExecutionConformance.tla) | Proves that the executor refines the contract on every fixture it runs (the 31 without `@defer` or `@stream`), in every variant, under every schedule. |
 | Conformance kit | [`kit/`](kit), [`docs/conformance.md`](docs/conformance.md) | Drives an implementation through an adapter and checks every response against `Reference.tla`. |
 | Language | [`Lexer.tla`](specs/Lexer.tla), [`Parser.tla`](specs/Parser.tla) | §2: tokens, escapes, block strings, and the four document grammars (ExecutableDocument, TypeSystemDocument, TypeSystemExtensionDocument and Document), which cover executable documents and §3's type system language. |
 | Schema coordinates | [`SchemaCoordinates.tla`](specs/SchemaCoordinates.tla) | §2.14: the coordinate grammar, and the five resolution algorithms over a schema. |
@@ -43,7 +43,7 @@ fixtures/*.graphql ──generate──▶ specs/lib/fixtures.ts ──▶ specs
 | Introspection | [`Introspection.tla`](specs/Introspection.tla) | §4: the `__schema` a service must return. |
 | Validation | [`Validation.tla`](specs/Validation.tla) | §5: every rule, each returning its violations. |
 | Coercion | [`Coercion.tla`](specs/Coercion.tla) | §3.5 and §3.9–§3.12 input coercion, `GetOperation`, `CoerceVariableValues`, `CoerceArgumentValues`, a subscription's source stream (`CreateSourceEventStream`), and request errors (§7.1). |
-| Incremental delivery | [`Incremental.tla`](specs/Incremental.tla) | The proposal graphql-spec#1110, on top of `Reference.tla`: field collection with defer usages, the execution plan, and the clauses that say whether a stream of results is one the proposal allows for what the resolvers did. |
+| Incremental delivery | [`Incremental.tla`](specs/Incremental.tla), [`IncrementalIgnored.tla`](specs/IncrementalIgnored.tla) | The proposal graphql-spec#1110, on top of `Reference.tla`: field collection with defer usages, the execution plan, and the clauses that say whether a stream of results is one the proposal allows for what the resolvers did. |
 | Scenarios | [`mutation.ts`](specs/mutation.ts), [`subscription.ts`](specs/subscription.ts), [`defer.ts`](specs/defer.ts), [`stream.ts`](specs/stream.ts) | Step-by-step models of behaviour over time. |
 
 Fixtures are plain GraphQL. Each [`fixtures/*.graphql`](fixtures) file holds a schema, one operation and its fragments, plus optional headers: `# variables:` (the variable values), `# variants:` (several sets of variable values, each its own fixture, named `<file>_<variant>`), `# maxListLength:`, `# invalidResults:` (resolvers may return values of the wrong shape) and `# spec:` (the sections it exercises). The 39 files make 46 fixtures:
@@ -138,7 +138,7 @@ The kit checks the checker too. Every execution run evaluates 129 negative contr
 
 ### Execution
 
-Across the 46 fixtures, the executor's three variants (errors under a nulled position reported, dropped, or dropped with their resolvers cancelled), every schedule and every combination of resolver outcomes, `ExecutionConformance.tla` checks seven properties:
+Across the 31 fixtures that don't use `@defer` or `@stream`, the executor's three variants (errors under a nulled position reported, dropped, or dropped with their resolvers cancelled), every schedule and every combination of resolver outcomes, `ExecutionConformance.tla` checks six properties:
 
 - **`ResponseIsValid`:** the response sent satisfies `Reference!Valid` for the resolvers settled at that moment.
 - **`ResponseStaysValid`:** it stays valid as abandoned resolvers keep settling.
@@ -146,7 +146,6 @@ Across the 46 fixtures, the executor's three variants (errors under a nulled pos
 - **`EventuallyResponds`:** a response is always sent.
 - **`RootFieldsAreSerial`:** a mutation's root fields execute one after another.
 - **`Refines`:** all of the above, as refinement of `GraphQLResponse.tla`.
-- **`IgnoringDeferAndStreamIsExecuteQuery`:** `Incremental.tla`, with no `@defer` and no `@stream` acted on, completes to exactly `Reference!ExecuteQuery`, whatever has settled. The executor ignores both directives, which the proposal lets a service do.
 
 `Reference!Valid` requires all of the following:
 
@@ -235,6 +234,8 @@ The kit's subscription stream checks (`subscription-stream`, [docs/conformance.m
 
 `IncrementalVectors.tla` holds 80 streams with the exact clauses each breaks, among them the proposal's own two examples: one is valid as printed, and the other never completes its stream. The kit grades an implementation's streams with the same clauses ([docs/conformance.md](docs/conformance.md#incremental-delivery)), and [docs/incremental-delivery.md](docs/incremental-delivery.md) lists the readings and the gaps found in the proposal's text.
 
+A service may ignore both directives, and the executor in `specs/execution.ts` does: to it the 15 fixtures that use them are ordinary queries, which it doesn't run. `IncrementalIgnored.tla` checks what that rests on, for all 46 fixtures and every set of outcomes their resolvers may have produced (9,712 of them): with no `@defer` and no `@stream` acted on, `Incremental.tla` completes to exactly `Reference!ExecuteQuery`. So a response that ignores the directives is graded by `Reference.tla`.
+
 The two scenario models below are older and separate: each follows graphql-js for one fixed operation, with liveness and cancellation, and isn't checked against `Incremental.tla`.
 
 ### `@defer`
@@ -269,7 +270,7 @@ Every resolver settles in its own step. Each `@defer` may be honored or inlined,
 
 ## Mutants
 
-A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 477 in all over 146 properties. For example:
+A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 479 in all over 146 properties. For example:
 
 - nulling a failing Non-Null field instead of its parent;
 - filtering errors against the final null set, which drops a mutation's earlier errors;

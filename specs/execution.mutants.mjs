@@ -241,15 +241,4 @@ export default [
       replace: "",
     },
   ].map((mutant) => ({ ...mutant, module, property: "ResponseIsValid" })),
-  // Incremental.tla has field collection of its own (the incremental
-  // delivery proposal, graphql-spec#1110), which must be Reference.tla's
-  // when no @defer and no @stream is acted on.
-  {
-    name: "the incremental delivery proposal's field collection doesn't read @skip and @include",
-    file: "Incremental.tla",
-    find: "          IF ~IsIncluded(fx, selection, fragmentVariables) THEN acc\n",
-    replace: "          IF FALSE THEN acc\n",
-    module,
-    property: "IgnoringDeferAndStreamIsExecuteQuery",
-  },
 ];

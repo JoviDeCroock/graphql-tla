@@ -12,7 +12,7 @@
 (*                                                                         *)
 (* It extends Reference.tla and changes none of it: with no @defer and no  *)
 (* @stream acted on, InitialResult below is Reference!ExecuteQuery         *)
-(* (specs/ExecutionConformance.tla checks that on every fixture).          *)
+(* (specs/IncrementalIgnored.tla checks that on every fixture).            *)
 (*                                                                         *)
 (* The proposal lets a service ignore any @defer or @stream ("GraphQL      *)
 (* clients must be able to process a response that ignores individual      *)

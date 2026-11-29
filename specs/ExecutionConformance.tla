@@ -38,18 +38,4 @@ EventuallyResponds == <>sent
 
 \* A mutation's root fields execute one after another.
 RootFieldsAreSerial == [][Contract!SeriallyExecuted(Fixtures[fixture], outcomes')]_vars
-
-\* Incremental.tla (the incremental delivery proposal, graphql-spec#1110)
-\* executes a query one unit at a time, with field collection, the execution
-\* plan and completion of its own. A service may act on no @defer and no
-\* @stream, and then the proposal's result must be September 2026's: its
-\* initial result is Reference!ExecuteQuery, on every fixture, whatever has
-\* settled. So a response that ignores the directives is graded by
-\* Reference.tla, and Incremental.tla changes nothing for a query without
-\* them.
-Incremental == INSTANCE Incremental
-
-IgnoringDeferAndStreamIsExecuteQuery ==
-  Incremental!InitialResult(Incremental!Ctx(Fixtures[fixture], outcomes, Incremental!NoPlan))
-    = Contract!ExecuteQuery(Fixtures[fixture], outcomes)
 ====

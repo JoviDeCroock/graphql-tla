@@ -31,7 +31,7 @@ This repository states the proposal next to September 2026, from two commits of 
 
 The edition the kit grades is still September 2026, and nothing here changes a September 2026 verdict:
 
-- `Incremental.tla` extends `Reference.tla` and changes none of its operators. With no directive acted on, its result is `Reference!ExecuteQuery` (`ExecutionConformance.tla` checks that on every fixture);
+- `Incremental.tla` extends `Reference.tla` and changes none of its operators. With no directive acted on, its result is `Reference!ExecuteQuery` (`IncrementalIgnored.tla` checks that on every fixture, for every set of outcomes its resolvers may have produced);
 - the validation rules are behind a proposals switch (`RulesWith`, `CheckWith`, `IsValidWith`), and with it off every rule is September 2026's, also for a schema that defines a `@defer` or `@stream` of its own;
 - the kit runs the proposal's fixtures only for an adapter that claims `incremental-defer` or `incremental-stream`, and reports what they find under two informational checks.
 
@@ -41,7 +41,7 @@ When the proposal's text changes, the modules below change with it. Each quotes 
 
 | Part of the proposal | Module | How it is checked |
 | --- | --- | --- |
-| §6 execution of `@defer`: `CollectFields` with defer usages and the visited fragment state, `CollectSubfields`, `GetFilteredDeferUsageSet`, `BuildExecutionPlan`, execution groups | `Incremental.tla`: `CollectIn`, `FilteredUsages`, `Mine`, `InitialResult`, `GroupResult` | 80 streams in `IncrementalVectors.tla`, six properties, and 54 mutants (`incremental.mutants.mjs`). `ExecutionConformance.tla`: with nothing deferred it is `Reference!ExecuteQuery`, on all 46 fixtures |
+| §6 execution of `@defer`: `CollectFields` with defer usages and the visited fragment state, `CollectSubfields`, `GetFilteredDeferUsageSet`, `BuildExecutionPlan`, execution groups | `Incremental.tla`: `CollectIn`, `FilteredUsages`, `Mine`, `InitialResult`, `GroupResult` | 80 streams in `IncrementalVectors.tla`, six properties, and 54 mutants (`incremental.mutants.mjs`). `IncrementalIgnored.tla`: with nothing acted on it is `Reference!ExecuteQuery`, on all 46 fixtures and 9,712 sets of resolver outcomes, with three more mutants |
 | §3 `@stream`: `initialCount`, `if`, "only the outermost list is streamed" | `Incremental.tla`: `StreamsAt`, `InitialItems`, `ItemResult` | The same vectors and mutants |
 | §7 response format: pending notices, incremental object and list results, `subPath` and the longest-path rule, completion notices, `hasNext` | `Incremental.tla`: `StreamClauses`, 16 named clauses | The same, with a mutant that turns each clause off |
 | §5 validation: `HasNoOverlappingStreams` in Field Selection Merging, and the four new rules (Defer And Stream Directives Are Used On Valid Root Field, … In Valid Operations, Defer And Stream Directive Labels Are Unique, Stream Directives Are Used On List Fields) | `Validation.tla`, "Incremental delivery" | 95 example documents, the proposal's own among them, and two more properties: whole documents with the switch off and on, and every September 2026 vector unchanged with it on. 64 mutants (`validation-incremental-delivery.mutants.mjs`). A differential against graphql-js 17.1.0: 2,432 generated documents, 64 negative controls |
@@ -66,7 +66,7 @@ A directive without a notice is treated as ignored, wherever it is. That is soun
 - **Mutations and subscriptions.** The fixtures use the directives in queries only. `CollectFields`' "If this execution is for a subscription operation, raise an execution error" isn't modelled.
 - **A source of items over time.** A fixture's list has a known length, and its items settle one by one. A source that fails, never ends or is closed, and a client that cancels, are in `specs/stream.ts` only.
 - **`initialCount` below 0** ("An execution error will be raised"), a variable `initialCount`, and a list of lists with `@stream`.
-- **An executor.** `specs/execution.ts` ignores the directives, which a service may. So `Incremental.tla` is checked by its vectors and mutants and against graphql-js through the kit, not against a model that produces streams under every schedule.
+- **An executor.** `specs/execution.ts` ignores the directives, which a service may, and doesn't run the 15 fixtures that use them: to it they are ordinary queries. So `Incremental.tla` is checked by its vectors and mutants and against graphql-js through the kit, not against a model that produces streams under every schedule.
 - **When results are sent.** Whether a nested fragment's notice waits for its parent, whether a fragment's data comes all at once, and early execution aren't graded: the text doesn't say (gap 1).
 - **Other areas.** The kit's `parse`, `validate`, `coerce`, `schema` and `introspect` areas have no vectors for the proposal, so an implementation's validation of it isn't graded. Only graphql-js 17's is compared, by the differential.
 - **`TypeSystem.tla`.** Its built-in tables serve directives applied in SDL, and neither directive has a type system location.
