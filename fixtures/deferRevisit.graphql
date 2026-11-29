@@ -1,0 +1,51 @@
+# Outside every release: @defer (graphql-spec#1110) and fragments visited
+# more than once. Under `me`, Card is spread deferred and then plainly.
+# CollectFields' visited fragment state lets the plain spread in after the
+# deferred one, so Card's fields are collected twice: `id` is then also
+# outside every @defer and comes with the initial result, and Card's inner
+# @defer is reached through two defer usages, one inside `Outer` and one
+# inside nothing. Those are two deferred fragments of one directive at one
+# position: graphql-js announces both, with the same label and path, and
+# `name`, which is in both, comes once. `Outer` has nothing of its own.
+# Under `you`, Name is spread plainly inside a deferred inline fragment,
+# then plainly, then deferred: the second spread still collects `name`
+# outside every @defer, and the third is skipped, since Name was already
+# visited outside one, so `E` defers nothing. The fixture cites no section,
+# and the kit reports its failures under the informational incrementalDefer
+# check.
+# maxListLength: 0
+
+type Query {
+  me: User
+  you: User
+}
+
+type User {
+  id: ID
+  name: String
+}
+
+query {
+  me {
+    ...Card @defer(label: "Outer")
+    ...Card
+  }
+  you {
+    ... @defer(label: "D") {
+      ...Name
+    }
+    ...Name
+    ...Name @defer(label: "E")
+  }
+}
+
+fragment Card on User {
+  id
+  ... @defer(label: "Inner") {
+    name
+  }
+}
+
+fragment Name on User {
+  name
+}

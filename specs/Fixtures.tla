@@ -1411,6 +1411,162 @@ Fixtures == [
     errorPropagation |-> TRUE,
     invalidResults |-> FALSE
   ],
+  deferLate |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<>>]) @@
+            ("profile" :> [name |-> "Profile", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Profile" :> [
+          kind |-> "object",
+          fields |-> (
+            ("handle" :> [name |-> "String", wrappers |-> <<>>]) @@
+            ("bio" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Profile"}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Handle"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "profile",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<
+                  [
+                    kind |-> "field",
+                    name |-> "handle",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<>>
+                  ]
+                >>
+              ],
+              [
+                kind |-> "inlineFragment",
+                name |-> "",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Bio"],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<
+                  [
+                    kind |-> "field",
+                    name |-> "profile",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<
+                      [
+                        kind |-> "field",
+                        name |-> "bio",
+                        alias |-> "",
+                        typeCondition |-> "",
+                        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                        arguments |-> <<>>,
+                        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                        selectionSet |-> <<>>
+                      ]
+                    >>
+                  ]
+                >>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
   deferList |-> [
     schema |-> [
       query |-> "Query",
@@ -2015,6 +2171,215 @@ Fixtures == [
       ]
     >>,
     fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 0,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  deferRevisit |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>]) @@
+            ("you" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<>>]) @@
+            ("name" :> [name |-> "String", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Card",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Outer"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Card",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ],
+      [
+        kind |-> "field",
+        name |-> "you",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "D"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "fragmentSpread",
+                name |-> "Name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ],
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "fragmentSpread",
+            name |-> "Name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "E"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> (
+      ("Card" :> [
+        typeCondition |-> "User",
+        variableDefinitions |-> <<>>,
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Inner"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "name",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                selectionSet |-> <<>>
+              ]
+            >>
+          ]
+        >>
+      ]) @@
+      ("Name" :> [
+        typeCondition |-> "User",
+        variableDefinitions |-> <<>>,
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "name",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ]
+        >>
+      ])
+    ),
     variables |-> <<>>,
     maxListLength |-> 0,
     errorPropagation |-> TRUE,
@@ -5517,6 +5882,123 @@ Fixtures == [
       ("stream" :> FALSE)
     ),
     maxListLength |-> 1,
+    errorPropagation |-> TRUE,
+    invalidResults |-> FALSE
+  ],
+  streamInDefer |-> [
+    schema |-> [
+      query |-> "Query",
+      mutation |-> "",
+      subscription |-> "",
+      types |-> (
+        ("Query" :> [
+          kind |-> "object",
+          fields |-> (
+            ("me" :> [name |-> "User", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Query"}
+        ]) @@
+        ("User" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<>>]) @@
+            ("items" :> [name |-> "Item", wrappers |-> <<"list">>])
+          ),
+          possibleTypes |-> {"User"}
+        ]) @@
+        ("ID" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("Item" :> [
+          kind |-> "object",
+          fields |-> (
+            ("id" :> [name |-> "ID", wrappers |-> <<>>])
+          ),
+          possibleTypes |-> {"Item"}
+        ]) @@
+        ("Boolean" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ]) @@
+        ("String" :> [
+          kind |-> "scalar",
+          fields |-> <<>>,
+          possibleTypes |-> {}
+        ])
+      )
+    ],
+    operationType |-> "query",
+    operation |-> <<
+      [
+        kind |-> "field",
+        name |-> "me",
+        alias |-> "",
+        typeCondition |-> "",
+        skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+        arguments |-> <<>>,
+        defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+        stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+        selectionSet |-> <<
+          [
+            kind |-> "field",
+            name |-> "id",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<>>
+          ],
+          [
+            kind |-> "inlineFragment",
+            name |-> "",
+            alias |-> "",
+            typeCondition |-> "",
+            skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+            arguments |-> <<>>,
+            defer |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "Items"],
+            stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+            selectionSet |-> <<
+              [
+                kind |-> "field",
+                name |-> "items",
+                alias |-> "",
+                typeCondition |-> "",
+                skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                arguments |-> <<>>,
+                defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                stream |-> [present |-> TRUE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "items", initialCount |-> 0],
+                selectionSet |-> <<
+                  [
+                    kind |-> "field",
+                    name |-> "id",
+                    alias |-> "",
+                    typeCondition |-> "",
+                    skip |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    include |-> [kind |-> "absent", value |-> FALSE, variable |-> ""],
+                    arguments |-> <<>>,
+                    defer |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> ""],
+                    stream |-> [present |-> FALSE, if |-> [kind |-> "absent", value |-> FALSE, variable |-> ""], label |-> "", initialCount |-> 0],
+                    selectionSet |-> <<>>
+                  ]
+                >>
+              ]
+            >>
+          ]
+        >>
+      ]
+    >>,
+    fragments |-> <<>>,
+    variables |-> <<>>,
+    maxListLength |-> 2,
     errorPropagation |-> TRUE,
     invalidResults |-> FALSE
   ],

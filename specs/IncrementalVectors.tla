@@ -90,6 +90,8 @@ A22 == <<DeferInitial, Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("profile", Obj
 A24 == <<DeferInitial, Update(<<>>, <<>>, <<Done("0")>>, 6), Last(Update(<<>>, <<Inc("0", <<>>, Profile(Leaf, Leaf))>>, <<>>, 6))>>
 A25 == <<Initial(MeObj(<<E("id", Leaf), E("name", Leaf)>>), <<Notice("0", Me, "Profile"), Notice("1", Me, "Profile")>>, 3), Last(Update(<<>>, <<Inc("0", <<>>, Profile(Leaf, Leaf))>>, <<Done("0"), Done("1")>>, 6))>>
 A26 == <<DeferInitial, Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("profile", Obj(<<E("handle", Leaf)>>))>>))>>, <<Done("0")>>, 6))>>
+A34 == <<DeferInitial, Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<>>)), Inc("0", <<>>, Profile(Leaf, Leaf))>>, <<Done("0")>>, 6))>>
+A35 == <<DeferInitial, Last(Update(<<>>, <<Inc("0", <<>>, Profile(Leaf, Leaf))>>, <<Done("0"), Done("0")>>, 6))>>
 A27 == <<DeferInitial, Last(Update(<<>>, <<Inc("0", <<>>, Profile(Leaf, Leaf))>>, <<Done("0")>>, 5))>>
 
 
@@ -118,6 +120,37 @@ B6 == <<NestedInitial(<<Notice("0", Me, "Outer")>>),
         Last(Update(<<Notice("1", <<"me">>, "Inner")>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>)), Inc("0", <<"profile">>, Obj(<<E("bio", Leaf)>>)), Inc("1", <<"profile">>, Obj(<<E("avatar", Leaf)>>))>>, <<Done("0"), Done("1")>>, 6))>>
 B8 == <<NestedInitial(<<Notice("0", Me, "Outer")>>),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>)), Inc("0", <<"profile">>, Obj(<<E("bio", Leaf)>>)), Inc("0", <<"profile">>, Obj(<<E("avatar", Leaf)>>))>>, <<Done("0")>>, 6))>>
+\* ---------------------------------------------------------------- deferRevisit
+Y2 == <<"you">>
+RevisitSettles ==
+  <<S(Me, Object("User")), S(Y2, Object("User")), S(<<"me", "id">>, Out("leaf")),
+    S(<<"you", "name">>, Out("leaf")), S(<<"me", "name">>, Out("leaf"))>>
+RevisitData(me, you) == Obj(<<E("me", Obj(me)), E("you", Obj(you))>>)
+RevisitInitial(pending) == Initial(RevisitData(<<E("id", Leaf)>>, <<E("name", Leaf)>>), pending, 4)
+Name0 == Inc("0", <<>>, Obj(<<E("name", Leaf)>>))
+R1 == <<RevisitInitial(<<Notice("0", Me, "Inner"), Notice("1", Me, "Inner")>>),
+        Last(Update(<<>>, <<Name0>>, <<Done("0"), Done("1")>>, 5))>>
+R2 == <<RevisitInitial(<<Notice("0", Me, "Inner")>>), Last(Update(<<>>, <<Name0>>, <<Done("0")>>, 5))>>
+R3 == <<RevisitInitial(<<Notice("0", Me, "Inner"), Notice("1", Me, "Inner"), Notice("2", Me, "Inner")>>),
+        Last(Update(<<>>, <<Name0>>, <<Done("0"), Done("1"), Done("2")>>, 5))>>
+R4 == <<Initial(RevisitData(<<E("id", Leaf)>>, <<>>), <<Notice("0", Me, "Inner"), Notice("1", Y2, "D")>>, 4),
+        Last(Update(<<>>, <<Name0, Inc("1", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0"), Done("1")>>, 5))>>
+R5 == <<RevisitInitial(<<Notice("0", Me, "Inner"), Notice("1", Y2, "E")>>),
+        Last(Update(<<>>, <<Name0>>, <<Done("0"), Done("1")>>, 5))>>
+R6 == <<RevisitInitial(<<Notice("0", Me, "Inner"), Notice("1", Y2, "D")>>),
+        Last(Update(<<>>, <<Name0>>, <<Done("0"), Done("1")>>, 5))>>
+
+\* ---------------------------------------------------------------- deferLate
+LateSettles ==
+  <<S(Me, Object("User")), S(<<"me", "id">>, Out("leaf")), S(MP, Object("Profile")),
+    S(MP \o <<"handle">>, Out("leaf")), S(MP \o <<"bio">>, Out("leaf"))>>
+LateInitial == Initial(MeObj(<<E("id", Leaf)>>), <<Notice("0", Me, "Handle"), Notice("1", Me, "Bio")>>, 2)
+Handle == Inc("0", <<>>, Obj(<<E("profile", Obj(<<E("handle", Leaf)>>))>>))
+M1 == <<LateInitial, Update(<<>>, <<Handle>>, <<Done("0")>>, 4),
+        Last(Update(<<>>, <<Inc("1", <<"profile">>, Obj(<<E("bio", Leaf)>>))>>, <<Done("1")>>, 5))>>
+M2 == <<LateInitial, Update(<<>>, <<>>, <<Done("1")>>, 2), Last(Update(<<>>, <<Handle>>, <<Done("0")>>, 5))>>
+M3 == <<LateInitial, Last(Update(<<>>, <<Handle, Inc("1", <<"profile">>, Obj(<<E("bio", Leaf)>>))>>, <<Done("0"), Done("1")>>, 5))>>
+M4 == <<LateInitial, Last(Update(<<>>, <<Inc("1", <<"profile">>, Obj(<<E("bio", Leaf)>>)), Handle>>, <<Done("0"), Done("1")>>, 5))>>
 ProfileNull == <<S(Me, Object("User")), S(MP, Out("null")), S(<<"me", "name">>, Out("leaf"))>>
 B7 == <<Initial(MeObj(<<E("profile", Null)>>), <<Notice("0", Me, "Outer")>>, 2),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0")>>, 3))>>
@@ -148,6 +181,11 @@ C5 == <<OverlapInitial,
 C6 == <<OverlapInitial,
     Update(<<>>, <<Inc("0", <<>>, HomeWorld), Inc("1", <<"homeWorld">>, Obj(<<E("terrain", Leaf)>>))>>, <<Done("0")>>, 5),
     Last(Update(<<>>, <<Inc("1", <<>>, Obj(<<E("lastName", Leaf)>>))>>, <<Done("1")>>, 6))>>
+C8 == <<OverlapInitial, Last(Update(<<>>, <<Inc("1", <<>>, Obj(<<E("lastName", Leaf)>>))>>, <<Failed("0", <<PH \o <<"name">>>>), Done("1")>>, 5))>>
+Terrain == Inc("0", <<"homeWorld">>, Obj(<<E("terrain", Leaf)>>))
+Both(entries) == <<OverlapInitial, Last(Update(<<>>, <<Inc("1", <<>>, Obj(entries)), Terrain>>, <<Done("0"), Done("1")>>, 6))>>
+C9 == Both(<<E("homeWorld", Obj(<<E("name", Leaf)>>)), E("lastName", Leaf)>>)
+C10 == Both(<<E("lastName", Leaf), E("homeWorld", Obj(<<E("name", Leaf)>>))>>)
 C7 == <<OverlapInitial,
     Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("homeWorld", Obj(<<E("name", Leaf)>>)), E("lastName", Leaf)>>)), Inc("0", <<"homeWorld">>, Obj(<<E("terrain", Leaf)>>))>>, <<Done("0"), Done("1")>>, 6))>>
 
@@ -199,6 +237,7 @@ H6 == <<Initial(ItemsData(<<Item>>), StreamNotice, 5), Last(Update(<<>>, <<Items
 H7 == <<Initial(ItemsData(<<Item>>), StreamNotice, 5), Last(Update(<<>>, <<>>, <<Done("0")>>, 5))>>
 H8 == <<Initial(ItemsData(<<Item>>), StreamNotice, 4), Last(Update(<<>>, <<>>, <<Failed("0", <<It \o <<"1", "id">>>>)>>, 5))>>
 H9 == <<Initial(ItemsData(<<Item>>), StreamNotice, 4), Last(Update(<<>>, <<Items("0", <<Item>>)>>, <<Done("0")>>, 4))>>
+H11 == <<Initial(ItemsData(<<Item>>), StreamNotice, 5), Last(Update(<<>>, <<Inc("0", <<"0">>, Obj(<<>>)), Items("0", <<Item>>)>>, <<Done("0")>>, 5))>>
 H10 == <<Initial(ItemsData(<<Item>>), StreamNotice, 4), Last(Update(<<>>, <<ItemsE("0", <<Item>>, <<It \o <<"1", "id">>>>)>>, <<Done("0")>>, 5))>>
 
 \* ---------------------------------------------------------------- streamNonNull
@@ -235,6 +274,21 @@ J3 == <<Initial(ItemsData(<<>>), StreamNotice, 1),
         Last(Update(<<>>, <<Items("0", <<Item>>)>>, <<Done("0")>>, 4))>>
 
 
+\* ---------------------------------------------------------------- streamInDefer
+MI == <<"me", "items">>
+InDeferSettles ==
+  <<S(Me, Object("User")), S(<<"me", "id">>, Out("leaf")), S(MI, Many(2)),
+    S(MI \o <<"0">>, Object("Item")), S(MI \o <<"0", "id">>, Out("leaf")),
+    S(MI \o <<"1">>, Object("Item")), S(MI \o <<"1", "id">>, Out("leaf"))>>
+InDeferInitial == Initial(MeObj(<<E("id", Leaf)>>), <<Notice("0", Me, "Items")>>, 2)
+N1 == <<InDeferInitial,
+        Update(<<Notice("1", MI, "items")>>, <<Inc("0", <<>>, Obj(<<E("items", List(<<>>))>>))>>, <<Done("0")>>, 3),
+        Last(Update(<<>>, <<Items("1", <<Item, Item>>)>>, <<Done("1")>>, 7))>>
+N2 == <<InDeferInitial, Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("items", List(<<Item, Item>>))>>))>>, <<Done("0")>>, 7))>>
+N3 == <<Initial(MeObj(<<E("id", Leaf)>>), <<Notice("0", Me, "Items"), Notice("1", MI, "items")>>, 2),
+        Update(<<>>, <<Inc("0", <<>>, Obj(<<E("items", List(<<>>))>>))>>, <<Done("0")>>, 3),
+        Last(Update(<<>>, <<Items("1", <<Item, Item>>)>>, <<Done("1")>>, 7))>>
+
 \* ---------------------------------------------------------------- notices, errors, repeated spreads
 A14 == <<Initial(Obj(<<E("person", Obj(<<E("firstName", Leaf)>>))>>), <<Notice("0", P, "homeWorldDefer"), Notice("0", P, "nameAndWorld")>>, 2),
     Last(Update(<<>>, <<Inc("0", <<>>, HomeWorld), Inc("0", <<"homeWorld">>, Obj(<<E("terrain", Leaf)>>)), Inc("0", <<>>, Obj(<<E("lastName", Leaf)>>))>>, <<Done("0")>>, 6))>>
@@ -248,6 +302,9 @@ A30 == <<InitialWith(<<<<"me", "name">>, <<"me", "name">>>>), Rest>>
 A31 == <<InitialE(MeObj(<<E("id", Leaf), E("name", Leaf)>>), <<<<"me", "id">>>>, <<Notice("0", Me, "Profile")>>, 3), Rest>>
 A32 == <<DeferInitial, Last(Update(<<>>, <<>>, <<Failed("0", <<<<"me", "profile", "handle">>, <<"me", "profile", "handle">>>>)>>, 5))>>
 A33 == <<DeferInitial, Last(Update(<<>>, <<>>, <<Failed("0", <<<<"me", "profile", "bio">>>>)>>, 5))>>
+J5 == <<Initial(ItemsData(<<>>), StreamNotice, 1),
+        Last(Update(<<>>, <<Items("0", <<Obj(<<E("name", Leaf), E("id", Leaf)>>)>>)>>, <<Done("0")>>, 4))>>
+I5 == <<Initial(FeedData(<<Named>>), <<Notice("0", FI, "items")>>, 4), Last(Update(<<>>, <<>>, <<Failed("0", <<<<"feed">>>>)>>, 5))>>
 J4 == <<Initial(ItemsData(<<>>), <<Notice("0", It, "items"), Notice("1", It \o <<"0">>, "name")>>, 4),
         Last(Update(<<>>, <<Items("0", <<Item>>), Inc("1", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0"), Done("1")>>, 4))>>
 Y == <<"you">>
@@ -294,15 +351,16 @@ DeferredFragmentsHold == ~done =>
   /\ Fails("defer", DeferSettles, A10) = {"complete", "dataMatches"} \* A10 complete
   /\ Fails("defer", DeferSettles, A26) = {"dataMatches"} \* A26 dataMatches partial group
   /\ Fails("defer", DeferSettles, A27) = {"complete"} \* A27 complete (bio unsettled)
+  /\ Fails("defer", DeferSettles, A34) = {"dataMatches"} \* A34 dataMatches: an incremental object result with no field
   /\ Fails("deferList", ListSettles, F1) = {} \* F1 list
   /\ Fails("deferList", ListSettles, F2) = {"complete", "dataMatches"} \* F2 dataMatches: item 1 not deferred, title missing
   /\ Fails("deferIf_on", RootSettles(Out("leaf")), G1) = {} \* G1 no label
-  /\ Fails("deferIf_off", RootSettles(Out("leaf")), G1) = {"complete", "dataMatches", "pendingKnown"} \* G2 pendingKnown: if false
+  /\ Fails("deferIf_off", RootSettles(Out("leaf")), G1) = {"complete", "dataMatches", "pendingKnown", "incrementalOwner"} \* G2 pendingKnown: if false
   /\ Fails("deferIf_on", RootSettles(Out("error")), G5) = {} \* G5 a fragment at the root fails
   /\ Fails("deferIf_on", RootSettles(Out("error")), G6) = {"dataMatches"} \* G6 dataMatches: null for a Non-Null root field
   /\ Fails("deferIf_on", RootSettles(Out("leaf")), G5) = {"completedMatches"} \* G7 completedMatches: nothing failed
   /\ Fails("deferFragmentArguments", ArgsSettles, G3) = {} \* G3 fragment variable
-  /\ Fails("deferFragmentArguments", ArgsSettles, G4) = {"dataMatches", "pendingKnown"} \* G4 pendingKnown: off under viewer
+  /\ Fails("deferFragmentArguments", ArgsSettles, G4) = {"dataMatches", "pendingKnown", "incrementalOwner"} \* G4 pendingKnown: off under viewer
 
 ExecutionPlansHold == ~done =>
   /\ Fails("deferNested", NestedSettles, B1) = {} \* B1
@@ -318,6 +376,16 @@ ExecutionPlansHold == ~done =>
   /\ Fails("deferOverlap", OverlapSettles, C5) = {"dataMatches"} \* C5 dataMatches (shared twice)
   /\ Fails("deferOverlap", OverlapSettles, C6) = {"incrementalOwner"} \* C6 incrementalOwner (terrain under 1)
   /\ Fails("deferOverlap", OverlapSettles, C7) = {"incrementalOwner"} \* C7 incrementalOwner (lastName merged under 0)
+  /\ Fails("deferOverlap", NameFails \o <<S(P \o <<"lastName">>, Out("leaf"))>>, C8) = {"completedMatches"} \* C8 completedMatches: its own group came, the shared one failed
+  /\ Fails("deferOverlap", OverlapSettles, C9) = {} \* C9 two groups in one result
+  /\ Fails("deferOverlap", OverlapSettles, C10) = {"keyOrder"} \* C10 keyOrder: two groups in one result, out of collected order
+  /\ Fails("deferRevisit", RevisitSettles, R4) = {"dataMatches"} \* R4 dataMatches: name is also selected outside D, by a later plain spread
+  /\ Fails("deferRevisit", RevisitSettles, R5) = {"pendingKnown"} \* R5 pendingKnown: E's spread is skipped, its fragment was visited outside a @defer
+  /\ Fails("deferRevisit", RevisitSettles, R6) = {} \* R6 D announced, with nothing of its own
+  /\ Fails("deferLate", LateSettles, M1) = {} \* M1 a fragment's data under an object another fragment brings
+  /\ Fails("deferLate", LateSettles, M2) = {"completedMatches"} \* M2 completedMatches: completed before that object came, and bio never sent
+  /\ Fails("deferLate", LateSettles, M3) = {} \* M3 both in one result
+  /\ Fails("deferLate", LateSettles, M4) = {"dataMatches", "completedMatches"} \* M4 dataMatches: bio before the object it goes in, so the client never has it
   /\ Fails("deferPaths", PathsSettles, D1) = {} \* D1 longest path
   /\ Fails("deferPaths", PathsSettles, D2) = {"incrementalOwner"} \* D2 incrementalOwner (shorter path)
   /\ Fails("deferSpreads", SpreadsSettles, K1) = {} \* K1 spreads
@@ -334,6 +402,7 @@ StreamsHold == ~done =>
   /\ Fails("stream", IdFails, H8) = {"completedMatches"} \* H8 completedMatches: nullable item fails stream
   /\ Fails("stream", StreamSettles, H9) = {"complete"} \* H9 complete: item not settled
   /\ Fails("stream", IdFails, H10) = {"dataMatches"} \* H10 dataMatches: errored item sent as value
+  /\ Fails("stream", StreamSettles, H11) = {"dataMatches", "incrementalOwner"} \* H11 incrementalOwner: an incremental object result under a stream's id
   /\ Fails("streamNonNull", NonNullSettles(Out("error")), I1) = {} \* I1 stream fails (error)
   /\ Fails("streamNonNull", NonNullSettles(Out("null")), I1) = {} \* I2 stream fails (null)
   /\ Fails("streamNonNull", NonNullSettles(Out("null")), I3) = {"dataMatches"} \* I3 dataMatches: null for Non-Null item
@@ -341,6 +410,11 @@ StreamsHold == ~done =>
   /\ Fails("streamItems", ItemsSettles, J1) = {} \* J1 defer in stream item
   /\ Fails("streamItems", ItemsSettles, J2) = {} \* J2 defer ignored in item
   /\ Fails("streamItems", ItemsSettles, J3) = {"dataMatches"} \* J3 dataMatches: name lost
+  /\ Fails("streamItems", ItemsSettles, J5) = {"keyOrder"} \* J5 keyOrder: an item's keys out of order
+  /\ Fails("streamNonNull", NonNullSettles(Out("error")), I5) = {"completedMatches"} \* I5 completedMatches: the stream failed, but not on this error
+  /\ Fails("streamInDefer", InDeferSettles, N1) = {} \* N1 a stream inside a deferred fragment
+  /\ Fails("streamInDefer", InDeferSettles, N2) = {} \* N2 only the @defer acted on
+  /\ Fails("streamInDefer", InDeferSettles, N3) = {"pendingKnown"} \* N3 pendingKnown: the stream announced before its list is with the client
   /\ Fails("streamIf_on", RowsSettles, L1) = {} \* L1 a list of lists: each item is an inner list
   /\ Fails("streamIf_on", RowsSettles, L2) = {"dataMatches", "pendingKnown", "incrementalOwner"} \* L2 pendingKnown: only the outermost list is streamed
   /\ Fails("streamIf_off", RowsSettles, L1) = {"dataMatches", "pendingKnown", "incrementalOwner"} \* L3 pendingKnown: if false
@@ -349,11 +423,15 @@ NoticesHold == ~done =>
   /\ Fails("defer", DeferSettles, A11) = {"hasNext"} \* A11 hasNext
   /\ Fails("defer", DeferSettles, A12) = {"pendingCompleted"} \* A12 pendingCompleted
   /\ Fails("defer", DeferSettles, A13) = {"incrementalKnown"} \* A13 incrementalKnown
-  /\ Fails("defer", DeferSettles, A15) = {"complete", "dataMatches", "pendingKnown"} \* A15 pendingKnown..
+  /\ Fails("defer", DeferSettles, A15) = {"complete", "dataMatches", "pendingKnown", "incrementalOwner"} \* A15 pendingKnown..
   /\ Fails("defer", DeferSettles, A16) = {"completedKnown"} \* A16 completedKnown
-  /\ Fails("defer", DeferSettles, A18) = {"complete", "dataMatches", "pendingKnown"} \* A18 pendingKnown..
+  /\ Fails("defer", DeferSettles, A18) = {"complete", "dataMatches", "pendingKnown", "incrementalOwner"} \* A18 pendingKnown..
   /\ Fails("defer", DeferSettles, A24) = {"incrementalKnown", "completedMatches"} \* A24 incrementalKnown
   /\ Fails("defer", DeferSettles, A25) = {"pendingKnown"} \* A25 pendingKnown twice
+  /\ Fails("defer", DeferSettles, A35) = {"completedKnown"} \* A35 completedKnown: one id twice in one result
+  /\ Fails("deferRevisit", RevisitSettles, R1) = {} \* R1 one @defer reached through two usages, announced twice
+  /\ Fails("deferRevisit", RevisitSettles, R2) = {} \* R2 announced once
+  /\ Fails("deferRevisit", RevisitSettles, R3) = {"pendingKnown"} \* R3 pendingKnown: three notices for two usages
   /\ Fails("deferOverlap", OverlapSettles, A14) = {"pendingIdUnique", "incrementalOwner"} \* A14 pendingIdUnique
   /\ Fails("streamItems", ItemsSettles, J4) = {"pendingKnown"} \* J4 pendingKnown: item not with the client
 

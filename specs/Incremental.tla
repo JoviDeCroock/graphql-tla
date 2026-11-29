@@ -59,7 +59,7 @@ EXTENDS Reference
 -----------------------------------------------------------------------------
 (* What the service acted on *)
 
-NoPlan == [deferred |-> {}, streamed |-> {}]
+NoPlan == [deferred |-> {}, streamed |-> {}, all |-> FALSE]
 
 \* The fixture, the resolvers settled so far, and the plan.
 Ctx(fx, O, plan) == [fx |-> fx, O |-> O, plan |-> plan]
@@ -79,8 +79,16 @@ IfIsFalse(fx, condition, fragmentVariables) ==
 
 \* A deferred fragment: the proposal's "{deferDirective}: the defer
 \* directive node" at the path "at which the fields they defer are spread"
-\* (GetNewDeferMap). Labels are unique in a document, so the label stands
-\* for the node.
+\* (GetNewDeferMap). A label is unique in a document, so it stands for the
+\* node. A @defer without a label has "" for one, which stands for its node
+\* only while a fixture has one such @defer (scripts/generate-fixtures.mjs
+\* refuses a second): two of them at one position would be one here.
+\*
+\* One directive at one position may be reached through several defer
+\* usages (a fragment spread deferred and then plainly, with a @defer
+\* inside it): by the algorithm those are several deferred fragments, each
+\* announced, with one label and one path. Here they are one Deferred, and
+\* UsagesOf says how many notices it may have.
 Deferred(label, path) == [label |-> label, path |-> path]
 
 \* "A defer usage represents the usage of a @defer directive during field
@@ -95,7 +103,7 @@ FragmentOf(usage) == usage[Len(usage)]
 DefersAt(x, selection, fragmentVariables, path) ==
   /\ selection.defer.present
   /\ ~IfIsFalse(x.fx, selection.defer.if, fragmentVariables)
-  /\ Deferred(selection.defer.label, path) \in x.plan.deferred
+  /\ (x.plan.all \/ Deferred(selection.defer.label, path) \in x.plan.deferred)
 
 -----------------------------------------------------------------------------
 (* §6.3.2 Field Collection, with defer usages *)
@@ -233,6 +241,7 @@ StreamsAt(x, path, details) ==
   ELSE {s \in x.plan.streamed : s.label = stream.label /\ s.path = path}
 
 Least(a, b) == IF a < b THEN a ELSE b
+Most(a, b) == IF a > b THEN a ELSE b
 
 \* How many of a list's `length` items complete with the list. All of them,
 \* unless the service streams it: then the `initial` the stream shows.
@@ -408,6 +417,18 @@ DefersKnownAt(x, label, path) ==
     LET usage == grouped[i].fields[d].usage IN
     \E u \in DOMAIN usage : usage[u] = Deferred(label, path)
 
+\* How many defer usages the @defer labelled `label` at the object position
+\* `path` has when every @defer that is on is acted on: the chains of
+\* usages that end in it. A service that acts on all of them has that many
+\* deferred fragments to announce there. (A fragment it defers and doesn't
+\* announce, for having nothing of its own, still makes a usage of the
+\* @defers inside it: so every @defer counts here, not only the plan's.)
+UsagesOf(x, label, path) ==
+  LET grouped == GroupedAt([x EXCEPT !.plan.all = TRUE], path)
+      usages == UNION {{grouped[i].fields[d].usage : d \in DOMAIN grouped[i].fields} : i \in DOMAIN grouped}
+  IN Cardinality(UNION {{SubSeq(usage, 1, u) : u \in {v \in DOMAIN usage : usage[v] = Deferred(label, path)}}
+                        : usage \in usages})
+
 StreamKnownAt(x, label, path) ==
   LET position == PositionAt(x, path) IN
   /\ path # <<>> /\ position.exists /\ position.details # <<>> /\ ~position.item
@@ -533,7 +554,8 @@ PlanOf(payloads) ==
   LET notices == NoticesUpTo(payloads, Len(payloads))
       final == DataAfter(payloads, Len(payloads))
       entries == Flatten([k \in DOMAIN payloads |-> payloads[k].incremental])
-  IN [deferred |-> {Deferred(notices[i].label, notices[i].path) : i \in DOMAIN notices},
+  IN [all |-> FALSE,
+      deferred |-> {Deferred(notices[i].label, notices[i].path) : i \in DOMAIN notices},
       streamed |->
         {[label |-> notices[i].label, path |-> notices[i].path,
           initial |-> LET held == Len(JsonAt(final, notices[i].path).items)
@@ -569,7 +591,8 @@ Unique(errors) == \A i, j \in DOMAIN errors : i # j => errors[i] # errors[j]
 \* incremental object result may be used to deliver data for response
 \* fields that were contained in more than one deferred fragment", so
 \* several groups in one entry are allowed, and part of a group isn't: a
-\* group's data is sent whole or, when the group failed, not at all.
+\* group's data is sent whole or, when the group failed, not at all. An
+\* entry with no field is no group's data.
 ObjectEntry(x, data, notices, entry) ==
   LET notice == NoticeOf(notices, entry.id)
       position == PositionOf(notices, entry)
@@ -578,11 +601,15 @@ ObjectEntry(x, data, notices, entry) ==
       units == {unit \in GroupsAt(x, position) : GroupKeys(x, position, unit) \cap keys # {}}
       results == {GroupResult(x, position, unit) : unit \in units}
       whole ==
+        /\ keys # {}
         /\ \A key \in keys : \E unit \in units : key \in GroupKeys(x, position, unit)
         /\ \A unit \in units : GroupKeys(x, position, unit) \subseteq keys
+      collected == GroupedAt(x, position)
       valueOf(key) == entry.data.entries[CHOOSE i \in DOMAIN entry.data.entries : entry.data.entries[i].key = key].value
   IN [placed |-> JsonAt(data, position).kind = "object" /\ entry.data.kind = "object",
-      \* No field twice: the format is "with no duplication of fields".
+      \* No field twice: an incremental object result delivers
+      \* "additional response fields", and §6 puts each field in one
+      \* execution group, executed once.
       fresh |-> keys \cap KeysOf(JsonAt(data, position)) = {} /\ Cardinality(keys) = Len(entry.data.entries),
       whole |-> whole,
       \* "the associated incremental pending notice of the incremental
@@ -590,11 +617,13 @@ ObjectEntry(x, data, notices, entry) ==
       \* corresponding to a fragment that contained the delivered responsive
       \* fields. If any of these incremental pending notices have a path of
       \* varying length, one of the incremental pending notices with the
-      \* longest path must be chosen".
+      \* longest path must be chosen". And "The associated incremental
+      \* pending notice must be associated with a @defer directive".
       owner |->
-        \A unit \in units :
-          /\ Deferred(notice.label, notice.path) \in FragmentsOf(unit)
-          /\ \A other \in FragmentsOf(unit) : Len(other.path) <= Len(notice.path),
+        /\ DefersKnownAt(x, notice.label, notice.path)
+        /\ \A unit \in units :
+             /\ Deferred(notice.label, notice.path) \in FragmentsOf(unit)
+             /\ \A other \in FragmentsOf(unit) : Len(other.path) <= Len(notice.path),
       complete |-> PieceIsComplete(results),
       matches |->
         \A unit \in units :
@@ -604,12 +633,17 @@ ObjectEntry(x, data, notices, entry) ==
               result.json.entries[i].key \in keys =>
                 SameJson(valueOf(result.json.entries[i].key), result.json.entries[i].value),
       failed |-> \E r \in results : r.kind = "error",
+      \* Each group's fields in its collected order, and the groups of one
+      \* entry together in the order of the object's collected fields.
       ordered |->
-        \A unit \in units :
-          LET result == GroupResult(x, position, unit) IN
-          (result.kind = "value" /\ GroupKeys(x, position, unit) \subseteq keys) =>
-            LET mine == SelectSeq(entry.data.entries, LAMBDA e : e.key \in GroupKeys(x, position, unit))
-            IN SameJson(ObjectOf(mine), result.json) => mine = result.json.entries,
+        /\ \A unit \in units :
+             LET result == GroupResult(x, position, unit) IN
+             (result.kind = "value" /\ GroupKeys(x, position, unit) \subseteq keys) =>
+               LET mine == SelectSeq(entry.data.entries, LAMBDA e : e.key \in GroupKeys(x, position, unit))
+               IN SameJson(ObjectOf(mine), result.json) => mine = result.json.entries
+        /\ (whole /\ Cardinality(keys) = Len(entry.data.entries)) =>
+             [i \in DOMAIN entry.data.entries |-> entry.data.entries[i].key]
+               = SelectSeq([i \in DOMAIN collected |-> collected[i].key], LAMBDA key : key \in keys),
       results |-> results]
 
 \* One incremental list result: `held` items of the list are with the
@@ -650,6 +684,9 @@ EntryView(x, data, notices, entry) ==
 \* result in which this incremental completion notice appears", or before
 \* it. For a deferred fragment that is every execution group it is in, at
 \* every object the client has; for a stream, every item of the list.
+\* StreamClauses asks it again of the data at the end of the stream: a
+\* group of the fragment at an object that came after the notice was its
+\* data too, and nothing can bring it once the notice is completed.
 \*
 \* With errors: "the delivery of the data from the associated incremental
 \* pending notice has failed, due to an execution error propagating to a
@@ -692,8 +729,9 @@ CompletionHolds(x, data, notice, completion, isStream) ==
 \*                      the client already has, whole execution groups and
 \*                      the list's next items in order; a group or an item
 \*                      that failed isn't sent.
-\*   keyOrder           each piece's keys are in collected field order (a
-\*                      SHOULD, as in Reference.tla).
+\*   keyOrder           each piece's keys are in collected field order,
+\*                      also when it holds several groups (a SHOULD, as in
+\*                      Reference.tla).
 \*   errorsWereRaised   every error beside a piece of data was raised in it.
 \*   errorPathsUnique   no two errors of the initial result and the
 \*                      incremental results share a path, nor two of one
@@ -707,8 +745,9 @@ CompletionHolds(x, data, notice, completion, isStream) ==
 \*   pendingKnown       each pending notice is for a @defer or a @stream
 \*                      that is on, at a position the client has by the
 \*                      end of the notice's payload (an object, or the
-\*                      list), and no directive is announced twice at one
-\*                      position.
+\*                      list), and no directive is announced at one
+\*                      position more often than it has defer usages there
+\*                      (once, for nearly every @defer and every @stream).
 \*   initialCount       "the GraphQL service must initially include at
 \*                      least as many list items as the value of
 \*                      initialCount", or the whole list if it is shorter.
@@ -716,21 +755,24 @@ CompletionHolds(x, data, notice, completion, isStream) ==
 \*                      notice of its payload or an earlier one, not
 \*                      completed in an earlier one.
 \*   incrementalOwner   an incremental object result's notice is for a
-\*                      fragment its fields are in, with the longest path
-\*                      among them; an incremental list result's is for a
-\*                      @stream.
+\*                      @defer, a fragment its fields are in, with the
+\*                      longest path among them; an incremental list
+\*                      result's is for a @stream.
 \*   completedKnown     each completion notice has the id of a pending
 \*                      notice of its payload or an earlier one, and each
 \*                      id is completed once.
 \*   completedMatches   a completion notice without errors comes when all
-\*                      the data is with the client, and one with errors
-\*                      when it failed, with an error that failed it
+\*                      the data is with the client, and none of the
+\*                      fragment's is missing at the end; one with errors
+\*                      comes when it failed, with an error that failed it
 \*                      (CompletionHolds).
-\*   pendingCompleted   every pending notice is completed by the end: "the
-\*                      presence of an incremental pending notice indicates
-\*                      that clients should expect the associated data in
-\*                      either the current response, or one of the
-\*                      following responses".
+\*   pendingCompleted   every pending notice is completed by the end. No
+\*                      sentence of §7 says so (a notice only says clients
+\*                      "should expect the associated data"); it is what
+\*                      §6's GROUP_SUCCESS, GROUP_FAILURE, STREAM_SUCCESS
+\*                      and STREAM_FAILURE do, each appending a completed
+\*                      entry, and the proposal's Appendix E Example 1
+\*                      breaks it (docs/incremental-delivery.md).
 \*   hasNext            "The value of hasNext must be true for all but the
 \*                      last response in the incremental stream."
 StreamClauses(fx, settles, payloads) ==
@@ -779,7 +821,9 @@ StreamClauses(fx, settles, payloads) ==
           v.failed \/ NullsExplained(payloads[k].incremental[i].errors, v.results)),
    pendingIdUnique |-> \A i, j \in DOMAIN all : i # j => all[i].id # all[j].id,
    pendingKnown |->
-     /\ \A i, j \in DOMAIN all : i # j => (all[i].label # all[j].label \/ all[i].path # all[j].path)
+     /\ \A i \in DOMAIN all :
+          Cardinality({j \in DOMAIN all : all[j].label = all[i].label /\ all[j].path = all[i].path})
+            <= Most(1, UsagesOf(X(Len(payloads)), all[i].label, all[i].path))
      /\ \A k \in DOMAIN payloads : \A i \in DOMAIN payloads[k].pending :
           LET notice == payloads[k].pending[i]
               at == JsonAt(DataAfter(payloads, k), notice.path)
@@ -809,7 +853,9 @@ StreamClauses(fx, settles, payloads) ==
        HasNotice(notices(k), completion.id) =>
          LET notice == NoticeOf(notices(k), completion.id) IN
          (isStream(k, notice) \/ isDefer(k, notice)) =>
-           CompletionHolds(X(k), DataAfter(payloads, k), notice, completion, isStream(k, notice)),
+           /\ CompletionHolds(X(k), DataAfter(payloads, k), notice, completion, isStream(k, notice))
+           /\ (~completion.failed /\ ~isStream(k, notice)) =>
+                CompletionHolds(X(Len(payloads)), DataAfter(payloads, Len(payloads)), notice, completion, FALSE),
    pendingCompleted |->
      \A i \in DOMAIN all : all[i].id \in ClosedUpTo(payloads, Len(payloads)),
    hasNext |-> \A k \in DOMAIN payloads : payloads[k].hasNext = (k < Len(payloads))]

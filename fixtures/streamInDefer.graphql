@@ -1,0 +1,34 @@
+# Outside every release: @stream inside a deferred fragment
+# (graphql-spec#1110). The list `items` is the fragment's data, so its
+# pending notice can only come once the fragment has delivered the list,
+# with the items that came with it (none: initialCount is 0). Each item is
+# then completed as part of the fragment's execution group, not of the
+# initial result. A service may also act on the @defer alone and send the
+# whole list with the fragment, or on neither. The fixture cites no
+# section, and the kit reports its failures under the informational
+# incrementalStream check.
+# maxListLength: 2
+
+type Query {
+  me: User
+}
+
+type User {
+  id: ID
+  items: [Item]
+}
+
+type Item {
+  id: ID
+}
+
+query {
+  me {
+    id
+    ... @defer(label: "Items") {
+      items @stream(label: "items") {
+        id
+      }
+    }
+  }
+}

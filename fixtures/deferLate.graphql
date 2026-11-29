@@ -1,0 +1,41 @@
+# Outside every release: @defer (graphql-spec#1110), a fragment whose data
+# sits under an object that another fragment brings. `Bio` is deferred
+# inside `Handle`, at `me`, so its pending notice has the path of `me`. But
+# `profile` is in both, and a field of a fragment and of one deferred
+# inside it belongs to the outer one: `profile { handle }` comes under
+# `Handle`'s id, and `bio` under `Bio`'s, with the subPath `profile`, which
+# can only follow it. Until the client has `profile`, nothing of `Bio` can
+# be sent, and `Bio` isn't complete: its `bio` is still owed. The fixture
+# cites no section, and the kit reports its failures under the
+# informational incrementalDefer check.
+# maxListLength: 0
+
+type Query {
+  me: User
+}
+
+type User {
+  id: ID
+  profile: Profile
+}
+
+type Profile {
+  handle: String
+  bio: String
+}
+
+query {
+  me {
+    id
+    ... @defer(label: "Handle") {
+      profile {
+        handle
+      }
+      ... @defer(label: "Bio") {
+        profile {
+          bio
+        }
+      }
+    }
+  }
+}

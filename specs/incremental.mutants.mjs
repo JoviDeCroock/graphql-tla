@@ -24,7 +24,7 @@ const mutants = [
   },
   {
     name: "every @defer that is on is deferred, whatever the service announced",
-    find: "  /\\ Deferred(selection.defer.label, path) \\in x.plan.deferred\n",
+    find: "  /\\ (x.plan.all \\/ Deferred(selection.defer.label, path) \\in x.plan.deferred)\n",
     replace: "",
     property: "ExecutionPlansHold",
   },
@@ -137,8 +137,8 @@ const mutants = [
   },
   {
     name: "a failed execution group's data may be sent",
-    find: '      failed |-> \\E r \\in results : r.kind = "error",\n      ordered |->\n        \\A unit \\in units :',
-    replace: "      failed |-> FALSE,\n      ordered |->\n        \\A unit \\in units :",
+    find: '      failed |-> \\E r \\in results : r.kind = "error",\n      \\* Each group\'s fields',
+    replace: "      failed |-> FALSE,\n      \\* Each group's fields",
     property: "DeferredFragmentsHold",
   },
   {
@@ -180,11 +180,92 @@ const mutants = [
   },
   {
     name: "of two fragments that share a failed group, one may be completed without errors",
-    find: "                          : unit \\in {u \\in GroupsAt(x, path) : fragment \\in FragmentsOf(u)}}",
-    replace: "                          : unit \\in {u \\in GroupsAt(x, path) : FragmentsOf(u) = {fragment}}}",
+    find: "       ELSE \\A g \\in groups : GroupKeys(x, g.path, g.unit) \\subseteq KeysOf(JsonAt(data, g.path))",
+    replace:
+      "       ELSE \\A g \\in {h \\in groups : FragmentsOf(h.unit) = {fragment}} : GroupKeys(x, g.path, g.unit) \\subseteq KeysOf(JsonAt(data, g.path))",
     property: "ExecutionPlansHold",
   },
+  {
+    name: "a fragment completed before an object of its data came owes nothing there",
+    find: "           /\\ (~completion.failed /\\ ~isStream(k, notice)) =>\n                CompletionHolds(X(Len(payloads)), DataAfter(payloads, Len(payloads)), notice, completion, FALSE),",
+    replace: "           /\\ TRUE,",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "an incremental object result may have no field",
+    find: "        /\\ keys # {}\n",
+    replace: "",
+    property: "DeferredFragmentsHold",
+  },
+  {
+    name: "an incremental object result may come under a @stream's id",
+    find: "        /\\ DefersKnownAt(x, notice.label, notice.path)\n        /\\ \\A unit \\in units :",
+    replace: "        /\\ \\A unit \\in units :",
+    property: "StreamsHold",
+  },
+  {
+    name: "the groups of one incremental object result may come in any order",
+    find: "        /\\ (whole /\\ Cardinality(keys) = Len(entry.data.entries)) =>",
+    replace: "        /\\ FALSE =>",
+    property: "ExecutionPlansHold",
+  },
+  // The visited fragment state.
+  {
+    name: "a fragment spread plainly inside a @defer counts as visited outside every @defer",
+    find: "                              ELSE IF usage # NoUsage THEN Visit(selection.name, TRUE, FragmentOf(usage).label)\n",
+    replace: "",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a fragment visited outside every @defer is collected again by a deferred spread",
+    find: '                           ELSE IF Visit(selection.name, FALSE, "") \\in acc.visited \\/ visit \\in acc.visited THEN acc',
+    replace: "                           ELSE IF visit \\in acc.visited THEN acc",
+    property: "ExecutionPlansHold",
+  },
+  // Streams.
+  {
+    name: "a streamed item is completed with the initial result's fields, whatever fragment its list is in",
+    find: "  UnitPosition(x, FilteredUsages(position.details), Append(path, ToString(index)),",
+    replace: "  UnitPosition(x, {}, Append(path, ToString(index)),",
+    property: "StreamsHold",
+  },
+  {
+    name: "the key order of a streamed item isn't checked",
+    find: "            => entry.data.items[i] = result.json,",
+    replace: "            => TRUE,",
+    property: "StreamsHold",
+  },
+  {
+    name: "a failed stream may be completed with any error",
+    find: "       THEN /\\ \\E r \\in failures : \\E i \\in DOMAIN completion.errors : completion.errors[i] \\in r.cause\n            /\\ ErrorsWereRaised(completion.errors, failures)\n       ELSE held = length",
+    replace: "       THEN failures # {}\n       ELSE held = length",
+    property: "StreamsHold",
+  },
   // Pending notices.
+  {
+    name: "a @defer reached through two defer usages may be announced only once",
+    find: "            <= Most(1, UsagesOf(X(Len(payloads)), all[i].label, all[i].path))",
+    replace: "            <= 1",
+    property: "NoticesHold",
+  },
+  {
+    name: "a directive may be announced any number of times at one position",
+    find: "            <= Most(1, UsagesOf(X(Len(payloads)), all[i].label, all[i].path))",
+    replace: "            <= 9",
+    property: "NoticesHold",
+  },
+  {
+    name: "only the @defers the service announced count towards a directive's usages",
+    find: "  LET grouped == GroupedAt([x EXCEPT !.plan.all = TRUE], path)",
+    replace: "  LET grouped == GroupedAt(x, path)",
+    property: "NoticesHold",
+  },
+  {
+    name: "one id may be completed twice in one result",
+    find: "          /\\ \\A j \\in DOMAIN payloads[k].completed :\n               i # j => payloads[k].completed[i].id # payloads[k].completed[j].id,",
+    replace: "          /\\ TRUE,",
+    property: "NoticesHold",
+  },
   {
     name: "a pending notice may name a @defer that isn't at its position, or is off",
     find: "    \\E u \\in DOMAIN usage : usage[u] = Deferred(label, path)\n",
@@ -195,12 +276,6 @@ const mutants = [
     name: "a pending notice may come before the client has its position",
     find: '             \\/ isDefer(k, notice) /\\ at.kind = "object",',
     replace: "             \\/ isDefer(k, notice),",
-    property: "NoticesHold",
-  },
-  {
-    name: "one directive may be announced twice at one position",
-    find: "     /\\ \\A i, j \\in DOMAIN all : i # j => (all[i].label # all[j].label \\/ all[i].path # all[j].path)\n",
-    replace: "",
     property: "NoticesHold",
   },
   {
@@ -283,7 +358,7 @@ const ignored = [
   },
   {
     name: "a @defer that is on defers its fragment though the service announced nothing",
-    find: "  /\\ Deferred(selection.defer.label, path) \\in x.plan.deferred\n",
+    find: "  /\\ (x.plan.all \\/ Deferred(selection.defer.label, path) \\in x.plan.deferred)\n",
     replace: "",
   },
   {
