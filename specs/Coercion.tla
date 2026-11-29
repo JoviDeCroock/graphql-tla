@@ -810,9 +810,14 @@ RootEntries(operation) ==
 \*
 \* With fragment arguments, CollectFields comes first wherever a selection
 \* set is executed, and coerces the arguments of the spreads it collects.
-\* For a subscription that is CreateSourceEventStream's CollectFields, so an
-\* error there is a request error like any other raised before operation
-\* execution begins. For a query or a mutation it is an execution error
+\* For a subscription's root selection set that is
+\* CreateSourceEventStream's CollectFields, so an error there is a request
+\* error like any other raised before operation execution begins. A spread
+\* below the root field is collected when an event is executed (§6.2.3.2:
+\* request errors "only occur during CreateSourceEventStream()"), after
+\* the source stream was created: it is an execution error of that event,
+\* as are a nested field's arguments. For a query or a mutation it is an
+\* execution error
 \* raised while a selection set is collected, and neither the field's
 \* arguments are coerced nor its resolver called: the "spreadError"
 \* outcome, whose response SpreadErrorData and SpreadErrorPositions give
@@ -828,10 +833,11 @@ RespondFrom(S, operation, request, source) ==
                                           variableValues, collected.fragmentVariables)
     IN IF operation.type = "subscription"
        THEN IF RootEntries(operation) # 1 THEN Outcome("requestError", NullV)
-            ELSE IF ~collected.ok THEN Outcome("requestError", NullV)
-            ELSE IF ~args.ok THEN Outcome("requestError", NullV)
+            ELSE IF ~collected.ok /\ collected.depth = 0 THEN Outcome("requestError", NullV)
+            ELSE IF collected.ok /\ operation.parents = <<>> /\ ~args.ok THEN Outcome("requestError", NullV)
             ELSE IF source = "raise" THEN Outcome("requestError", NullV)
-            ELSE Outcome("resolved", args.value)
+            ELSE IF ~collected.ok THEN Outcome("spreadError", NullV)
+            ELSE IF args.ok THEN Outcome("resolved", args.value) ELSE Outcome("fieldError", NullV)
        ELSE IF ~collected.ok THEN Outcome("spreadError", NullV)
        ELSE IF args.ok THEN Outcome("resolved", args.value) ELSE Outcome("fieldError", NullV)
 
@@ -870,7 +876,9 @@ ExecuteSource(S, given, operationName, request, source) ==
   ELSE ExecuteRequestFrom(S, given.operations, operationName, request, source)
 
 \* Whether ResolveFieldEventStream calls the subscription field's resolver:
-\* only after CoerceArgumentValues succeeded for it.
+\* only after the root selection set was collected and CoerceArgumentValues
+\* succeeded for the root field. (A root field with parents below it is
+\* given no arguments in this module.)
 SourceCalled(S, given, operationName, request) ==
   LET selected == GetOperation(given.operations, operationName)
       vars == CoerceVariableValues(S, selected.operation, request)
@@ -879,9 +887,10 @@ SourceCalled(S, given, operationName, request) ==
      /\ selected.operation.type = "subscription"
      /\ RootEntries(selected.operation) = 1
      /\ vars.ok
-     /\ collected.ok
-     /\ CoerceFieldArgumentValues(S, selected.operation.field, selected.operation.arguments,
-                                  vars.value.entries, collected.fragmentVariables).ok
+     /\ (collected.ok \/ collected.depth > 0)
+     /\ \/ selected.operation.parents # <<>>
+        \/ CoerceFieldArgumentValues(S, selected.operation.field, selected.operation.arguments,
+                                     vars.value.entries, collected.fragmentVariables).ok
 
 -----------------------------------------------------------------------------
 (* §6.4.4 Handling Execution Errors, for a field below the root             *)
@@ -998,11 +1007,18 @@ Valid(S, operation, request, response) ==
          /\ Len(response.errors) > 0
          /\ ~response.called
     [] outcome.kind = "spreadError" ->
-         \* Fragment arguments: a spread in the root selection set whose
-         \* arguments raise. An execution result, so with a "data" entry
-         \* (null: SpreadErrorData), an error, and no resolver called.
+         \* Fragment arguments: a spread on the way to the field whose
+         \* arguments raise. An execution result, so with a "data" entry,
+         \* at least one error, and the field's resolver not called. Under
+         \* a field, every error is at a position of that field
+         \* (SpreadErrorPositions); in the root selection set the error has
+         \* no position, and its path isn't judged. What the data is, is
+         \* SpreadErrorData: this response record can't hold it.
          /\ response.hasData
          /\ Len(response.errors) > 0
+         /\ LET depth == SpreadErrorDepth(S, operation, request) IN
+            depth > 0 => \A i \in DOMAIN response.errors :
+                           response.errors[i] \in SpreadErrorPositions(operation, depth)
          /\ ~response.called
     [] outcome.kind = "fieldError" ->
          \* §6.4.4: the execution error nulls the nullable root field, and
@@ -1545,6 +1561,17 @@ FragmentArgumentCases == <<
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<>>>>, FALSE, NullV)), TRUE),
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(FALSE, FALSE, <<<<>>>>, FALSE, NullV)), FALSE),
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(TRUE, FALSE, <<>>, TRUE, ObjV({Entry("v", N(5))}))), FALSE),
+  \* Under a field, the error is at that field's position and nowhere else.
+  Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"nested">>>>, FALSE, NullV)), TRUE),
+  Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"bogus">>>>, FALSE, NullV)), FALSE),
+  \* A subscription collects only its root selection set in
+  \* CreateSourceEventStream. A spread below the root field is collected
+  \* when an event is executed: the source stream exists, and the error is
+  \* that event's.
+  Case(Respond(ExampleSchema, [Failing0(<<Nested>>, 1) EXCEPT !.type = "subscription"], {Entry("y", NullV)}), SpreadError),
+  Case(SourceCalled(ExampleSchema, Doc(<<[Failing0(<<Nested>>, 1) EXCEPT !.type = "subscription"]>>), NoName, {Entry("y", NullV)}), TRUE),
+  Case(Respond(ExampleSchema, [Failing0(<<Nested>>, 0) EXCEPT !.type = "subscription"], {Entry("y", NullV)}), RequestError),
+  Case(SourceCalled(ExampleSchema, Doc(<<[Failing0(<<Nested>>, 0) EXCEPT !.type = "subscription"]>>), NoName, {Entry("y", NullV)}), FALSE),
   \* A subscription collects its root selection set in
   \* CreateSourceEventStream: a request error, and no source stream.
   Case(Respond(ExampleSchema,

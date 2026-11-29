@@ -315,8 +315,8 @@ export default [
   {
     name: "raises an execution error for a subscription root field's argument, as CoerceArgumentValues labels it",
     file: "Coercion.tla",
-    find: 'ELSE IF ~args.ok THEN Outcome("requestError", NullV)',
-    replace: 'ELSE IF ~args.ok THEN Outcome("fieldError", NullV)',
+    find: '/\\ ~args.ok THEN Outcome("requestError", NullV)',
+    replace: '/\\ ~args.ok THEN Outcome("fieldError", NullV)',
     property: "SubscriptionExamples",
     differential: false,
   },
@@ -347,8 +347,8 @@ export default [
   {
     name: "calls the source stream's resolver though its arguments can't be coerced",
     file: "Coercion.tla",
-    find: "     /\\ CoerceFieldArgumentValues(S, selected.operation.field, selected.operation.arguments,\n                                  vars.value.entries, collected.fragmentVariables).ok",
-    replace: "     /\\ TRUE",
+    find: "        \\/ CoerceFieldArgumentValues(S, selected.operation.field, selected.operation.arguments,\n                                     vars.value.entries, collected.fragmentVariables).ok",
+    replace: "        \\/ TRUE",
     property: "SubscriptionExamples",
     differential: false,
   },
@@ -419,12 +419,27 @@ export default [
     },
     {
       name: "an error collecting a subscription's root selection set is an execution error, and the event executes",
-      find: '            ELSE IF ~collected.ok THEN Outcome("requestError", NullV)\n',
+      find: '            ELSE IF ~collected.ok /\\ collected.depth = 0 THEN Outcome("requestError", NullV)\n',
       replace: "",
     },
     {
+      name: "a spread below a subscription's root field that can't be coerced is a request error, before the source stream",
+      find: '            ELSE IF ~collected.ok /\\ collected.depth = 0 THEN Outcome("requestError", NullV)\n',
+      replace: '            ELSE IF ~collected.ok THEN Outcome("requestError", NullV)\n',
+    },
+    {
+      name: "no source stream is created when a spread below the subscription's root field can't be coerced",
+      find: "     /\\ (collected.ok \\/ collected.depth > 0)\n",
+      replace: "     /\\ collected.ok\n",
+    },
+    {
+      name: "a spread error under a field may be reported at any path",
+      find: "            depth > 0 => \\A i \\in DOMAIN response.errors :",
+      replace: "            FALSE => \\A i \\in DOMAIN response.errors :",
+    },
+    {
       name: "creates the source stream though the subscription's root selection set couldn't be collected",
-      find: "     /\\ collected.ok\n",
+      find: "     /\\ (collected.ok \\/ collected.depth > 0)\n",
       replace: "",
     },
     {
@@ -440,9 +455,8 @@ export default [
     },
     {
       name: "a spread error in the root selection set is a request error result, with no data entry",
-      find: "         /\\ response.hasData\n         /\\ Len(response.errors) > 0\n         /\\ ~response.called\n    [] outcome.kind = \"fieldError\" ->",
-      replace:
-        "         /\\ ~response.hasData\n         /\\ Len(response.errors) > 0\n         /\\ ~response.called\n    [] outcome.kind = \"fieldError\" ->",
+      find: "         /\\ response.hasData\n         /\\ Len(response.errors) > 0\n         /\\ LET depth == SpreadErrorDepth(S, operation, request) IN",
+      replace: "         /\\ ~response.hasData\n         /\\ Len(response.errors) > 0\n         /\\ LET depth == SpreadErrorDepth(S, operation, request) IN",
     },
   ].map((mutant) => ({ ...mutant, file: "Coercion.tla", property: "FragmentArgumentExamples", differential: false })),
 ];
