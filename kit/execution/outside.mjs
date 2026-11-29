@@ -5,11 +5,26 @@
 // problems and the checks on resolver calls don't depend on what the
 // fixture adds, and keep their own checks and levels (check.mjs).
 
-import { FRAGMENT_ARGUMENTS } from "../fixtures.mjs";
+import { FRAGMENT_ARGUMENTS, INCREMENTAL_DEFER, INCREMENTAL_STREAM } from "../fixtures.mjs";
 
 // `check` is the INFO check, `when` starts a finding's summary, and `what`
-// names the feature in the fixture's note.
+// names the feature in the fixture's note. A fixture counts under the first
+// that applies: one with @stream under incrementalStream, with or without
+// @defer, and one with @defer under incrementalDefer, with or without
+// fragment arguments.
 export const OUTSIDE_SPEC = [
+  {
+    check: "incrementalStream",
+    applies: (fixture) => Boolean(fixture?.requires?.includes(INCREMENTAL_STREAM)),
+    when: "with @stream",
+    what: "the incremental delivery proposal, graphql-spec#1110",
+  },
+  {
+    check: "incrementalDefer",
+    applies: (fixture) => Boolean(fixture?.requires?.includes(INCREMENTAL_DEFER)),
+    when: "with @defer",
+    what: "the incremental delivery proposal, graphql-spec#1110",
+  },
   {
     check: "disabledPropagation",
     applies: (fixture) => fixture?.errorPropagation === false,

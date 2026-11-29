@@ -133,6 +133,11 @@ try {
             r.noResponse !== undefined,
             r.response?.data,
             (Array.isArray(r.response?.errors) ? r.response.errors.map((e) => JSON.stringify(e?.path ?? null)) : []).sort(),
+            // An incremental stream: where each later result arrived, and
+            // what it holds but for its errors' messages and order.
+            r.incremental
+              ? [r.incremental.at, r.incremental.ended, r.incremental.updates.map((u) => [u.at, JSON.stringify(u.response, (k, v) => (k === "message" || k === "locations" || k === "extensions" ? undefined : v))])]
+              : null,
           ]),
         );
       if (strip(a) !== strip(b)) {

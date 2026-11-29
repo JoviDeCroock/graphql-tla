@@ -114,6 +114,163 @@ const STREAM_CONTROLS = [
   ["yields an event's result after the client cancelled", "nothingAfterCancel", [emit(1), result(1), emit(2), CANCEL, SOURCE_CANCELLED, result(2), DONE]],
 ];
 
+// Incremental streams (@defer and @stream, the proposal graphql-spec#1110):
+// cases written out by hand, as an adapter with incremental-defer or
+// incremental-stream reports them. Each has the trace up to the stream's
+// end, the initial result as `response`, and `incremental`: where in the
+// trace each result arrived, the later results, and how the stream ended.
+const call = (path, type) => ({ call: path, type });
+const settle = (path, outcome) => ({ settle: path, outcome });
+const OBJECT = (type) => ({ kind: "object", type });
+const LEAF = { kind: "leaf" };
+const FAILS = { kind: "error" };
+const raised = (path) => ({ message: `resolver at ${path.join(".")} failed`, path });
+const incremental = (fixture, trace, at, response, updates) => ({
+  v: 1,
+  fixture,
+  trace,
+  response,
+  incremental: { at, updates: updates.map(([index, update]) => ({ at: index, response: update })), ended: "done" },
+});
+
+// The `defer` fixture: `profile` is deferred, with `handle` (Non-Null) and
+// `bio` settling to `handle` and `bio`.
+const deferCase = (handle, bio, update) => {
+  const trace = [
+    call(["me"], "User"),
+    settle(["me"], OBJECT("User")),
+    call(["me", "id"], "ID!"),
+    call(["me", "name"], "String"),
+    settle(["me", "id"], LEAF),
+    settle(["me", "name"], LEAF),
+    call(["me", "profile"], "Profile!"),
+    settle(["me", "profile"], OBJECT("Profile")),
+    call(["me", "profile", "handle"], "String!"),
+    call(["me", "profile", "bio"], "String"),
+    settle(["me", "profile", "handle"], handle),
+    settle(["me", "profile", "bio"], bio),
+  ];
+  return incremental(
+    "defer",
+    trace,
+    6,
+    { data: { me: { id: "v", name: "v" } }, pending: [{ id: "0", path: ["me"], label: "Profile" }], hasNext: true },
+    [[trace.length, update]],
+  );
+};
+const PROFILE = { profile: { handle: "v", bio: "v" } };
+const DEFER_OK = deferCase(LEAF, LEAF, { hasNext: false, incremental: [{ id: "0", data: PROFILE }], completed: [{ id: "0" }] });
+const BIO = ["me", "profile", "bio"];
+const HANDLE = ["me", "profile", "handle"];
+const DEFER_NULLED = deferCase(LEAF, FAILS, {
+  hasNext: false,
+  incremental: [{ id: "0", data: { profile: { handle: "v", bio: null } }, errors: [raised(BIO)] }],
+  completed: [{ id: "0" }],
+});
+const DEFER_FAILED = deferCase(FAILS, LEAF, { hasNext: false, completed: [{ id: "0", errors: [raised(HANDLE)] }] });
+
+// A case with its initial result, or its one update, changed.
+const withInitial = (c, change) => ({ ...c, response: change(c.response) });
+const withUpdate = (c, change) => ({ ...c, incremental: { ...c.incremental, updates: c.incremental.updates.map((u) => ({ ...u, response: change(u.response) })) } });
+const without = (key) => ({ [key]: _, ...rest }) => rest;
+
+// [name, the clause of Incremental!StreamClauses that catches it, case]
+const DEFER_CONTROLS = [
+  ["sends a deferred field with the initial result too", "dataMatches", withInitial(DEFER_OK, (r) => ({ ...r, data: { me: { ...r.data.me, ...PROFILE } } }))],
+  ["sends a field the client already has with the deferred fragment", "dataMatches", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: [{ id: "0", data: { name: "v", ...PROFILE } }] }))],
+  ["sends the data of a fragment that failed", "dataMatches", withUpdate(DEFER_FAILED, (r) => ({ ...r, incremental: [{ id: "0", data: { profile: null }, errors: [raised(HANDLE)] }], completed: [{ id: "0" }] }))],
+  ["sends a fragment's data before its resolvers settled", "complete", { ...DEFER_OK, incremental: { ...DEFER_OK.incremental, updates: DEFER_OK.incremental.updates.map((u) => ({ ...u, at: u.at - 1 })) } }],
+  ["writes an incremental result's keys out of order", "keyOrder", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: [{ id: "0", data: { profile: { bio: "v", handle: "v" } } }] }))],
+  ["drops the error beside an incremental result", "nullsExplained", withUpdate(DEFER_NULLED, (r) => ({ ...r, incremental: r.incremental.map(without("errors")) }))],
+  ["reports an error beside an incremental result that nothing raised", "errorsWereRaised", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: [{ ...r.incremental[0], errors: [raised(HANDLE)] }] }))],
+  ["reports an error twice beside an incremental result", "errorPathsUnique", withUpdate(DEFER_NULLED, (r) => ({ ...r, incremental: [{ ...r.incremental[0], errors: [raised(BIO), raised(BIO)] }] }))],
+  ["reports an error beside an incremental result that nulled nothing in it", "errorsInsideNulls", withUpdate(DEFER_NULLED, (r) => ({ ...r, incremental: [{ ...r.incremental[0], errors: [raised(BIO), raised(["me", "profile"])] }] }))],
+  ["uses one id for two pending notices", "pendingIdUnique", withInitial(DEFER_OK, (r) => ({ ...r, pending: [...r.pending, { id: "0", path: [], label: "Profile" }] }))],
+  ["announces a @defer the operation doesn't have", "pendingKnown", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ id: "0", path: ["me"], label: "Other" }] }))],
+  ["leaves the label out of a pending notice", "pendingKnown", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ id: "0", path: ["me"] }] }))],
+  ["sends an incremental result under an id it never announced", "incrementalKnown", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: [...r.incremental, { id: "7", data: {} }] }))],
+  ["completes an id it never announced", "completedKnown", withUpdate(DEFER_OK, (r) => ({ ...r, completed: [...r.completed, { id: "7" }] }))],
+  ["completes a fragment twice", "completedKnown", withUpdate(DEFER_OK, (r) => ({ ...r, completed: [{ id: "0" }, { id: "0" }] }))],
+  ["completes a fragment without sending its data", "completedMatches", withUpdate(DEFER_OK, without("incremental"))],
+  ["completes a fragment that failed without errors", "completedMatches", withUpdate(DEFER_FAILED, (r) => ({ ...r, completed: [{ id: "0" }] }))],
+  ["completes a fragment with errors though nothing in it failed", "completedMatches", withUpdate(DEFER_NULLED, (r) => ({ hasNext: false, completed: [{ id: "0", errors: [raised(BIO)] }] }))],
+  ["never completes a fragment it announced", "pendingCompleted", withUpdate(DEFER_OK, without("completed"))],
+  ["says hasNext: true in the last result", "hasNext", withUpdate(DEFER_OK, (r) => ({ ...r, hasNext: true }))],
+  ["says hasNext: false before the last result", "hasNext", withInitial(DEFER_OK, (r) => ({ ...r, hasNext: false }))],
+];
+
+// [name, what the format check says of it]: malformed cases, each caught
+// as `incrementalFormat` before the reference sees the stream.
+const FORMAT_CONTROLS = [
+  ["leaves pending out of the initial incremental stream result", withInitial(DEFER_OK, without("pending"))],
+  ["sends an empty pending list", withInitial(DEFER_OK, (r) => ({ ...r, pending: [] }))],
+  ["leaves hasNext out of an incremental stream update result", withUpdate(DEFER_OK, without("hasNext"))],
+  ["sends data in an incremental stream update result", withUpdate(DEFER_OK, (r) => ({ ...r, data: PROFILE }))],
+  ["sends errors in an incremental stream update result", withUpdate(DEFER_NULLED, (r) => ({ ...r, errors: [raised(BIO)] }))],
+  ["sends an empty incremental list", withUpdate(DEFER_FAILED, (r) => ({ ...r, incremental: [] }))],
+  ["sends a pending notice without a path", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ id: "0", label: "Profile" }] }))],
+  ["sends a pending notice whose id is a number", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ id: 0, path: ["me"], label: "Profile" }] }))],
+  ["sends an incremental result with neither data nor items", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: [{ id: "0" }] }))],
+  ["sends an incremental result with both data and items", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: [{ id: "0", data: PROFILE, items: [] }] }))],
+  ["sends a completion notice with an empty list of errors", withUpdate(DEFER_OK, (r) => ({ ...r, completed: [{ id: "0", errors: [] }] }))],
+  ["adds an entry to a pending notice", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ ...r.pending[0], subPath: [] }] }))],
+];
+
+// The `stream` fixture: a list of two items, the first with the list
+// (initialCount: 1), the second streamed.
+const streamCase = (initial, update) => {
+  const trace = [
+    call(["items"], "[Item]"),
+    settle(["items"], { kind: "list", length: 2 }),
+    call(["items", "0"], "Item"),
+    call(["items", "1"], "Item"),
+    settle(["items", "0"], OBJECT("Item")),
+    settle(["items", "1"], OBJECT("Item")),
+    call(["items", "0", "id"], "ID!"),
+    call(["items", "1", "id"], "ID!"),
+    settle(["items", "0", "id"], LEAF),
+    settle(["items", "1", "id"], LEAF),
+  ];
+  return incremental("stream", trace, trace.length, { data: { items: initial }, pending: [{ id: "0", path: ["items"], label: "items" }], hasNext: true }, [
+    [trace.length, update],
+  ]);
+};
+const ITEM = { id: "v" };
+const STREAM_OK = streamCase([ITEM], { hasNext: false, incremental: [{ id: "0", items: [ITEM] }], completed: [{ id: "0" }] });
+const STREAM_INCREMENTAL_CONTROLS = [
+  ["sends fewer items with a streamed list than its initialCount", "initialCount", streamCase([], { hasNext: false, incremental: [{ id: "0", items: [ITEM, ITEM] }], completed: [{ id: "0" }] })],
+  ["sends more items than a streamed list has", "dataMatches", withUpdate(STREAM_OK, (r) => ({ ...r, incremental: [{ id: "0", items: [ITEM, ITEM] }] }))],
+  ["completes a stream before its last item", "completedMatches", withUpdate(STREAM_OK, without("incremental"))],
+  ["fails a stream whose items all completed", "completedMatches", withUpdate(STREAM_OK, (r) => ({ hasNext: false, completed: [{ id: "0", errors: [raised(["items", 1, "id"])] }] }))],
+];
+
+// The `deferPaths` fixture: `bio` is in fragment A, spread at `me`, and in
+// fragment B, spread at `profile`.
+const pathsCase = (entry) => {
+  const trace = [
+    call(["me"], "User"),
+    settle(["me"], OBJECT("User")),
+    call(["me", "profile"], "Profile"),
+    settle(["me", "profile"], OBJECT("Profile")),
+    call(["me", "profile", "bio"], "String"),
+    settle(["me", "profile", "bio"], LEAF),
+  ];
+  return incremental(
+    "deferPaths",
+    trace,
+    4,
+    {
+      data: { me: { profile: {} } },
+      pending: [
+        { id: "0", path: ["me"], label: "A" },
+        { id: "1", path: ["me", "profile"], label: "B" },
+      ],
+      hasNext: true,
+    },
+    [[trace.length, { hasNext: false, incremental: [entry], completed: [{ id: "0" }, { id: "1" }] }]],
+  );
+};
+
 // { fixtures, bases: [{ case, quiet? }], controls: [{ name, clause, check, case }] }
 export const protocolControls = (corpus, fixtures) => {
   const byId = new Map(fixtures.map((f) => [f.id, f]));
@@ -206,6 +363,31 @@ export const protocolControls = (corpus, fixtures) => {
     const stream = (scenario, log) => ({ v: 1, fixture: streamFixture.id, trace: [], stream: { scenario, log } });
     for (const [scenario, log] of STREAM_BASES) bases.push({ case: stream(scenario, log) });
     for (const [name, check, log] of STREAM_CONTROLS) malformed(name, check, stream(name, log));
+  }
+
+  // Incremental streams (@defer and @stream, graphql-spec#1110). Each base
+  // must satisfy Incremental!StreamClauses, and each control break the
+  // clause it names, or the format check.
+  if (byId.has("defer")) {
+    for (const base of [DEFER_OK, DEFER_NULLED, DEFER_FAILED]) bases.push({ case: base });
+    for (const [name, clause, c] of DEFER_CONTROLS) controls.push({ name, clause, case: c });
+    for (const [name, c] of FORMAT_CONTROLS) malformed(name, "incrementalFormat", c);
+    // The fragment's fields, merged in where the notice says, are at
+    // positions the operation doesn't select.
+    malformed("announces a @defer at a position it isn't at", "dataShape", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ id: "0", path: [], label: "Profile" }] })));
+    malformed("never ends an incremental stream", "incrementalEnds", { ...DEFER_OK, incremental: { ...DEFER_OK.incremental, updates: [], ended: "stalled" } });
+  }
+  if (byId.has("stream")) {
+    bases.push({ case: STREAM_OK });
+    for (const [name, clause, c] of STREAM_INCREMENTAL_CONTROLS) controls.push({ name, clause, case: c });
+  }
+  if (byId.has("deferPaths")) {
+    bases.push({ case: pathsCase({ id: "1", data: { bio: "v" } }) });
+    controls.push({
+      name: "sends data two fragments share under the notice with the shorter path",
+      clause: "incrementalOwner",
+      case: pathsCase({ id: "0", subPath: ["profile"], data: { bio: "v" } }),
+    });
   }
 
   // Custom scalars (§3.5): a value the scalar's result coercion rejects.
