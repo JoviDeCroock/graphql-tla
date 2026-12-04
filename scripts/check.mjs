@@ -277,8 +277,14 @@ const checkModule = async (file) => {
 
 // ---------------------------------------------------------------------------
 // Every checker run, in one pool. The specs and the shards go first: they
-// are the longest runs, and the mutants fill the lanes around them. With
-// --shard k/n, only every nth run from the kth is done here.
+// are the longest runs, and the mutants fill the lanes around them.
+//
+// With --shard k/n, only the kth of n parts is done here. Runs are dealt
+// round-robin, except a sharded module's pieces: the piece for the ith value
+// and the jth group of properties goes to part (i + j) mod n. Dealing them
+// round-robin would give a part the same group for every value whenever n
+// divides the number of groups, and one group (Refines, say) costs several
+// times another.
 
 const selectedEntries = entries.filter(matches);
 const selectedModules = modules.filter(matches);
@@ -287,7 +293,7 @@ const shards = selectedModules
   .filter((module) => SHARDED[module])
   .flatMap((module) => {
     const configs = shardConfigs(module);
-    return shardValues(module).flatMap((value) => configs.map((config) => ({ module, value, config })));
+    return shardValues(module).flatMap((value, i) => configs.map((config, j) => ({ module, value, config, part: i + j })));
   });
 
 // Checking a .ts spec makes tla-ts write its .tla and .cfg into specs/,
@@ -328,7 +334,8 @@ if (filter && all.length === 0) {
   console.error(`nothing matches ${JSON.stringify(filter)}`);
   process.exit(2);
 }
-const runs = all.filter((_, index) => index % SHARD.count === SHARD.index - 1);
+let dealt = 0;
+const runs = all.filter((r) => (r.kind === "shard" ? r.part : dealt++) % SHARD.count === SHARD.index - 1);
 
 const results = await pool(runs, (r) => r.check());
 const done = runs.map((r, index) => ({ ...r, ...results[index] }));
