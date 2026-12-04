@@ -25,6 +25,14 @@
 // by a documented discrepancy below, and each documented discrepancy must
 // still be witnessed by some case.
 //
+// The fragment arguments proposal (graphql-spec#1081) has a batch of its
+// own: the documents of scripts/lib/fragment-arguments-validate.mjs, which
+// the kit's validate vectors for the proposal are made from, over that
+// module's schema, on graphql-js 17 alone (parse with
+// experimentalFragmentArguments; graphql-js 16 has no parser for them). Its
+// documented discrepancies are the rows of docs/fragment-arguments.md's
+// "Where graphql-js 17.1.0 differs".
+//
 // Negative controls (a case with its violations dropped, or with another
 // document's violations) must be rejected, so the check can't pass
 // vacuously. With --mutants, realistic bugs are planted in temporary copies
@@ -39,6 +47,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as graphql16 from "graphql16";
 import * as graphql17 from "graphql17";
+import * as proposal from "./lib/fragment-arguments-validate.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const arg = (name, fallback) => {
@@ -132,7 +141,11 @@ const RULES = [
   {
     id: "ArgumentNames",
     js: "KnownArgumentNamesRule",
-    subject: match(/Unknown argument "(\w+)" on (?:field|directive) "([^"]+)"/, (m) => `${m[2]}(${m[1]})`),
+    subject: first(
+      match(/Unknown argument "(\w+)" on (?:field|directive) "([^"]+)"/, (m) => `${m[2]}(${m[1]})`),
+      // graphql-js 17, for a fragment spread's argument (the proposal).
+      match(/Unknown argument "(\w+)" on fragment "(\w+)"/, (m) => `...${m[2]}(${m[1]})`),
+    ),
   },
   { id: "ArgumentUniqueness", js: "UniqueArgumentNamesRule", subject: match(/argument named "(\w+)"/, (m) => m[1]) },
   {
@@ -142,6 +155,7 @@ const RULES = [
       match(/^Field "(\w+)" argument "(\w+)"/, (m) => `${m[1]}(${m[2]})`),
       match(/^Directive "@(\w+)" argument "(\w+)"/, (m) => `@${m[1]}(${m[2]})`),
       match(/^Argument "(?:\w+\.)?(@?\w+)\((\w+):\)"/, (m) => `${m[1]}(${m[2]})`),
+      match(/^Fragment "(\w+)" argument "(\w+)"/, (m) => `...${m[1]}(${m[2]})`),
     ),
   },
   { id: "FragmentNameUniqueness", js: "UniqueFragmentNamesRule", subject: match(/fragment named "(\w+)"/, (m) => m[1]) },
@@ -201,19 +215,20 @@ const RULES = [
   {
     id: "AllVariablesUsed",
     js: "NoUnusedVariablesRule",
-    subject: match(/^Variable "\$(\w+)" is never used(?: in operation "(\w+)")?/, (m) => `${m[2] ?? ""}$${m[1]}`),
+    // A fragment's variable (graphql-js 17, the proposal) is "fragment F$v".
+    subject: match(/^Variable "\$(\w+)" is never used(?: in (operation|fragment) "(\w+)")?/, (m) => `${m[2] === "fragment" ? "fragment " : ""}${m[3] ?? ""}$${m[1]}`),
   },
   { id: "AllVariableUsagesAreAllowed", js: "VariablesInAllowedPositionRule", subject: match(/^Variable "\$(\w+)"/, (m) => m[1]) },
 ];
 
 // The subjects graphql-js reports for one rule, or ["!throws"] when
 // validate() throws.
-const jsSubjects = (graphql, rule, document) => {
+const jsSubjects = (graphql, rule, document, schema = schemas.get(graphql.version)) => {
   const jsRule = graphql[rule.js];
   if (!jsRule) return { subjects: [], missing: true };
   let errors;
   try {
-    errors = graphql.validate(schemas.get(graphql.version), document, [jsRule]);
+    errors = graphql.validate(schema, document, [jsRule]);
   } catch (error) {
     return { subjects: ["!throws"], thrown: error.message };
   }
@@ -974,6 +989,163 @@ const DISCREPANCIES = [
   },
 ];
 
+// Where graphql-js 17's experimental fragment arguments differ from the
+// proposal's text as Validation.tla reads it: the rows about validation of
+// docs/fragment-arguments.md, "Where graphql-js 17.1.0 differs". `c.doc` is
+// graphql-js 17's tree, where a spread's arguments are FragmentArgument
+// nodes and a fragment definition has variableDefinitions.
+const spreadArguments = (doc) => {
+  const out = [];
+  walk(doc, (n) => {
+    if (n.kind === "FragmentSpread") out.push(...(n.arguments ?? []).map((a) => ({ spread: n.name.value, argument: a })));
+  });
+  return out;
+};
+const fragmentVariables = (doc) =>
+  doc.definitions.filter((d) => d.kind === "FragmentDefinition").flatMap((d) => (d.variableDefinitions ?? []).map((v) => ({ fragment: d, definition: v })));
+const twice = (names) => new Set(names.filter((n, i) => names.indexOf(n) !== i));
+// The directives on fragments' variable definitions, by name, and whether
+// the proposal's schema declares one for VARIABLE_DEFINITION.
+const onFragmentVariables = (doc) => fragmentVariables(doc).flatMap(({ definition }) => (definition.directives ?? []).map((d) => d.name.value));
+const atVariableDefinition = (name) => Boolean(proposalSchema.getDirective(name)?.locations.includes("VARIABLE_DEFINITION"));
+const usesVariable = (node, name) => some(node, (n) => n.kind === "Variable" && n.name.value === name);
+const PROPOSAL_DISCREPANCIES = [
+  {
+    id: "spread-argument-uniqueness",
+    rule: "ArgumentUniqueness",
+    text: "The proposal's §5.4.2 covers a named fragment spread's arguments (\"Fields, named fragment spreads and directives treat arguments as a mapping of argument name to value\"); graphql-js's UniqueArgumentNamesRule doesn't look at a spread's, so `...F(x: 1, x: 2)` passes.",
+    applies: (c) => {
+      const duplicated = new Set();
+      walk(c.doc, (n) => {
+        if (n.kind === "FragmentSpread") for (const name of twice((n.arguments ?? []).map((a) => a.name.value))) duplicated.add(name);
+      });
+      return c.missing.length === 0 && c.extra.every((name) => duplicated.has(name));
+    },
+  },
+  {
+    id: "fragment-variable-uniqueness",
+    rule: "VariableUniqueness",
+    text: "§5.8.1 with the proposal covers a fragment's variables; graphql-js's UniqueVariableNamesRule only looks at an operation's, so `fragment F($x: Int, $x: Int) on T` passes.",
+    applies: (c) => {
+      const duplicated = new Set(
+        c.doc.definitions.filter((d) => d.kind === "FragmentDefinition").flatMap((d) => [...twice((d.variableDefinitions ?? []).map((v) => v.variable.name.value))]),
+      );
+      return c.missing.length === 0 && c.extra.every((name) => duplicated.has(name));
+    },
+  },
+  {
+    id: "fragment-variable-used-on-definition",
+    rule: "AllVariablesUsed",
+    text: "The proposal says \"Fragment variables must also be used within their definitions\", by way of the usages in the fragment's selection set; graphql-js counts a use in a directive on the fragment definition itself, so `fragment F($x: Boolean) on T @d(if: $x) { f }` passes.",
+    applies: (c) =>
+      c.missing.length === 0 &&
+      c.extra.every((subject) =>
+        fragmentVariables(c.doc).some(
+          ({ fragment, definition }) =>
+            subject === `fragment ${fragment.name.value}$${definition.variable.name.value}` &&
+            (fragment.directives ?? []).some((d) => usesVariable(d, definition.variable.name.value)) &&
+            !usesVariable(fragment.selectionSet, definition.variable.name.value),
+        ),
+      ),
+  },
+  {
+    id: "spread-argument-location-default",
+    rule: "AllVariableUsagesAreAllowed",
+    text: "The proposal's §5.8.5: \"When variableUsage is located in an Argument provided to a named fragment spread, the expected type and default value of that Argument are those of the fragment variable of the same name\", so a nullable variable may be given to a Non-Null fragment variable that has a default, as to a field's argument with one; graphql-js doesn't count the fragment variable's default as the location's.",
+    // Each variable graphql-js reports is a nullable one, without a default
+    // of its own, given directly to a Non-Null fragment variable that has a
+    // default: the one usage only the location's default allows.
+    applies: (c) => {
+      const defaulted = new Set(
+        fragmentVariables(c.doc)
+          .filter(({ definition }) => definition.defaultValue && definition.defaultValue.kind !== "NullValue" && definition.type.kind === "NonNullType")
+          .map(({ fragment, definition }) => `${fragment.name.value}(${definition.variable.name.value})`),
+      );
+      const nullable = (v) => v.type.kind !== "NonNullType" && (!v.defaultValue || v.defaultValue.kind === "NullValue");
+      const given = new Set();
+      for (const d of c.doc.definitions) {
+        // The variables in scope where this definition's spreads are
+        // written: its own, and for a fragment the operations' too.
+        // For a fragment that doesn't define the name, the variable is
+        // whichever operation's reaches it: nullable in every one that
+        // defines it, or this doesn't explain the report.
+        const own = d.variableDefinitions ?? [];
+        const outer = d.kind === "FragmentDefinition" ? c.doc.definitions.filter((o) => o.kind === "OperationDefinition").flatMap((o) => o.variableDefinitions ?? []) : [];
+        const definitionsOf = (name) => {
+          const mine = own.filter((v) => v.variable.name.value === name);
+          return mine.length ? mine : outer.filter((v) => v.variable.name.value === name);
+        };
+        walk(d, (n) => {
+          if (n.kind !== "FragmentSpread") return;
+          for (const a of n.arguments ?? []) {
+            if (a.value.kind !== "Variable" || !defaulted.has(`${n.name.value}(${a.name.value})`)) continue;
+            const definitions = definitionsOf(a.value.name.value);
+            if (definitions.length > 0 && definitions.every(nullable)) given.add(a.value.name.value);
+          }
+        });
+      }
+      return c.extra.length === 0 && c.missing.length > 0 && c.missing.every((name) => given.has(name));
+    },
+  },
+  {
+    id: "fragment-variable-directive-location",
+    rule: "DirectivesAreInValidLocations",
+    text: "The proposal adds no directive location, so a directive on a fragment's variable definition is at VARIABLE_DEFINITION; graphql-js has a location of its own, FRAGMENT_VARIABLE_DEFINITION, which no directive declared for VARIABLE_DEFINITION is allowed at, so it rejects one the proposal allows there.",
+    // The verdicts differ: the reference reports nothing, and each
+    // directive graphql-js reports is on a fragment's variable definition
+    // and declared for VARIABLE_DEFINITION.
+    applies: (c) =>
+      c.extra.length === 0 &&
+      c.missing.length > 0 &&
+      c.missing.every((s) => onFragmentVariables(c.doc).some((name) => s === `${name}@FRAGMENT_VARIABLE_DEFINITION` && atVariableDefinition(name))),
+  },
+  {
+    id: "fragment-variable-directive-location-name",
+    rule: "DirectivesAreInValidLocations",
+    text: "A directive that is allowed at neither location is rejected by both, under the location's two names: VARIABLE_DEFINITION and graphql-js's FRAGMENT_VARIABLE_DEFINITION. The document is invalid either way.",
+    // Each directive is on a fragment's variable definition, isn't
+    // declared for VARIABLE_DEFINITION, and is reported by both.
+    applies: (c) =>
+      c.extra.length > 0 &&
+      c.extra.length === c.missing.length &&
+      c.extra.every((s) =>
+        onFragmentVariables(c.doc).some(
+          (name) => s === `${name}@VARIABLE_DEFINITION` && !atVariableDefinition(name) && c.missing.includes(`${name}@FRAGMENT_VARIABLE_DEFINITION`),
+        ),
+      ),
+  },
+  {
+    id: "duplicate-spread-argument-merging",
+    rule: "FieldSelectionMerging",
+    text: "Where a spread gives an argument twice (which §5.4.2 forbids, and graphql-js allows), graphql-js compares two spreads by the last value of each name, so `...F(x: 1, x: 2)` and `...F(x: 3, x: 2)` have the same arguments for it; the reference compares the arguments as written.",
+    // Two spreads of one fragment, one of which gives an argument twice,
+    // that are written differently and have the same last value for each
+    // name.
+    applies: (c) => {
+      const spreads = [];
+      walk(c.doc, (n) => {
+        if (n.kind === "FragmentSpread") spreads.push(n);
+      });
+      const written = (n) => (n.arguments ?? []).map((a) => `${a.name.value}: ${graphql17.print(a.value)}`).join(", ");
+      const last = (n) => JSON.stringify([...new Map((n.arguments ?? []).map((a) => [a.name.value, graphql17.print(a.value)]))].sort());
+      const duplicates = (n) => twice((n.arguments ?? []).map((a) => a.name.value)).size > 0;
+      const pair = spreads.some((a) => spreads.some((b) => a !== b && a.name.value === b.name.value && duplicates(a) && written(a) !== written(b) && last(a) === last(b)));
+      return pair && c.missing.length === 0 && c.extra.every((s) => s === "conflict");
+    },
+  },
+  {
+    id: "required-spread-argument-null",
+    rule: "RequiredArguments",
+    text: "§5.4.3 also forbids the null literal for a required argument, a spread's too; graphql-js reports that under ValuesOfCorrectTypeRule instead of ProvidedRequiredArgumentsRule. The document is invalid either way.",
+    applies: (c) =>
+      c.missing.length === 0 &&
+      c.extra.every((s) => {
+        const m = s.match(/^\.\.\.(\w+)\((\w+)\)$/);
+        return m && spreadArguments(c.doc).some(({ spread, argument }) => spread === m[1] && argument.name.value === m[2] && argument.value.kind === "NullValue");
+      }),
+  },
+];
+
 const oneOfDefaultedVariables = (doc) => {
   const out = new Set();
   for (const d of doc.definitions) {
@@ -996,8 +1168,8 @@ const oneOfField = (doc, objectField) => {
   return found;
 };
 
-const explain = (c) =>
-  DISCREPANCIES.find((d) => d.rule === c.rule && (!d.versions || d.versions.includes(c.version)) && d.applies(c));
+const explain = (c, discrepancies = DISCREPANCIES) =>
+  discrepancies.find((d) => d.rule === c.rule && (!d.versions || d.versions.includes(c.version)) && d.applies(c));
 
 // ---------------------------------------------------------------------------
 // Running tla-ts
@@ -1097,12 +1269,12 @@ const runShards = async (validationSource, schemaTla, docs, cases, controls, sha
 };
 
 // Compares one run's disagreements with the documented discrepancies.
-const analyse = (docs, cases, refs, rules) => {
+const analyse = (docs, cases, refs, rules, { versions = VERSIONS, discrepancies = DISCREPANCIES } = {}) => {
   const unexplained = [];
   const witnessed = new Map();
   for (const [i, ref] of refs) {
     const c = cases[i];
-    for (const graphql of VERSIONS) {
+    for (const graphql of versions) {
       const js = graphql.version === "16.15.0" ? c.js16 : c.js17;
       if (JSON.stringify(js) === JSON.stringify(ref)) continue;
       const d = {
@@ -1115,7 +1287,7 @@ const analyse = (docs, cases, refs, rules) => {
         doc: docs[c.doc].ast,
         text: docs[c.doc].text,
       };
-      const discrepancy = explain(d);
+      const discrepancy = explain(d, discrepancies);
       if (discrepancy) {
         const list = witnessed.get(discrepancy.id) ?? [];
         list.push(d);
@@ -1123,7 +1295,7 @@ const analyse = (docs, cases, refs, rules) => {
       } else unexplained.push(d);
     }
   }
-  const missing = DISCREPANCIES.filter((d) => rules.has(d.rule) && !witnessed.has(d.id));
+  const missing = discrepancies.filter((d) => rules.has(d.rule) && !witnessed.has(d.id));
   return { unexplained, witnessed, missing };
 };
 
@@ -1134,6 +1306,9 @@ const analyse = (docs, cases, refs, rules) => {
 // here. `rules` limits each run to the cases of the rules it touches.
 
 const { default: SHARED_MUTANTS } = await import(new URL("../specs/validation.mutants.mjs", import.meta.url));
+// The bugs in the reference's reading of the fragment arguments proposal,
+// which the proposal's batch must catch.
+const { default: PROPOSAL_MUTANTS } = await import(new URL("../specs/validation-fragment-arguments.mutants.mjs", import.meta.url));
 const MUTANTS_LIST = [
   ...SHARED_MUTANTS,
   {
@@ -1220,21 +1395,25 @@ const docsByIndex = [undefined, ...docs];
 
 // Negative controls: for each rule, a case whose violations are dropped, and
 // a case given the violations graphql-js reported for another document.
-const controls = [];
-for (const rule of RULES) {
-  const forRule = cases.filter((c) => c.rule === rule.id && JSON.stringify(c.js16) === JSON.stringify(c.js17));
-  const flagged = forRule.filter((c) => c.js16.length > 0 && !c.js16.some((s) => s.startsWith("!") || s.startsWith("?")));
-  const clean = forRule.filter((c) => c.js16.length === 0);
-  if (flagged.length > 0) {
-    const a = flagged[Math.floor(flagged.length / 3)];
-    controls.push({ name: `${rule.id}: drops every violation`, doc: a.doc, rule: rule.id, expected: [] });
-    const other = flagged.find((c) => JSON.stringify(c.js16) !== JSON.stringify(a.js16));
-    if (other) controls.push({ name: `${rule.id}: another document's violations`, doc: a.doc, rule: rule.id, expected: other.js16 });
-    if (clean.length > 0) {
-      controls.push({ name: `${rule.id}: violations on a valid document`, doc: clean[Math.floor(clean.length / 2)].doc, rule: rule.id, expected: a.js16 });
+const controlsFor = (cases) => {
+  const controls = [];
+  for (const rule of RULES) {
+    const forRule = cases.filter((c) => c.rule === rule.id && JSON.stringify(c.js16) === JSON.stringify(c.js17));
+    const flagged = forRule.filter((c) => c.js16.length > 0 && !c.js16.some((s) => s.startsWith("!") || s.startsWith("?")));
+    const clean = forRule.filter((c) => c.js16.length === 0);
+    if (flagged.length > 0) {
+      const a = flagged[Math.floor(flagged.length / 3)];
+      controls.push({ name: `${rule.id}: drops every violation`, doc: a.doc, rule: rule.id, expected: [] });
+      const other = flagged.find((c) => JSON.stringify(c.js16) !== JSON.stringify(a.js16));
+      if (other) controls.push({ name: `${rule.id}: another document's violations`, doc: a.doc, rule: rule.id, expected: other.js16 });
+      if (clean.length > 0) {
+        controls.push({ name: `${rule.id}: violations on a valid document`, doc: clean[Math.floor(clean.length / 2)].doc, rule: rule.id, expected: a.js16 });
+      }
     }
   }
-}
+  return controls;
+};
+const controls = controlsFor(cases);
 
 const shards = Math.max(1, Math.min(8, availableParallelism() - 1));
 const validationSource = readFileSync(join(root, "specs/Validation.tla"), "utf8");
@@ -1298,6 +1477,98 @@ if (!failed) {
   console.log(`✓ every negative control is rejected (${realControls.length} controls over ${new Set(realControls.map((c) => c.rule)).size} rules)`);
 }
 
+// ---------------------------------------------------------------------------
+// Fragment arguments (graphql-spec#1081): the same comparison over the
+// proposal's documents and schema, on graphql-js 17 alone. A case's js16
+// repeats js17, so that the shard's module keeps its shape.
+
+console.log("\nFragment arguments (graphql-spec#1081)");
+let proposalOk = false;
+const proposalSchema = graphql17.buildSchema(proposal.SDL);
+// Two kinds of document are the kit's and not this comparison's, as they
+// are for September 2026's documents, which have neither: an Int literal
+// out of range, which the kit grades with KitCheckRule's ranges and Check
+// here doesn't apply, and a variable of a type the schema doesn't have,
+// which graphql-js reports under KnownTypeNamesRule (here Fragment Spread
+// Type Existence) and the reference under Variables Are Input Types.
+const outsideThisComparison = (text) => /\b2147483648\b/.test(text) || /: Unknown\b/.test(text);
+// Documents for this comparison alone, which no kit vector can be: each
+// breaks two rules, or rests on a reading of "identical sets of arguments"
+// that September 2026 leaves open.
+const PROPOSAL_EXTRA = [
+  // Two spreads that each give an argument twice, and differ in the first.
+  "{ ...F(x: 1, x: 2) ...F(x: 3, x: 2) }\nfragment F($x: Int) on Query { echo(int: $x) }",
+  "{ ...F(x: 1, x: 2) ...F(x: 1, x: 2) }\nfragment F($x: Int) on Query { echo(int: $x) }",
+  // A string and a block string with the same value, as spread arguments.
+  '{ ...F(x: "x") ...F(x: """x""") }\nfragment F($x: String) on Query { echo(text: $x) }',
+];
+const proposalDocs = [
+  ...proposal.candidates().filter((c) => proposal.usesProposal(c.document) && !outsideThisComparison(c.text)),
+  ...PROPOSAL_EXTRA.map((text) => ({ family: "extra", text, document: proposal.parse(text) })),
+].map((c) => ({ family: c.family, text: c.text, ast: c.document, tla: proposal.documentToTla(c.document) }));
+const proposalCases = [];
+for (const [d, doc] of proposalDocs.entries()) {
+  for (const rule of RULES) {
+    const { subjects } = jsSubjects(graphql17, rule, doc.ast, proposalSchema);
+    proposalCases.push({ doc: d + 1, rule: rule.id, js16: subjects, js17: subjects });
+  }
+}
+const proposalDocsByIndex = [undefined, ...proposalDocs];
+const proposalControls = controlsFor(proposalCases);
+const proposalSchemaTla = proposal.schemaToTla(graphql17, proposalSchema);
+const proposalDiscrepancies = [...PROPOSAL_DISCREPANCIES, ...DISCREPANCIES.filter((d) => !d.versions || d.versions.includes(graphql17.version))];
+// Only the proposal's own discrepancies must still be witnessed here: the
+// others are September 2026's, which the cases above witness.
+const proposalAnalysis = (cases, refs, rules) => {
+  const outcome = analyse(proposalDocsByIndex, cases, refs, rules, { versions: [graphql17], discrepancies: proposalDiscrepancies });
+  return { ...outcome, missing: outcome.missing.filter((d) => PROPOSAL_DISCREPANCIES.includes(d)) };
+};
+console.log(`  ${proposalDocs.length} documents with fragment variables or spread arguments, ${proposalCases.length} cases on graphql-js ${graphql17.version}, ${proposalControls.length} negative controls`);
+const proposalFiring = RULES.map((r) => `${r.id} ${proposalCases.filter((c) => c.rule === r.id && c.js17.length > 0).length}`);
+console.log(`  documents graphql-js rejects, per rule: ${proposalFiring.join(", ")}`);
+const proposalBaseline = await runShards(validationSource, proposalSchemaTla, proposalDocsByIndex, proposalCases, proposalControls, shards);
+// A failure here, tla-ts's included, leaves September 2026's mutants to run.
+if (proposalBaseline.errors.length > 0) console.log(`✗ tla-ts failed:\n${proposalBaseline.errors.join("\n")}`);
+else {
+  const { unexplained, witnessed, missing } = proposalAnalysis(proposalCases, proposalBaseline.refs, allRules);
+  const disagreements = [...witnessed.values()].reduce((n, l) => n + l.length, 0) + unexplained.length;
+  let proposalFailed = false;
+  for (const d of proposalDiscrepancies.filter((d) => witnessed.has(d.id))) {
+    const list = witnessed.get(d.id);
+    const example = smallest(list);
+    console.log(`! ${d.rule} on graphql-js ${example.version} (${list.length} cases): ${d.text}`);
+    console.log(`    e.g. ${example.text.replace(/\s+/g, " ")}`);
+    console.log(`    reference ${JSON.stringify(example.ref)}, graphql-js ${example.version} ${JSON.stringify(example.js)}`);
+  }
+  const byRule = new Map();
+  for (const u of unexplained) byRule.set(u.rule, [...(byRule.get(u.rule) ?? []), u]);
+  for (const [rule, list] of byRule) {
+    console.log(`✗ ${rule}: ${list.length} unexplained disagreements`);
+    for (const u of VERBOSE ? list : [smallest(list)]) {
+      console.log(`    ${u.text.replace(/\s+/g, " ")}`);
+      console.log(`    reference ${JSON.stringify(u.ref)}, graphql-js ${JSON.stringify(u.js)}`);
+    }
+    proposalFailed = true;
+  }
+  for (const d of missing) {
+    console.log(`✗ documented discrepancy no longer witnessed: ${d.id}`);
+    proposalFailed = true;
+  }
+  const index = new Map(proposalCases.map((c, i) => [`${c.doc} ${c.rule}`, i]));
+  const real = proposalControls.filter((c) => !proposalBaseline.refs.has(index.get(`${c.doc} ${c.rule}`)));
+  for (const i of proposalBaseline.accepted.filter((i) => real.includes(proposalControls[i]))) {
+    console.log(`✗ the reference accepts a negative control: ${proposalControls[i].name}`);
+    proposalFailed = true;
+  }
+  if (!proposalFailed) {
+    console.log(`✓ every case agrees with the reference, or is one of ${witnessed.size} documented discrepancies (${disagreements} disagreements)`);
+    console.log(`✓ every negative control is rejected (${real.length} controls over ${new Set(real.map((c) => c.rule)).size} rules)`);
+  }
+  proposalOk = !proposalFailed;
+}
+
+// September 2026's mutants run whatever the proposal's batch found, and
+// the proposal's whatever September 2026's did.
 if (MUTANTS && !failed) {
   console.log("\nMutants");
   const results = await pool(MUTANTS_LIST, Math.max(1, Math.floor(shards / 2)), async (mutant) => {
@@ -1321,7 +1592,30 @@ if (MUTANTS && !failed) {
     console.log(`${ok ? "✓" : "✗"} ${mutant.name} (${mutant.rules.join(", ")}): ${detail}`);
     if (!ok) failed = true;
   });
+
+}
+
+if (MUTANTS && proposalOk) {
+  // The proposal's mutants, on the proposal's cases: every rule, since a
+  // mutant there doesn't say which rules it touches.
+  console.log("\nMutants, fragment arguments");
+  const proposalResults = await pool(PROPOSAL_MUTANTS, Math.max(1, Math.floor(shards / 2)), async (mutant) => {
+    if (!validationSource.includes(mutant.find)) return { ok: false, detail: `can't find: ${mutant.find}` };
+    const result = await runShards(validationSource.replace(mutant.find, mutant.replace), proposalSchemaTla, proposalDocsByIndex, proposalCases, [], 2);
+    if (result.errors.length > 0) return { ok: false, detail: `tla-ts failed: ${result.errors[0].split("\n")[0]}` };
+    const outcome = proposalAnalysis(proposalCases, result.refs, allRules);
+    const caught = outcome.unexplained.length + outcome.missing.length;
+    return {
+      ok: caught > 0,
+      detail: caught > 0 ? `${outcome.unexplained.length} unexplained disagreements, ${outcome.missing.length} discrepancies no longer witnessed` : "the differential still passes",
+    };
+  });
+  PROPOSAL_MUTANTS.forEach((mutant, i) => {
+    const { ok, detail } = proposalResults[i];
+    console.log(`${ok ? "✓" : "✗"} ${mutant.name}: ${detail}`);
+    if (!ok) failed = true;
+  });
 }
 
 console.log(`  ${((Date.now() - started) / 1000).toFixed(1)}s`);
-process.exit(failed ? 1 : 0);
+process.exit(failed || !proposalOk ? 1 : 0);

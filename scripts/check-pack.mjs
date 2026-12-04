@@ -27,10 +27,10 @@ const required = [
   "kit/introspect/IntrospectChecks.tla",
   "adapters/graphql-js/adapter.mjs",
   "docs/conformance.md",
-  // Every area's vectors.
+  // Every area's vectors, and those of the fragment arguments proposal.
   ...readdirSync(join(root, "kit"), { withFileTypes: true })
     .filter((d) => d.isDirectory())
-    .flatMap((d) => readdirSync(join(root, "kit", d.name)).filter((f) => f === "vectors.json").map((f) => `kit/${d.name}/${f}`)),
+    .flatMap((d) => readdirSync(join(root, "kit", d.name)).filter((f) => f === "vectors.json" || f === "fragment-arguments.json").map((f) => `kit/${d.name}/${f}`)),
   // Every reference module and fixture.
   ...readdirSync(join(root, "specs")).filter((f) => f.endsWith(".tla")).map((f) => `specs/${f}`),
   ...readdirSync(join(root, "fixtures")).filter((f) => f.endsWith(".graphql")).map((f) => `fixtures/${f}`),

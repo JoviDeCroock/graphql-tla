@@ -188,6 +188,10 @@ const valid = {
     { type: "source", id: 9, action: "fail", message: "the source stream failed" },
     { type: "source", id: 9, action: "emit", token: "event-1" },
     { type: "parse", id: 3, source: "type T", grammar: "typeSystem" },
+    { type: "parse", id: 3, source: "{...F(a: 1)}", fragmentArguments: true },
+    { type: "validate", id: 3, schema: "type Query { a: Int }", document: "{ ...F(a: 1) } fragment F($a: Int) on Query { a }", fragmentArguments: true },
+    { type: "coerce", id: 3, schema: "type Query { a(v: Int): Int }", document: "{ ...F(a: 1) } fragment F($a: Int) on Query { a(v: $a) }", variables: "{}", fragmentArguments: true },
+    { type: "parse", id: 3, source: "type T { a: Int } fragment F($a: Int) on T { a }", grammar: "document", fragmentArguments: true },
     { type: "coerce", id: 3, schema: "type Query { a: Int }", document: "{ a }", variables: "{}", operationName: "Q", subscribe: "raise", extensions: "{}" },
   ],
   adapter: [
@@ -223,6 +227,7 @@ const invalid = {
     ["source with an unknown action", { type: "source", id: 1, action: "pause" }],
     ["an id of 0", { type: "end", id: 0 }],
     ["a parse request with an unknown grammar", { type: "parse", id: 1, source: "{a}", grammar: "executable" }],
+    ["a parse request with fragmentArguments false", { type: "parse", id: 1, source: "{a}", fragmentArguments: false }],
     ["coerce variables as an object", { type: "coerce", id: 1, schema: "s", document: "d", variables: {} }],
     ["an unknown kit message", { type: "hello", protocol: 1 }],
   ],
