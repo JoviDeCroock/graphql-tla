@@ -44,6 +44,10 @@ if (shardFlag !== -1) {
   Object.assign(SHARD, { index, count });
 }
 const filter = args[0];
+if (filter?.startsWith("-") || args.length > 1) {
+  console.error(`Usage: node scripts/check.mjs [--shard k/n] [name-filter] (got ${process.argv.slice(2).join(" ")})`);
+  process.exit(2);
+}
 const matches = (name) => !filter || name.toLowerCase().includes(filter.toLowerCase());
 
 // ---------------------------------------------------------------------------
@@ -201,6 +205,11 @@ const runShard = async ({ module, value, config }) => {
     );
     writeFileSync(join(dir, "Shard.cfg"), config.text);
     const { status, output } = await run(["-workers", "1", "Shard.tla"], dir);
+    // A value Init can't pick would give no states, and pass having checked
+    // nothing.
+    if (Number((states(output) ?? "0").replaceAll(",", "")) === 0) {
+      return { ok: false, output: `Error: no states with ${SHARDED[module].variable} = ${JSON.stringify(value)}` };
+    }
     return { ok: status === 0 && output.includes("No error has been found"), output };
   } catch (error) {
     return { ok: false, output: `Error: ${String(error.message ?? error).split("\n")[0]}` };
@@ -281,14 +290,45 @@ const shards = selectedModules
     return shardValues(module).flatMap((value) => configs.map((config) => ({ module, value, config })));
   });
 
-const runs = [
-  ...selectedEntries.map((entry) => ({ kind: "spec", entry, check: () => checkModule(entry) })),
+// Checking a .ts spec makes tla-ts write its .tla and .cfg into specs/,
+// which the shards and mutants copy while they run. So each one is written
+// here first, as tla-ts writes it, and its .tla is what gets checked.
+const generated = new Map();
+for (const entry of selectedEntries) {
+  try {
+    const path = join(specsDir, entry);
+    const compiled = compile(readFileSync(path, "utf8"), path);
+    const header = `${GENERATED} ${entry}. Edit ${entry} instead.`;
+    for (const [file, text] of [[`${compiled.name}.tla`, compiled.source], [`${compiled.name}.cfg`, compiled.config]]) {
+      const target = join(specsDir, file);
+      if (existsSync(target) && !readFileSync(target, "utf8").startsWith(GENERATED)) {
+        throw new Error(`${file} already exists, and tla-ts didn't generate it from ${entry}`);
+      }
+      writeFileSync(target, `${header}\n${text}\n`);
+    }
+    generated.set(entry, { module: `${compiled.name}.tla` });
+  } catch (error) {
+    generated.set(entry, { error: `Error: ${String(error.message ?? error).split("\n")[0]}` });
+  }
+}
+const checkSpec = async (entry) => {
+  const { module, error } = generated.get(entry);
+  return error ? { ok: false, output: error } : checkModule(module);
+};
+
+const all = [
+  ...selectedEntries.map((entry) => ({ kind: "spec", entry, check: () => checkSpec(entry) })),
   ...shards.map((shard) => ({ kind: "shard", ...shard, check: () => runShard(shard) })),
   ...selectedModules
     .filter((module) => !SHARDED[module])
     .map((module) => ({ kind: "module", module, check: () => checkModule(module) })),
   ...selectedMutants.map((mutant) => ({ kind: "mutant", mutant, check: () => runMutant(mutant) })),
-].filter((_, index) => index % SHARD.count === SHARD.index - 1);
+];
+if (filter && all.length === 0) {
+  console.error(`nothing matches ${JSON.stringify(filter)}`);
+  process.exit(2);
+}
+const runs = all.filter((_, index) => index % SHARD.count === SHARD.index - 1);
 
 const results = await pool(runs, (r) => r.check());
 const done = runs.map((r, index) => ({ ...r, ...results[index] }));
