@@ -38,7 +38,7 @@ Vectors without `grammar` are asked of every adapter. Vectors with one are asked
 
 - **`fragmentArguments`:** only for adapters that claim `fragment-arguments`, and only on the vectors of the fragment arguments proposal: `true`, to read the source with the proposal's grammar ([Fragment arguments](#fragment-arguments)). Absent on every other request.
 
-Parse it with your implementation's default options, the way it parses a request's document, or, for a type system grammar, the way it parses a schema's SDL. Don't turn on options that relax the grammar, such as graphql-js's old `allowLegacySDLEmptyFields`.
+Parse it with your implementation's default options, the way it parses a request's document, or, for a type system grammar, the way it parses a schema's SDL. Don't turn on options that relax the grammar, such as graphql-js's old `allowLegacySDLEmptyFields`. The one option a request can ask for is the proposal's syntax, with `fragmentArguments`, and only for that request.
 
 ## Result
 
@@ -154,7 +154,7 @@ The differential ([`scripts/differential-lexer.mjs`](../../scripts/differential-
 
 ## Fragment arguments
 
-The fragment arguments proposal (graphql-spec#1081) changes two productions, FragmentSpread and FragmentDefinition. An adapter that claims `fragment-arguments` is also asked 890 sources of [`kit/parse/fragment-arguments.json`](../../kit/parse/fragment-arguments.json), each with `"fragmentArguments": true` and `Parser.tla`'s verdict under the proposal's grammar. They count under the INFO check `fragmentArguments`, which never fails a run, and under none of the checks above. The vectors above are asked without the switch and keep their verdicts: `fragment F($a: Int) on T {a}` is rejected there (§2.9). [fragment-arguments.md](fragment-arguments.md) has the families, the findings and the controls on them (10 more, 20 in a run). graphql-js 17 agrees on all 890.
+The fragment arguments proposal (graphql-spec#1081) changes two productions, FragmentSpread and FragmentDefinition. An adapter that claims `fragment-arguments` is also asked 890 sources of [`kit/parse/fragment-arguments.json`](../../kit/parse/fragment-arguments.json), each with `"fragmentArguments": true` and `Parser.tla`'s verdict under the proposal's grammar. They count under the INFO check `fragmentArguments`, which never fails a run, and under none of the checks above. The vectors above are asked without the switch and keep their verdicts: `fragment F($a: Int) on T {a}` is rejected there (§2.9). A vector may have both a `grammar` and the switch. [fragment-arguments.md](fragment-arguments.md) has the families, the findings and the controls on them (20 more, 30 in a run). graphql-js 17 agrees on all 890.
 
 ## Sources an adapter can't receive
 

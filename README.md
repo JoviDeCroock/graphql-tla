@@ -109,7 +109,7 @@ The kit has seven areas. Each checks one part of the spec against its TLA+ refer
 | [`introspect`](docs/kit/introspect.md) | §4 | `Introspection.tla` | 71 introspection queries over 21 schemas, with the variation the spec allows, answered under the September 2026, September 2025 or October 2021 profile | 31 |
 | [`coordinate`](docs/kit/coordinate.md) | §2.14 | `SchemaCoordinates.tla` | 210 schema coordinates over two schemas: whether each parses, and what it resolves to | 11 |
 
-Outside execution, every expected answer comes from evaluating the reference with tla-ts, never from graphql-js. One check in each of `execution`, `parse`, `validate` and `coerce` is the fragment arguments proposal's, informational: an adapter that claims `fragment-arguments` is also asked 890 sources, 604 documents and 55 requests that use the proposal's syntax ([docs/kit/fragment-arguments.md](docs/kit/fragment-arguments.md)). [`docs/kit-areas.md`](docs/kit-areas.md) describes how those areas work.
+Outside execution, every expected answer comes from evaluating the reference with tla-ts, never from graphql-js. One check in each of `execution`, `parse`, `validate` and `coerce` is the fragment arguments proposal's, informational: an adapter that claims `fragment-arguments` is also asked 890 sources, 607 documents and 57 requests that use the proposal's syntax ([docs/kit/fragment-arguments.md](docs/kit/fragment-arguments.md)). [`docs/kit-areas.md`](docs/kit-areas.md) describes how those areas work.
 
 An adapter is a small program that speaks newline-delimited JSON. It builds the schema the kit sends and installs one resolver on every field, which reports each call and returns whatever the kit says. [`docs/conformance.md`](docs/conformance.md) has the protocol, the outcomes, the clauses and the case format. The adapters in [`adapters/`](adapters) are examples:
 
@@ -192,7 +192,7 @@ No schema in the differential breaks an extension rule (or a few others, such as
 - graphql-js 16 throws on `@skip(if: $v)` at a subscription root, and has no Operation Type Existence rule;
 - both versions skip `__typename` in SameResponseShape, compare arguments by syntax, require fragments to be reachable from an operation, and reject a nullable OneOf variable even when it has a default.
 
-A second batch is the fragment arguments proposal's: 584 documents with fragment variables or spread arguments, on graphql-js 17 with `experimentalFragmentArguments`, about 17,500 cases. Six documented discrepancies explain its 25 disagreements, five of them the differences in [docs/fragment-arguments.md](docs/fragment-arguments.md#where-graphql-js-1710-differs).
+A second batch is the fragment arguments proposal's: 593 documents with fragment variables or spread arguments, on graphql-js 17 with `experimentalFragmentArguments`, about 17,800 cases. Nine documented discrepancies explain its 29 disagreements, five of them the differences in [docs/fragment-arguments.md](docs/fragment-arguments.md#where-graphql-js-1710-differs).
 
 ### Input coercion and request errors
 
@@ -202,7 +202,7 @@ A second batch is the fragment arguments proposal's: 584 documents with fragment
 - both accept a lone surrogate in a JSON String or ID;
 - graphql-js 16 ignores unknown fields in an input object literal.
 
-For the fragment arguments proposal it also runs 55 requests whose field is selected through spreads with arguments, on graphql-js 17, and compares the data and the source stream beside `Coercion!Valid`. graphql-js 17 agrees on all of them.
+For the fragment arguments proposal it also runs 57 requests whose field is selected through spreads with arguments, on graphql-js 17, and compares the data and the source stream beside `Coercion!Valid`. graphql-js 17 agrees on all of them.
 
 ### Mutations (scenario)
 
@@ -260,7 +260,7 @@ Every resolver settles in its own step. Each `@defer` may be honored or inlined,
 
 ## Mutants
 
-A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 360 in all over 135 properties. For example:
+A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 362 in all over 135 properties. For example:
 
 - nulling a failing Non-Null field instead of its parent;
 - filtering errors against the final null set, which drops a mutation's earlier errors;
@@ -297,7 +297,7 @@ The kit's findings for graphql-js 16.15.0 and 17.1.0, from their sheets ([16](co
   - 16's `@deprecated(reason:)` and `includeDeprecated` arguments have September 2026's types without their Non-Null wrapping (`builtinNullability`, SHOULD, since September 2025, §4.2, 38 results). 7 results aren't graded, since their schema or query uses September 2026 syntax 16 can't parse;
   - 17's `__DirectiveLocation` has `FRAGMENT_VARIABLE_DEFINITION`, which September 2026 doesn't define (`builtinAdditions`, informational, §4.2, 42 results).
 - **Coordinate:** both pass every check.
-- **Fragment arguments** (graphql-spec#1081, a proposal: informational, and 17 only, with `experimentalFragmentArguments`): 17 agrees with the references on all 890 parse vectors and all 55 coerce vectors, and on 584 of 602 validate vectors. It accepts duplicate arguments on a spread (9) and duplicate variables on a fragment (5), counts a variable as used when only a directive on the fragment definition uses it (1), rejects a nullable variable for a Non-Null fragment variable that has a default (2), and places a directive on a fragment's variable definition at `FRAGMENT_VARIABLE_DEFINITION` (1). All under `fragmentArguments`, in each area.
+- **Fragment arguments** (graphql-spec#1081, a proposal: informational, and 17 only, with `experimentalFragmentArguments`): 17 agrees with the references on all 890 parse vectors and all 57 coerce vectors, and on 587 of 605 validate vectors. It accepts duplicate arguments on a spread (9) and duplicate variables on a fragment (5), counts a variable as used when only a directive on the fragment definition uses it (1), rejects a nullable variable for a Non-Null fragment variable that has a default (2), and places a directive on a fragment's variable definition at `FRAGMENT_VARIABLE_DEFINITION` (1). All under `fragmentArguments`, in each area.
 
 Outside the kit's fixtures, reading and running graphql-js 16.15.0 and 17.1.0 while writing these specs turned up the following:
 
