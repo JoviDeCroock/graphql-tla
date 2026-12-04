@@ -32,7 +32,7 @@
     "validate"
   ],
   "provenance": {
-    "kit": "d6288c77f311",
+    "kit": "812aac14faa1",
     "date": "2026-12-04",
     "strict": true,
     "vectors": 3370,
@@ -50,7 +50,7 @@
       }
     }
   },
-  "checkerSelfTest": "passed (39 negative controls)",
+  "checkerSelfTest": "passed (41 negative controls)",
   "cases": {
     "submitted": 3962,
     "distinct": 3962,
@@ -868,7 +868,7 @@
           "valid": true,
           "errors": []
         },
-        "expected": "invalid: AllVariablesUsed [\"F$c\"]"
+        "expected": "invalid: AllVariablesUsed [\"fragment F$c\"]"
       }
     },
     {

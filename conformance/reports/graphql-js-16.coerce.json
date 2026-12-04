@@ -30,7 +30,7 @@
     "validate"
   ],
   "provenance": {
-    "kit": "d6288c77f311",
+    "kit": "812aac14faa1",
     "date": "2026-12-04",
     "strict": true,
     "vectors": 2244,
@@ -42,7 +42,7 @@
       "big JSON numbers graded under jsonNumbers"
     ]
   },
-  "checkerSelfTest": "passed (38596 negative controls)",
+  "checkerSelfTest": "passed (38609 negative controls)",
   "cases": {
     "submitted": 2244,
     "distinct": 2244,
