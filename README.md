@@ -77,7 +77,7 @@ npm install
 npm run check                # everything below
 npm run check:specs          # specs, modules, mutants and coverage
 npm run check:specs defer    # only names containing "defer"
-npm run check:specs -- --shard 1/2  # half of the checker runs, as each CI job does
+npm run check:specs -- --shard 1/3  # a third of the checker runs, as each CI job does
 npm run check:graphql-js     # the conformance kit on graphql-js 16 and 17
 npm run check:differentials  # the language, validation, coercion and type-system references against graphql-js
 npm run check:mutants        # each differential must catch every bug planted in its reference
