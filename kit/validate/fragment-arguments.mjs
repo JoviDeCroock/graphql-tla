@@ -11,8 +11,8 @@
 // check or acceptsValid. Vectors the proposal's text doesn't settle
 // (`unspecified`) are asked and only recorded, in the check's `observed`.
 
-import { Crash, crashResponse } from "../areas.mjs";
-import { CHECK, NOT_A_RULE, WHEN, askEach, asked as answered, claims, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
+import { Crash } from "../areas.mjs";
+import { CHECK, NOT_A_RULE, WHEN, askEach, asked as answered, claims, crashText, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
 import { section } from "../report.mjs";
 import { gradedVectors, judge, messagePattern } from "./check.mjs";
 
@@ -76,7 +76,7 @@ const findingsOf = (data, judged) => {
         ...(crash ? { problem: f.best.answer.message } : message ? { problem: message } : {}),
         example: {
           input: `${f.best.vector.id}: ${oneLine(f.best.vector.document)}`,
-          response: crash ? crashResponse(f.best.answer) : f.best.answer,
+          response: crash ? crashText(f.best.answer) : f.best.answer,
           expected: expectedOf(f.best.vector),
         },
       };
@@ -109,7 +109,7 @@ const crashesOf = (recorded) => {
       fixtures: Object.fromEntries([...Map.groupBy(crashed, ({ vector }) => vector.family)].map(([family, members]) => [family, members.length])),
       fixture: best.vector.family,
       problem: best.answer.message,
-      example: { input: `${best.vector.id}: ${oneLine(best.vector.document)}`, response: crashResponse(best.answer), expected: "valid or invalid: the proposal's text doesn't settle it" },
+      example: { input: `${best.vector.id}: ${oneLine(best.vector.document)}`, response: crashText(best.answer), expected: "valid or invalid: the proposal's text doesn't settle it" },
     },
   ];
 };

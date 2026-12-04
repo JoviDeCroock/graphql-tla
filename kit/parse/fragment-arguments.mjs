@@ -15,8 +15,8 @@
 // (kit/fragment-arguments.mjs). A vector with `grammar` needs `parse-sdl`,
 // as in vectors.json.
 
-import { Crash, crashResponse } from "../areas.mjs";
-import { CHECK, NOT_A_RULE, WHEN, askEach, asked as answered, claims, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
+import { Crash } from "../areas.mjs";
+import { CHECK, NOT_A_RULE, WHEN, askEach, asked as answered, claims, crashText, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
 import { GRAMMARS, PARSE_SDL } from "./run.mjs";
 
 export const loadVectors = () => {
@@ -89,7 +89,7 @@ export const judge = (vectors, answers) => {
       f.example = {
         vector: v.id,
         input: quote(v.source),
-        response: crash ? crashResponse(answer) : answer,
+        response: crash ? crashText(answer) : answer,
         expected: JSON.stringify(v.expected),
         ...(sibling ? { sibling: `${quote(sibling.source)}, which the reference accepts` } : {}),
       };
