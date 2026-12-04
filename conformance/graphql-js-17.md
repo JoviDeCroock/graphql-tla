@@ -13,7 +13,7 @@ Generated from the conformance kit's reports. Back to the [sheet](README.md).
 - **Cases:** 81064 submitted, 10421 distinct, 4 malformed
 - **Adapter problems:** none
 - **Checker self-test:** passed (142 negative controls)
-- **Run:** kit ee506bbf48ea+dirty, 2026-11-29, strict, 1500 random runs per fixture (seed 1), exhaustive runs on
+- **Run:** kit 5da0837604bb, 2026-12-04, strict, 1500 random runs per fixture (seed 1), exhaustive runs on
 
 ### Findings
 
@@ -143,7 +143,7 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 - **Basis for `parentValue`:** ResolveFieldValue (§6.4.2): "Return the result of calling {resolver}, providing {objectValue} and {argumentValues}". ExecuteCollectedFields (§6.3.3) passes its {objectValue} to ExecuteField for every field; CompleteValue (§6.4.3) runs an object's subfields with {result}, the resolved value, as theirs; ExecuteRootSelectionSet passes the {initialValue} (§6.2.1: "An initial value may be provided when executing a query operation"), and §6.2.3.2: "Each event from the underlying source stream triggers execution of the subscription selection set using that event's value as the {initialValue}". Algorithm steps have the algorithm's level (Appendix A). Graded only for adapters with parent-values: the kit names each object its outcomes stand for, and each call reports the one its resolver got. September 2025 and October 2021 have the same algorithms.
 - **Basis for `protocol`:** Not a spec rule: the kit's protocol with the adapter (docs/conformance.md). A case where the adapter broke it says nothing reliable about the implementation.
 - **Basis for `disabledPropagation`:** Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has execution without error propagation. §6.4.4 says: "Since Non-Null response positions cannot be null, execution errors are propagated to be handled by the parent response position." Every failure of the noPropagation fixture's response (its data and errors) counts here, never against a spec section, and never fails the run. Turning propagation off doesn't change which resolvers run, so protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, mutationFieldsOnce, calledSerially) keep their own checks.
-- **Basis for `fragmentArguments`:** Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, whose CollectFields coerces a fragment spread's arguments into fragment variables (CoerceArgumentValues with the fragment's variable definitions), reads @skip and @include through GetScopedVariableValues, where a fragment's variable hides the operation's variable of the same name, and keeps each collected field with the fragment variables it was selected under (field details). Every failure of the response (its data and errors) in a fixture that uses them counts here, never against a spec section, and never fails the run. The reference takes the proposal's text at the commit docs/fragment-arguments.md names, and that page lists where the text leaves a choice: where the error goes when a spread's arguments can't be coerced is one. Protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, mutationFieldsOnce, calledSerially) keep their own checks.
+- **Basis for `fragmentArguments`:** Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, whose CollectFields coerces a fragment spread's arguments into fragment variables (CoerceArgumentValues with the fragment's variable definitions), reads @skip and @include through GetScopedVariableValues, where a fragment's variable hides the operation's variable of the same name, and keeps each collected field with the fragment variables it was selected under (field details). Every failure of the response (its data and errors) in a fixture that uses them counts here, never against a spec section, and never fails the run. Where a spread's arguments can't be coerced while a field's sub-selection is collected, the proposal's §6.4.4 has the error "raised at the response position whose value is being completed", and none of that selection set's fields executed. The reference takes the proposal's text at the commit docs/fragment-arguments.md names, and that page lists where the text leaves a choice. Protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, mutationFieldsOnce, calledSerially) keep their own checks.
 - **Basis for `incrementalDefer`:** Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has @defer. It is a proposal, graphql-spec#1110, in which a service may answer a query that has the directive with an incremental stream: an initial result without the deferred fragments' fields, then results that add them, each under the id of a pending notice. A service may also ignore the directive, and then the response is one execution result, graded as any other. Incremental.tla says which streams the proposal allows for what the resolvers did (docs/incremental-delivery.md): each piece of data is what its fields complete to, and the pending notices, incremental results, completion notices and hasNext fit together. Every failure of the response in a fixture with @defer and no @stream counts here, as the clause it breaks, never against a spec section, and never fails the run. Protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, parentValue) keep their own checks.
 - **Basis for `incrementalStream`:** Not a GraphQL rule: no release has @stream. It is part of the proposal graphql-spec#1110, whose execution section doesn't specify it yet, so the reference reads it from the directive's definition and the response format: the list comes with at least initialCount items, the rest as incremental list results in order, an error that would null the list fails the stream instead, and the stream is completed. Every failure of the response in a fixture with @stream (with or without @defer) counts here, as the clause it breaks, never against a spec section, and never fails the run. A service may ignore the directive. Protocol problems and the checks on calls keep their own checks.
 
@@ -205,11 +205,11 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 ## Parse
 
 - **Capabilities:** absent-vs-null, coerce, coordinate, custom-directives, custom-scalar-literals, custom-scalar-results, deferred-items, error-propagation-off, fragment-arguments, idle, incremental-defer, incremental-stream, introspect, invalid-results, mutation, nested-fields, parent-values, parse, parse-sdl, request-extensions, scalar-results, schema, schema-extensions, subscription, subscription-source, subscription-stream, uncoercible-results, unvalidated, validate
-- **Cases:** 2847 submitted, 2819 distinct, 0 malformed
+- **Cases:** 3737 submitted, 3708 distinct, 0 malformed
 - **Vectors relying on rules after October 2021:** since September 2025, 2 of 130 vectors failing; new in September 2026, 0 of 31 vectors failing
 - **Adapter problems:** none
-- **Checker self-test:** passed (10 negative controls)
-- **Run:** kit bb03e102ca68, 2026-11-29, strict
+- **Checker self-test:** passed (30 negative controls)
+- **Run:** kit 5da0837604bb, 2026-12-04, strict
 
 ### Findings
 
@@ -293,6 +293,7 @@ expected: {"ok":true}
 | Input object extensions add directives or fields (`inputObjectExtension`) | MUST | [§3.10.2](https://spec.graphql.org/September2026/#sec-Input-Object-Extensions) | ✓ 15 |
 | Directive definitions and their locations (`directiveDefinition`) | MUST | [§3.13](https://spec.graphql.org/September2026/#sec-Type-System.Directives) | ✓ 72 |
 | Directive extensions add directives (`directiveExtension`) | MUST (new in September 2026) | [§3.13.6](https://spec.graphql.org/September2026/#sec-Directive-Extensions) | ✓ 37 |
+| With fragment arguments switched on, a source parses exactly when the proposal's grammar accepts it (graphql-spec#1081) (`fragmentArguments`) | INFO | — | ✓ 890 |
 
 - **Basis for `sourceText`:** SourceCharacter :: "Any Unicode scalar value"; "The source text of a GraphQL document must be a sequence of {SourceCharacter}."
 - **Basis for `whiteSpace`:** Whitespace :: "Horizontal Tab (U+0009)" | "Space (U+0020)"
@@ -345,16 +346,17 @@ expected: {"ok":true}
 - **Basis for `inputObjectExtension`:** InputObjectTypeExtension : extend input Name Directives[Const]? InputFieldsDefinition | extend input Name Directives[Const] [lookahead != `{`]
 - **Basis for `directiveDefinition`:** DirectiveDefinition : Description? directive @ Name ArgumentsDefinition? Directives[Const]? `repeatable`? on DirectiveLocations; DirectiveLocations : DirectiveLocations | DirectiveLocation | `|`? DirectiveLocation; DirectiveLocation : ExecutableDirectiveLocation | TypeSystemDirectiveLocation, each one of a list of names
 - **Basis for `directiveExtension`:** DirectiveExtension : extend directive @ Name Directives[Const]
+- **Basis for `fragmentArguments`:** The proposal's grammar: "FragmentSpread : ... FragmentName Arguments? Directives?" and "FragmentDefinition : Description? fragment FragmentName VariablesDefinition? TypeCondition Directives? SelectionSet". Each vector is asked with "fragmentArguments": true, and its verdict is Parser.tla's with the proposal. Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, taken here at commit a2ae060; docs/fragment-arguments.md lists the readings the reference takes and the gaps in the proposal's text. Every wrong answer and every crash on one of these vectors counts here, never against a spec section, and never fails the run.
 
 ## Validate
 
 - **Capabilities:** absent-vs-null, coerce, coordinate, custom-directives, custom-scalar-literals, custom-scalar-results, deferred-items, error-propagation-off, fragment-arguments, idle, incremental-defer, incremental-stream, introspect, invalid-results, mutation, nested-fields, parent-values, parse, parse-sdl, request-extensions, scalar-results, schema, schema-extensions, subscription, subscription-source, subscription-stream, uncoercible-results, unvalidated, validate
-- **Cases:** 3357 submitted, 3357 distinct, 0 malformed
+- **Cases:** 3962 submitted, 3962 distinct, 0 malformed
 - **Vectors:** 3357 of 3370 graded (not graded: 13 unspecified)
 - **Vectors relying on rules after October 2021:** since September 2025, 2 of 248 vectors failing; new in September 2026, 0 of 3 vectors failing
 - **Adapter problems:** none
-- **Checker self-test:** passed (15 negative controls)
-- **Run:** kit bb03e102ca68, 2026-11-29, strict
+- **Checker self-test:** passed (39 negative controls)
+- **Run:** kit 5da0837604bb, 2026-12-04, strict
 
 ### Findings
 
@@ -406,6 +408,92 @@ response: {"valid":true,"errors":[]}
 expected: invalid: AllVariableUsagesAreAllowed ["cat"]
 ```
 
+<a id="validate-finding-4"></a>
+
+#### 4. `fragmentArguments`: with fragment arguments, §5.4.2 Argument Uniqueness isn't enforced: accepts documents that break only this rule
+
+9 cases, in `argumentUniqueness` (9).
+
+- With fragment arguments, a document is valid exactly when it breaks none of the proposal's validation rules (graphql-spec#1081) (INFO)
+
+The shortest case, from `argumentUniqueness`:
+
+```
+input:    FA-ArgumentUniqueness-6: { ...F(x: 1, x: 1) } fragment F($x: Int) on Query { echo(int: $x) }
+response: {"valid":true,"errors":[]}
+expected: invalid: ArgumentUniqueness ["x"]
+```
+
+<a id="validate-finding-5"></a>
+
+#### 5. `fragmentArguments`: with fragment arguments, §5.8.1 Variable Uniqueness isn't enforced: accepts documents that break only this rule
+
+5 cases, in `variableUniqueness` (5).
+
+- With fragment arguments, a document is valid exactly when it breaks none of the proposal's validation rules (graphql-spec#1081) (INFO)
+
+The shortest case, from `variableUniqueness`:
+
+```
+input:    FA-VariableUniqueness-2: { ...F } fragment F($x: Int, $x: Int) on Query { echo(int: $x) }
+response: {"valid":true,"errors":[]}
+expected: invalid: VariableUniqueness ["x"]
+```
+
+<a id="validate-finding-6"></a>
+
+#### 6. `fragmentArguments`: with fragment arguments, rejects documents the proposal's rules allow; their invalid siblings break §5.8.5 All Variable Usages Are Allowed
+
+2 cases, in `allVariableUsagesAreAllowed` (2).
+
+Each rejected document is one edit from a document that breaks only `AllVariableUsagesAreAllowed`; which rule the implementation applied is a guess.
+
+- With fragment arguments, a document is valid exactly when it breaks none of the proposal's validation rules (graphql-spec#1081) (INFO)
+
+The shortest case, from `allVariableUsagesAreAllowed`:
+
+```
+problem:  Variable "$v" of type "Int" used in position expecting type "Int!".
+input:    FA-AllVariableUsagesAreAllowed-valid-27: query Q($v: Int) { ...F(x: $v) } fragment F($x: Int! = 1) on Query { need(req: $x) }
+response: {"valid":false,"errors":[{"message":"Variable \"$v\" of type \"Int\" used in position expecting type \"Int!\".","locations":[{"line":1,"column":9},{"line":1,"column":28}]}]}
+expected: valid
+```
+
+<a id="validate-finding-7"></a>
+
+#### 7. `fragmentArguments`: with fragment arguments, §5.8.4 All Variables Used isn't enforced: accepts documents that break only this rule
+
+1 case, in `allVariablesUsed` (1).
+
+- With fragment arguments, a document is valid exactly when it breaks none of the proposal's validation rules (graphql-spec#1081) (INFO)
+
+The shortest case, from `allVariablesUsed`:
+
+```
+input:    FA-AllVariablesUsed-9: { ...F(c: true) } fragment F($c: Boolean) on Query @mark(if: $c) { echo }
+response: {"valid":true,"errors":[]}
+expected: invalid: AllVariablesUsed ["F$c"]
+```
+
+<a id="validate-finding-8"></a>
+
+#### 8. `fragmentArguments`: with fragment arguments, rejects documents the proposal's rules allow; their invalid siblings break §5.7.2 Directives Are in Valid Locations, §5.7.3 Directives Are Unique per Location
+
+1 case, in `directives` (1).
+
+Each rejected document is one edit from a document that breaks only `DirectivesAreInValidLocations` or `DirectivesAreUniquePerLocation`; which rule the implementation applied is a guess.
+
+- With fragment arguments, a document is valid exactly when it breaks none of the proposal's validation rules (graphql-spec#1081) (INFO)
+
+The shortest case, from `directives`:
+
+```
+problem:  Directive "@once" may not be used on FRAGMENT_VARIABLE_DEFINITION.
+input:    FA-DirectivesAreInValidLocations-valid-1: { ...F(x: 1) } fragment F($x: Int @once) on Query { echo(int: $x) }
+response: {"valid":false,"errors":[{"message":"Directive \"@once\" may not be used on FRAGMENT_VARIABLE_DEFINITION.","locations":[{"line":2,"column":20}]}]}
+expected: valid
+```
+
 ### Every check
 
 - **✓ N:** every one of the N cases it applied to satisfied it.
@@ -455,6 +543,7 @@ expected: invalid: AllVariableUsagesAreAllowed ["cat"]
 | Interface spreads where §5.5.2.3's formal text and prose disagree: which reading (`fragmentSpreadReading`). invalid (the formal text): 2; valid (own scope, which the prose doesn't settle): 4. Observed: invalid (the formal text) 2, valid (own scope, which the prose doesn't settle) 4 | INFO | [§5.5.2.3](https://spec.graphql.org/September2026/#sec-Fragment-Spread-Is-Possible) | ✓ 6 |
 | Nullable variables with a default in a OneOf field, where §5.8.5's formal text and prose disagree: which reading (`oneOfVariableReading`). invalid (the prose): 2. Observed: invalid (the prose) 2 | INFO | [§5.8.5](https://spec.graphql.org/September2026/#sec-All-Variable-Usages-Are-Allowed) | ✓ 2 |
 | Two fields of one response name whose arguments are identical under one reading of §5.3.2 only: which reading (`identicalArgumentsReading`). invalid (their text): 1; invalid (their literal values or their text): 4. Observed: invalid (their text) 1, invalid (their literal values or their text) 4 | INFO | [§5.3.2](https://spec.graphql.org/September2026/#sec-Field-Selection-Merging) | ✓ 5 |
+| With fragment arguments, a document is valid exactly when it breaks none of the proposal's validation rules (graphql-spec#1081) (`fragmentArguments`). invalid (the arguments as written, as the reference compares them): 2. Observed: invalid (the arguments as written, as the reference compares them) 2 | INFO | — | i 18/605 |
 
 - **Basis for `executableDefinitions`:** Formal Specification: "For each definition definition in the document: definition must be ExecutableDefinition (it must not be TypeSystemDefinitionOrExtension)."
 - **Basis for `operationTypeExistence`:** Formal Specification: "For each operation definition operation in the document: Let rootOperationType be the root operation type in schema corresponding to the kind of operation. rootOperationType must exist." The rule is new in September 2025 (§5.2.1.1); October 2021 has no such rule, so its vectors have since September 2025.
@@ -492,15 +581,16 @@ expected: invalid: AllVariableUsagesAreAllowed ["cat"]
 - **Basis for `fragmentSpreadReading`:** The formal text: "Let applicableTypes be the intersection of GetPossibleTypes(fragmentType) and GetPossibleTypes(parentType). applicableTypes must not be empty." An interface no object type implements has no possible types, so it rejects every spread of one. The prose: "an interface type fragment can always be spread into an interface scope which it implements", and it doesn't say whether an interface may be spread into its own scope. Where an object type implements both, the readings agree, and those vectors are graded under fragmentSpreadIsPossible.
 - **Basis for `oneOfVariableReading`:** The formal text allows a nullable variable in a non-null position when "a default value exists for variableDefinition and is not the value null", and IsNonNullPosition makes a OneOf Input Object's field such a position. The prose: "Variables used for OneOf Input Object fields must be non-nullable."
 - **Basis for `identicalArgumentsReading`:** FieldsInSetCanMerge: "fieldA and fieldB must have identical sets of arguments", without defining identical. The arguments can be compared by their literal values (the reference), by their text, or by their coerced values (defaults included).
+- **Basis for `fragmentArguments`:** The proposal's changes to §5: SameArguments and SameVariableScope in Field Selection Merging and the check of two spreads of one fragment, Argument Names, Argument Uniqueness and Required Arguments for a spread's arguments, Values of Correct Type for them and for a fragment variable's default, Variable Uniqueness and Variables Are Input Types for a fragment's variables, and All Variable Uses Defined, All Variables Used and All Variable Usages Are Allowed with a fragment's variables in scope. Each vector is asked with "fragmentArguments": true, and its verdict is Validation.tla's. Vectors the proposal's text doesn't settle are asked and only counted, by the reading the answer follows. Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, taken here at commit a2ae060; docs/fragment-arguments.md lists the readings the reference takes and the gaps in the proposal's text. Every wrong answer and every crash on one of these vectors counts here, never against a spec section, and never fails the run.
 
 ## Coerce
 
 - **Capabilities:** absent-vs-null, coerce, coordinate, custom-directives, custom-scalar-literals, custom-scalar-results, deferred-items, error-propagation-off, fragment-arguments, idle, incremental-defer, incremental-stream, introspect, invalid-results, mutation, nested-fields, parent-values, parse, parse-sdl, request-extensions, scalar-results, schema, schema-extensions, subscription, subscription-source, subscription-stream, uncoercible-results, unvalidated, validate
-- **Cases:** 2244 submitted, 2244 distinct, 0 malformed
+- **Cases:** 2301 submitted, 2301 distinct, 0 malformed
 - **Vectors relying on rules after October 2021:** since September 2025, 0 of 64 vectors failing; new in September 2026, 0 of 9 vectors failing
 - **Adapter problems:** none
-- **Checker self-test:** passed (38540 negative controls)
-- **Run:** kit bb03e102ca68, 2026-11-29, strict
+- **Checker self-test:** passed (38596 negative controls)
+- **Run:** kit 5da0837604bb, 2026-12-04, strict
 
 ### Findings
 
@@ -623,6 +713,7 @@ expected: a request error
 | JSON strings with a lone surrogate: kept as sent, replaced with U+FFFD, or refused (`loneSurrogates`). kept as sent: 2. Observed: kept as sent 2 | INFO | — | ✓ 2 |
 | JSON numbers a double can't hold: read exactly, read as binary64, or refused (`jsonNumbers`) | INFO | — | ✓ 3 |
 | A request's extensions with keys of no meaning to the service leave the response as it is (`requestExtensions`). the same answer as without extensions: 5. Observed: the same answer as without extensions 5 | INFO | [§6](https://spec.graphql.org/September2026/#sec-Execution) | ✓ 5 |
+| With fragment arguments, a spread's arguments are coerced into its fragment's variables, which the fields inside read (graphql-spec#1081) (`fragmentArguments`) | INFO | — | ✓ 57 |
 
 - **Basis for `int`:** "When expected as an input type, only integer input values are accepted. All other input values, including strings with numeric content, must raise a request error indicating an incorrect type." What an integer input value is, for JSON, is §3.5's descriptive assertion: numbers "are interpreted as an integer input value if they have an empty fractional part (e.g. 1.0) and otherwise as floating-point input value", which Appendix A counts as a conformance requirement ("descriptive assertions and key words"); the "e.g." is the example, the sentence is not. Accepting an integer input value is CoerceVariableValues' and CoerceArgumentValues' ("If value cannot be coerced ..., raise a request error", otherwise coerce it), algorithm steps Appendix A gives the algorithm's level. October 2021 says the same.
 - **Basis for `intRange`:** "If the integer input value represents a value less than -2^31 or greater than or equal to 2^31, a request error should be raised." October 2021 says the same. A literal out of range is also not "coercible" (§5.6.1), so an adapter that validates may refuse it at validation: a request error passes there as well as the reference's field error, and only a resolved value fails.
@@ -666,6 +757,7 @@ expected: a request error
 - **Basis for `loneSurrogates`:** §3.5.3 accepts "only valid Unicode string input values" without defining one, and calls a String "a sequence of Unicode code points", which a lone surrogate is. §3.5.5 says nothing about Unicode. RFC 8259 §8.2 calls the behaviour of software that receives such a string unpredictable. Coercion.tla refuses it, but the check also passes the value kept as sent and the value with U+FFFD, and records which happened. It never fails the run.
 - **Basis for `jsonNumbers`:** Not a GraphQL rule: RFC 8259 §6 lets a JSON parser limit the range and precision of numbers. Vectors whose answer depends on that count here, never against Float or ID, unless the adapter claims exact-numbers.
 - **Basis for `requestExtensions`:** §6: a request's "extensions (optional): A map reserved for implementation-specific additional information." and "If present, extensions must be a map, but there are no additional restrictions on its contents." The spec gives the entries no meaning and lets an implementation give them one, so it doesn't require a service to ignore them. The vectors (capability request-extensions) send keys under a prefix no service uses, each the twin of the same request without extensions, and record whether the answer stays the same. It never fails the run. October 2021 has no request extensions.
+- **Basis for `fragmentArguments`:** The proposal's execution text: CollectFields coerces a fragment spread's arguments with the fragment's variable definitions as the argument definitions ("each variable definition is used as the argument definition"), GetScopedVariableValues makes a fragment's variable hide the operation's variable of the same name, and a field's arguments are coerced with the fragment variables it was selected under. Each vector is asked with "fragmentArguments": true, and its answer is Coercion.tla's. Where a spread's arguments can't be coerced: "none of the fields in that selection set are executed"; "If such an error is raised by CollectSubfields() during CompleteValue(), it is raised at the response position whose value is being completed"; and "If such an error is raised while collecting the root selection set, it does not occur at a response position and so has no response path: the data entry in the execution result must be null and the error must be added to the errors list." For a subscription's root selection set it "is a request error". Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, taken here at commit a2ae060; docs/fragment-arguments.md lists the readings the reference takes and the gaps in the proposal's text. Every wrong answer and every crash on one of these vectors counts here, never against a spec section, and never fails the run.
 
 ## Schema
 
