@@ -649,6 +649,7 @@ const observe = async (c) => {
   } else result = await graphql17.execute(args);
   result = JSON.parse(JSON.stringify(result));
   if (new Set(calls.map((a) => JSON.stringify(a))).size > 1) throw new Error(`the field's resolver got different arguments at its positions: ${proposal.documentOf(c)}`);
+  const fieldCalls = calls.length;
   let value = result.data;
   for (const key of [...c.parents, c.field]) {
     if (Array.isArray(value)) [value] = value;
@@ -660,6 +661,8 @@ const observe = async (c) => {
     errors: (result.errors ?? []).map((e) => e.path ?? []),
     called: calls.length > 0,
     args: calls.length > 0 ? proposal.argumentsAsTla(c.field, calls[0]) : "NullV",
+    // How often the field's resolver ran, at all of its positions together.
+    fieldCalls,
     data: result.data,
     sourceCalls,
     messages: (result.errors ?? []).map((e) => e.message),
@@ -678,14 +681,20 @@ const proposalControls = [
   ["drops a spread's argument", "a literal argument", { args: "ObjV({})" }],
   ["gives a fragment variable without a value the operation's", "the fragment's variable has no value: not the operation's", { args: `ObjV({Entry("v", FromInt("number", 2))})` }],
   ["passes on the outer fragment's variable", "the outer fragment's variable isn't in scope further in", { args: `ObjV({Entry("v", FromInt("number", 3))})` }],
-  ["resolves the field below a spread that can't be coerced", "under a nullable field", { errors: [], fieldIsNull: false, called: true, args: `ObjV({Entry("v", FromInt("number", 5))})` }],
+  ["calls the field's resolver below a spread that can't be coerced", "under a nullable field", { called: true, fieldCalls: 1, args: `ObjV({Entry("v", FromInt("number", 5))})` }],
+  ["raises no error for a spread that can't be coerced", "under a nullable field", { errors: [] }],
+  ["calls the field's resolver twice at one position", "a literal argument", { fieldCalls: 2 }],
+  ["calls the field's resolver at one of two positions", "with a value: the fields below run", { fieldCalls: 1 }],
   ["puts a spread's error at another path", "under a nullable field", { errors: [["bogus"]] }],
   ["nulls the list, not each item, below a spread that can't be coerced", "under a list", { data: { items: null } }],
   ["nulls the field's own position, not its parent's", "under a nullable field", { data: { nested: { int: null } } }],
   ["answers a root spread error with a request error", "null for a Non-Null variable with a default", { hasData: false }],
+  ["gives a root spread error a response path", "null for a Non-Null variable with a default", { errors: [["int"]] }],
   ["executes an event though the subscription's root spread can't be coerced", "a spread at the root: a request error", { hasData: true }],
   ["creates the source stream though the subscription's root spread can't be coerced", "a spread at the root: a request error", { sourceCalls: 1 }],
+  ["creates two source streams though the subscription's root spread can't be coerced", "a spread at the root: a request error", { sourceCalls: 2 }],
   ["creates no source stream for a spread error below the subscription's root field", "a spread below the root field: the event's error", { sourceCalls: 0 }],
+  ["creates two source streams for one subscription", "a spread below the root field, with a value", { sourceCalls: 2 }],
 ].map(([name, note, change]) => ({ ...proposalCase(note), name, observed: { ...proposalCase(note).observed, ...change } }));
 
 const pathTla = (path) => seq(path.map((segment) => (typeof segment === "number" ? String(segment) : str(segment))));
@@ -703,16 +712,21 @@ ASSUME \\A i \\in DOMAIN Cases :
       depth == IF outcome.kind = "spreadError" THEN SpreadErrorDepth(Schema, c.op, c.request) ELSE 0
   IN PrintT(<<"case", i, Valid(Schema, c.op, c.request, c.response), outcome.kind,
               IF outcome.kind = "spreadError" THEN JsonOf(SpreadErrorData(c.op, depth)) ELSE JsonOf(DataOf(c.op, outcome.kind # "resolved")),
-              SourceCalled(Schema, Given(TRUE, FALSE, <<c.op>>), NoName, c.request)>>)
+              SourceCalled(Schema, Given(TRUE, FALSE, <<c.op>>), NoName, c.request),
+              Cardinality(Positions(c.op))>>)
 ASSUME PrintT(<<"done", Len(Cases)>>)
 
 EvalInit == section = "scalar"`;
 
 // Why a case disagrees with the reference, or undefined.
-const disagreement = (c, [, valid, kind, data, sourceCalled]) => {
+const disagreement = (c, [, valid, kind, data, sourceCalled, positions]) => {
   if (!valid) return `Coercion!Valid doesn't hold (${kind})`;
   if (kind !== "requestError" && !shaped(JSON.parse(data), c.observed.data)) return `the data isn't ${data} (${kind})`;
-  if (c.type === "subscription" && (c.observed.sourceCalls === 1) !== sourceCalled) return `the source stream was created ${c.observed.sourceCalls} times, and the reference ${sourceCalled ? "creates it" : "creates none"}`;
+  // Valid says whether the field's resolver ran; this, that it ran once at
+  // each of the field's positions, and nowhere else.
+  const calls = kind === "resolved" ? positions : 0;
+  if (c.observed.fieldCalls !== calls) return `the field's resolver ran ${c.observed.fieldCalls} times, and the reference has ${calls} (${kind})`;
+  if (c.type === "subscription" && c.observed.sourceCalls !== (sourceCalled ? 1 : 0)) return `the source stream was created ${c.observed.sourceCalls} times, and the reference ${sourceCalled ? "creates it once" : "creates none"}`;
   return undefined;
 };
 

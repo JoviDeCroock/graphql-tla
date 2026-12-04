@@ -1032,12 +1032,15 @@ const PROPOSAL_DISCREPANCIES = [
     id: "fragment-variable-used-on-definition",
     rule: "AllVariablesUsed",
     text: "The proposal says \"Fragment variables must also be used within their definitions\", by way of the usages in the fragment's selection set; graphql-js counts a use in a directive on the fragment definition itself, so `fragment F($x: Boolean) on T @d(if: $x) { f }` passes.",
+    // Not where an operation has the fragment's name: the two would share
+    // a subject, and this would explain away the operation's variable.
     applies: (c) =>
       c.missing.length === 0 &&
       c.extra.every((subject) =>
         fragmentVariables(c.doc).some(
           ({ fragment, definition }) =>
             subject === `${fragment.name.value}$${definition.variable.name.value}` &&
+            !c.doc.definitions.some((d) => d.kind === "OperationDefinition" && d.name?.value === fragment.name.value) &&
             (fragment.directives ?? []).some((d) => usesVariable(d, definition.variable.name.value)) &&
             !usesVariable(fragment.selectionSet, definition.variable.name.value),
         ),
@@ -1047,24 +1050,62 @@ const PROPOSAL_DISCREPANCIES = [
     id: "spread-argument-location-default",
     rule: "AllVariableUsagesAreAllowed",
     text: "The proposal's §5.8.5: \"When variableUsage is located in an Argument provided to a named fragment spread, the expected type and default value of that Argument are those of the fragment variable of the same name\", so a nullable variable may be given to a Non-Null fragment variable that has a default, as to a field's argument with one; graphql-js doesn't count the fragment variable's default as the location's.",
+    // Each variable graphql-js reports is a nullable one, without a default
+    // of its own, given directly to a Non-Null fragment variable that has a
+    // default: the one usage only the location's default allows.
     applies: (c) => {
-      const defaulted = new Set(fragmentVariables(c.doc).filter(({ definition }) => definition.defaultValue).map(({ fragment, definition }) => `${fragment.name.value}(${definition.variable.name.value})`));
-      const given = new Set(
-        spreadArguments(c.doc)
-          .filter(({ spread, argument }) => argument.value.kind === "Variable" && defaulted.has(`${spread}(${argument.name.value})`))
-          .map(({ argument }) => argument.value.name.value),
+      const defaulted = new Set(
+        fragmentVariables(c.doc)
+          .filter(({ definition }) => definition.defaultValue && definition.defaultValue.kind !== "NullValue" && definition.type.kind === "NonNullType")
+          .map(({ fragment, definition }) => `${fragment.name.value}(${definition.variable.name.value})`),
       );
-      return c.extra.length === 0 && c.missing.every((name) => given.has(name));
+      const nullable = (v) => v.type.kind !== "NonNullType" && (!v.defaultValue || v.defaultValue.kind === "NullValue");
+      const given = new Set();
+      for (const d of c.doc.definitions) {
+        // The variables in scope where this definition's spreads are
+        // written: its own, and for a fragment the operations' too.
+        const own = d.variableDefinitions ?? [];
+        const outer = d.kind === "FragmentDefinition" ? c.doc.definitions.filter((o) => o.kind === "OperationDefinition").flatMap((o) => o.variableDefinitions ?? []) : [];
+        const definitionOf = (name) => own.find((v) => v.variable.name.value === name) ?? outer.find((v) => v.variable.name.value === name);
+        walk(d, (n) => {
+          if (n.kind !== "FragmentSpread") return;
+          for (const a of n.arguments ?? []) {
+            if (a.value.kind !== "Variable" || !defaulted.has(`${n.name.value}(${a.name.value})`)) continue;
+            const definition = definitionOf(a.value.name.value);
+            if (definition && nullable(definition)) given.add(a.value.name.value);
+          }
+        });
+      }
+      return c.extra.length === 0 && c.missing.length > 0 && c.missing.every((name) => given.has(name));
     },
   },
   {
     id: "fragment-variable-directive-location",
     rule: "DirectivesAreInValidLocations",
-    text: "The proposal adds no directive location, so a directive on a fragment's variable definition is at VARIABLE_DEFINITION; graphql-js has a location of its own, FRAGMENT_VARIABLE_DEFINITION, which no directive declared for VARIABLE_DEFINITION is allowed at.",
+    text: "The proposal adds no directive location, so a directive on a fragment's variable definition is at VARIABLE_DEFINITION; graphql-js has a location of its own, FRAGMENT_VARIABLE_DEFINITION, which no directive declared for VARIABLE_DEFINITION is allowed at, so it rejects one the proposal allows there.",
+    // The verdicts differ: the reference reports nothing.
+    applies: (c) => c.extra.length === 0 && c.missing.length > 0 && c.missing.every((s) => s.endsWith("@FRAGMENT_VARIABLE_DEFINITION")),
+  },
+  {
+    id: "fragment-variable-directive-location-name",
+    rule: "DirectivesAreInValidLocations",
+    text: "A directive that is allowed at neither location is rejected by both, under the location's two names: VARIABLE_DEFINITION and graphql-js's FRAGMENT_VARIABLE_DEFINITION. The document is invalid either way.",
     applies: (c) =>
-      c.missing.length > 0 &&
-      c.missing.every((s) => s.endsWith("@FRAGMENT_VARIABLE_DEFINITION")) &&
+      c.extra.length > 0 &&
+      c.extra.length === c.missing.length &&
       c.extra.every((s) => s.endsWith("@VARIABLE_DEFINITION") && c.missing.includes(s.replace("@VARIABLE_DEFINITION", "@FRAGMENT_VARIABLE_DEFINITION"))),
+  },
+  {
+    id: "duplicate-spread-argument-merging",
+    rule: "FieldSelectionMerging",
+    text: "Where a spread gives an argument twice (which §5.4.2 forbids, and graphql-js allows), graphql-js compares two spreads by the last value of each name, so `...F(x: 1, x: 2)` and `...F(x: 3, x: 2)` have the same arguments for it; the reference compares the arguments as written.",
+    applies: (c) => {
+      let duplicated = false;
+      walk(c.doc, (n) => {
+        if (n.kind === "FragmentSpread" && twice((n.arguments ?? []).map((a) => a.name.value)).size > 0) duplicated = true;
+      });
+      return duplicated && c.missing.length === 0 && c.extra.every((s) => s === "conflict");
+    },
   },
   {
     id: "required-spread-argument-null",
@@ -1416,6 +1457,7 @@ if (!failed) {
 // repeats js17, so that the shard's module keeps its shape.
 
 console.log("\nFragment arguments (graphql-spec#1081)");
+let proposalOk = false;
 const proposalSchema = graphql17.buildSchema(proposal.SDL);
 // Two kinds of document are the kit's and not this comparison's, as they
 // are for September 2026's documents, which have neither: an Int literal
@@ -1424,10 +1466,20 @@ const proposalSchema = graphql17.buildSchema(proposal.SDL);
 // which graphql-js reports under KnownTypeNamesRule (here Fragment Spread
 // Type Existence) and the reference under Variables Are Input Types.
 const outsideThisComparison = (text) => /\b2147483648\b/.test(text) || /: Unknown\b/.test(text);
-const proposalDocs = proposal
-  .candidates()
-  .filter((c) => proposal.usesProposal(c.document) && !outsideThisComparison(c.text))
-  .map((c) => ({ family: c.family, text: c.text, ast: c.document, tla: proposal.documentToTla(c.document) }));
+// Documents for this comparison alone, which no kit vector can be: each
+// breaks two rules, or rests on a reading of "identical sets of arguments"
+// that September 2026 leaves open.
+const PROPOSAL_EXTRA = [
+  // Two spreads that each give an argument twice, and differ in the first.
+  "{ ...F(x: 1, x: 2) ...F(x: 3, x: 2) }\nfragment F($x: Int) on Query { echo(int: $x) }",
+  "{ ...F(x: 1, x: 2) ...F(x: 1, x: 2) }\nfragment F($x: Int) on Query { echo(int: $x) }",
+  // A string and a block string with the same value, as spread arguments.
+  '{ ...F(x: "x") ...F(x: """x""") }\nfragment F($x: String) on Query { echo(text: $x) }',
+];
+const proposalDocs = [
+  ...proposal.candidates().filter((c) => proposal.usesProposal(c.document) && !outsideThisComparison(c.text)),
+  ...PROPOSAL_EXTRA.map((text) => ({ family: "extra", text, document: proposal.parse(text) })),
+].map((c) => ({ family: c.family, text: c.text, ast: c.document, tla: proposal.documentToTla(c.document) }));
 const proposalCases = [];
 for (const [d, doc] of proposalDocs.entries()) {
   for (const rule of RULES) {
@@ -1488,9 +1540,11 @@ if (proposalBaseline.errors.length > 0) {
     console.log(`✓ every case agrees with the reference, or is one of ${witnessed.size} documented discrepancies (${disagreements} disagreements)`);
     console.log(`✓ every negative control is rejected (${real.length} controls over ${new Set(real.map((c) => c.rule)).size} rules)`);
   }
-  failed ||= proposalFailed;
+  proposalOk = !proposalFailed;
 }
 
+// September 2026's mutants run whatever the proposal's batch found, and
+// the proposal's whatever September 2026's did.
 if (MUTANTS && !failed) {
   console.log("\nMutants");
   const results = await pool(MUTANTS_LIST, Math.max(1, Math.floor(shards / 2)), async (mutant) => {
@@ -1515,6 +1569,9 @@ if (MUTANTS && !failed) {
     if (!ok) failed = true;
   });
 
+}
+
+if (MUTANTS && proposalOk) {
   // The proposal's mutants, on the proposal's cases: every rule, since a
   // mutant there doesn't say which rules it touches.
   console.log("\nMutants, fragment arguments");
@@ -1537,4 +1594,4 @@ if (MUTANTS && !failed) {
 }
 
 console.log(`  ${((Date.now() - started) / 1000).toFixed(1)}s`);
-process.exit(failed ? 1 : 0);
+process.exit(failed || !proposalOk ? 1 : 0);
