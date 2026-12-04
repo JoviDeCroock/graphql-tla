@@ -376,8 +376,10 @@ export default [
     property: "SourceExamples",
     differential: false,
   },
-  // Fragment arguments (graphql-spec#1081). The differential's operations
-  // have no fragment spread, so it reaches none of these.
+  // Fragment arguments (graphql-spec#1081). The differential runs these on
+  // its batch of cases through fragment spreads (`differential:
+  // "fragmentArguments"`), not on its September 2026 operations, which
+  // have no fragment spread.
   ...[
     {
       name: "a fragment variable with no value falls back to the operation's variable of that name",
@@ -458,5 +460,5 @@ export default [
       find: "         /\\ response.hasData\n         /\\ Len(response.errors) > 0\n         /\\ LET depth == SpreadErrorDepth(S, operation, request) IN",
       replace: "         /\\ ~response.hasData\n         /\\ Len(response.errors) > 0\n         /\\ LET depth == SpreadErrorDepth(S, operation, request) IN",
     },
-  ].map((mutant) => ({ ...mutant, file: "Coercion.tla", property: "FragmentArgumentExamples", differential: false })),
+  ].map((mutant) => ({ ...mutant, file: "Coercion.tla", property: "FragmentArgumentExamples", differential: mutant.differential ?? "fragmentArguments" })),
 ];
