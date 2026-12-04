@@ -621,13 +621,17 @@ const shaped = (pattern, data) => {
 const observe = async (c) => {
   const document = graphql17.parse(proposal.documentOf(c), { experimentalFragmentArguments: true });
   const calls = [];
+  const fieldPaths = [];
   let sourceCalls = 0;
   const args = {
     schema: proposalSchema,
     document,
     variableValues: c.request,
     fieldResolver: (_source, given, _context, info) => {
-      if (info.fieldName === c.field) calls.push(given);
+      if (info.fieldName === c.field) {
+        calls.push(given);
+        fieldPaths.push(graphql17.responsePathAsArray(info.path));
+      }
       return valueFor(info.returnType);
     },
   };
@@ -649,7 +653,6 @@ const observe = async (c) => {
   } else result = await graphql17.execute(args);
   result = JSON.parse(JSON.stringify(result));
   if (new Set(calls.map((a) => JSON.stringify(a))).size > 1) throw new Error(`the field's resolver got different arguments at its positions: ${proposal.documentOf(c)}`);
-  const fieldCalls = calls.length;
   let value = result.data;
   for (const key of [...c.parents, c.field]) {
     if (Array.isArray(value)) [value] = value;
@@ -661,8 +664,10 @@ const observe = async (c) => {
     errors: (result.errors ?? []).map((e) => e.path ?? []),
     called: calls.length > 0,
     args: calls.length > 0 ? proposal.argumentsAsTla(c.field, calls[0]) : "NullV",
-    // How often the field's resolver ran, at all of its positions together.
-    fieldCalls,
+    // The response path of each call of the field's resolver.
+    fieldPaths,
+    // How many errors have a `path` entry at all, even an empty one.
+    pathEntries: (result.errors ?? []).filter((e) => Object.hasOwn(e, "path")).length,
     data: result.data,
     sourceCalls,
     messages: (result.errors ?? []).map((e) => e.message),
@@ -681,11 +686,16 @@ const proposalControls = [
   ["drops a spread's argument", "a literal argument", { args: "ObjV({})" }],
   ["gives a fragment variable without a value the operation's", "the fragment's variable has no value: not the operation's", { args: `ObjV({Entry("v", FromInt("number", 2))})` }],
   ["passes on the outer fragment's variable", "the outer fragment's variable isn't in scope further in", { args: `ObjV({Entry("v", FromInt("number", 3))})` }],
-  ["calls the field's resolver below a spread that can't be coerced", "under a nullable field", { called: true, fieldCalls: 1, args: `ObjV({Entry("v", FromInt("number", 5))})` }],
+  ["calls the field's resolver below a spread that can't be coerced", "under a nullable field", { called: true, fieldPaths: [["nested", "int"]], args: `ObjV({Entry("v", FromInt("number", 5))})` }],
   ["raises no error for a spread that can't be coerced", "under a nullable field", { errors: [] }],
-  ["calls the field's resolver twice at one position", "a literal argument", { fieldCalls: 2 }],
-  ["calls the field's resolver at one of two positions", "with a value: the fields below run", { fieldCalls: 1 }],
+  ["raises a spread's error twice at one position", "under a nullable field", { errors: [["nested"], ["nested"]] }],
+  ["raises one error for two items a spread's error nulled", "under a list", { errors: [["items", 0]] }],
+  ["calls the field's resolver twice at one position", "a literal argument", { fieldPaths: [["int"], ["int"]] }],
+  ["calls the field's resolver at one of two positions", "with a value: the fields below run", { fieldPaths: [["items", 0, "int"]] }],
+  ["calls the field's resolver twice at one item and not at the other", "with a value: the fields below run", { fieldPaths: [["items", 0, "int"], ["items", 0, "int"]] }],
+  ["gives a root spread error an empty path", "null for a Non-Null variable with a default", { pathEntries: 1 }],
   ["puts a spread's error at another path", "under a nullable field", { errors: [["bogus"]] }],
+  ["raises a second error at another path", "under a nullable field", { errors: [["nested"], ["bogus"]] }],
   ["nulls the list, not each item, below a spread that can't be coerced", "under a list", { data: { items: null } }],
   ["nulls the field's own position, not its parent's", "under a nullable field", { data: { nested: { int: null } } }],
   ["answers a root spread error with a request error", "null for a Non-Null variable with a default", { hasData: false }],
@@ -713,19 +723,24 @@ ASSUME \\A i \\in DOMAIN Cases :
   IN PrintT(<<"case", i, Valid(Schema, c.op, c.request, c.response), outcome.kind,
               IF outcome.kind = "spreadError" THEN JsonOf(SpreadErrorData(c.op, depth)) ELSE JsonOf(DataOf(c.op, outcome.kind # "resolved")),
               SourceCalled(Schema, Given(TRUE, FALSE, <<c.op>>), NoName, c.request),
-              Cardinality(Positions(c.op))>>)
+              PathsText(Positions(c.op)), depth>>)
 ASSUME PrintT(<<"done", Len(Cases)>>)
 
 EvalInit == section = "scalar"`;
 
 // Why a case disagrees with the reference, or undefined.
-const disagreement = (c, [, valid, kind, data, sourceCalled, positions]) => {
+const sortedPaths = (paths) => paths.map((p) => JSON.stringify(p)).sort();
+const disagreement = (c, [, valid, kind, data, sourceCalled, positions, depth]) => {
   if (!valid) return `Coercion!Valid doesn't hold (${kind})`;
   if (kind !== "requestError" && !shaped(JSON.parse(data), c.observed.data)) return `the data isn't ${data} (${kind})`;
   // Valid says whether the field's resolver ran; this, that it ran once at
   // each of the field's positions, and nowhere else.
-  const calls = kind === "resolved" ? positions : 0;
-  if (c.observed.fieldCalls !== calls) return `the field's resolver ran ${c.observed.fieldCalls} times, and the reference has ${calls} (${kind})`;
+  const expected = sortedPaths(kind === "resolved" ? JSON.parse(positions) : []);
+  const observed = sortedPaths(c.observed.fieldPaths);
+  if (JSON.stringify(observed) !== JSON.stringify(expected)) return `the field's resolver ran at ${observed.join(", ") || "no position"}, and the reference has ${expected.join(", ") || "none"} (${kind})`;
+  // Valid's response record writes no path and an empty path alike: in the
+  // root selection set the error has no `path` entry.
+  if (kind === "spreadError" && depth === 0 && c.observed.pathEntries > 0) return "the error of a spread in the root selection set has a path entry";
   if (c.type === "subscription" && c.observed.sourceCalls !== (sourceCalled ? 1 : 0)) return `the source stream was created ${c.observed.sourceCalls} times, and the reference ${sourceCalled ? "creates it once" : "creates none"}`;
   return undefined;
 };
