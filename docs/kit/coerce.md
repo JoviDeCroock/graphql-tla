@@ -31,6 +31,8 @@ The area follows [the contract for areas beyond execution](../kit-areas.md).
 - **`subscribe`:** only on the subscription vectors (capability `subscription-source`): what the subscription root field's source stream resolver does, `"stream"` (return a stream of one event) or `"raise"` (raise an error). Only used when the selected operation is a subscription.
 - **`extensions`:** only on the request extensions vectors (capability `request-extensions`): the request's `extensions` map as raw JSON text, such as `{"graphql-tla": true}`. Pass it to the implementation as the request's extensions, where it has a place for them, as a server would; otherwise parse it and drop it.
 
+- **`fragmentArguments`:** only for adapters that claim `fragment-arguments`, and only on the vectors of the fragment arguments proposal: `true`, for a document that uses the proposal's syntax ([Fragment arguments](#fragment-arguments)). Absent on every other request.
+
 Build the schema with a resolver on every field that records its path and the arguments it got, and returns a non-null value: for a leaf, any value (`"ok"`); with `nested-fields`, for a field of an object type an object (`{}`), and for a list of objects a list of two (`[{}, {}]`). Then execute the document, as your implementation would execute a request. With `subscription-source`, a subscription operation goes through the implementation's subscribe entry point: give the subscription root fields a source stream resolver that records its call (field name and coerced arguments, in `sourceCalls`) and then returns a stream with one event (`"stream"`) or raises (`"raise"`). The response is the first result of the response stream, or the result the subscribe entry point gives instead of a stream. Close the stream after its first result. In an engine where the event is the root field's value, no resolver runs on the event, as in graphql-java and Hot Chocolate (see `subscription` under [execution's Capabilities](../conformance.md#capabilities)). There the event stands for the root field's resolution: when the source stream emits it, record the root field's call in `calls`, at its response path, with the arguments the source stream resolver got. Other operations are executed as usual, whatever `subscribe` says.
 
 ## Result
@@ -304,6 +306,10 @@ The JSON values include `9007199254740993` (2^53 + 1) and `1e400`. The reference
 - an ID variable of 1e400 is a 401-digit string.
 
 JSON lets a parser limit range and precision (RFC 8259 §6). `JSON.parse` rounds 2^53 + 1 to 2^53, and turns 1e400 into Infinity, before coercion starts. Accepting the Float 2^53 is then correct coercion. So for an adapter without `exact-numbers`, these 3 vectors count only toward `jsonNumbers`, which passes on the exact answer, the `binary64` answer, or a request error. With `exact-numbers`, they count toward `floatPrecision` (informational: refused and rounded both pass) and `idCoerced` against the exact answer.
+
+## Fragment arguments
+
+With the fragment arguments proposal (graphql-spec#1081), a spread's arguments are coerced into its fragment's variables, and a field inside reads those. An adapter that claims `fragment-arguments` is also asked the 55 requests of [`kit/coerce/fragment-arguments.json`](../../kit/coerce/fragment-arguments.json), each with `"fragmentArguments": true` and `Coercion.tla`'s answer: the arguments the resolver gets, a field error, or the error of a spread whose arguments can't be coerced, which nulls the field whose selection set was being collected. The result is the same as above, and so is how the adapter makes it. Everything they find counts under the INFO check `fragmentArguments`, which never fails a run, and under none of the checks above. No vector above uses that syntax. [fragment-arguments.md](fragment-arguments.md) has the outcomes, the cases and the controls on them (21 more). graphql-js 17 matches on all 55.
 
 ## graphql-js
 
