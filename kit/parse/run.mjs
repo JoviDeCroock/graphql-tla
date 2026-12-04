@@ -46,7 +46,7 @@
 
 import { readFileSync } from "node:fs";
 import { Crash, answerOrCrash, crashResponse } from "../areas.mjs";
-import { foldControls, withProposal } from "../fragment-arguments.mjs";
+import { foldControls, runVerdict, transportControls, withProposal } from "../fragment-arguments.mjs";
 import { run as runFragmentArguments } from "./fragment-arguments.mjs";
 import { REPORT_FORMAT, provenance, section } from "../report.mjs";
 
@@ -381,9 +381,10 @@ export const run = async ({ adapter, strict, log }) => {
   // The fragment arguments proposal's vectors, which never change the
   // verdict above (an INFO check), and the controls on them.
   const proposal = await runFragmentArguments({ adapter, log });
-  const fold = foldControls([...checks, proposal.check]);
-  const problems = [...test.problems, ...proposal.test.problems, ...fold.problems];
-  const controls = test.controls + proposal.test.controls + fold.controls;
+  const fold = foldControls([...checks, proposal.check], proposal.test.grades);
+  const transport = await transportControls();
+  const problems = [...test.problems, ...proposal.test.problems, ...fold.problems, ...transport.problems];
+  const controls = test.controls + proposal.test.controls + fold.controls + transport.controls;
   for (const p of problems) log(`✗ checker self-test: ${p}`);
   if (problems.length === 0) log(`✓ the checker catches all ${controls} negative controls`);
 
@@ -415,6 +416,6 @@ export const run = async ({ adapter, strict, log }) => {
   }, proposal);
   // A result for a proposal vector that isn't in the result format is the
   // adapter's problem, like any other.
-  const ok = passed && proposal.malformed === 0 && problems.length === 0;
+  const ok = runVerdict({ base: passed, proposal, selfTestOk: problems.length === 0 });
   return { ok, report };
 };

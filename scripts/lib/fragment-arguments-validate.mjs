@@ -119,6 +119,10 @@ const argumentNames = () => [
     doc(`{ ... @include(if: true) { ...F${args} } }`, X),
   ]),
   ...["(c: SIT)", "(c: SIT, command: SIT)", "(c: SIT, d: SIT)"].map((args) => doc(`{ dog { ...D${args} } }`, D)),
+  // "If no such fragment exists, continue with the next fragmentArgument":
+  // an argument for a fragment the document doesn't define breaks
+  // §5.5.2.1 alone.
+  doc("{ ...F(x: 1) ...Missing(x: 1) }", X),
 ];
 
 // §5.4.2 Argument Uniqueness.
@@ -214,6 +218,7 @@ const allVariableUsesDefined = () => [
 // their definitions", and a fragment that defines a variable can't use the
 // operation's variable of the same name.
 const allVariablesUsed = () => [
+  doc("{ ...F(x: 1) }", X),
   doc("{ ...F(x: 1) }", frag("$x: Int", "echo")),
   doc("{ ...F }", frag("$x: Int", "echo")),
   doc("{ ...F }", frag("$x: Int = 1", "echo")),
@@ -285,8 +290,8 @@ const C = frag("$c: Command!", "knows(command: $c) owner { pets { ... on Dog { k
 const FORWARD = [frag("$x: Int", "...F(x: $x)", { name: "O" }), frag("$x: Int", "...F(x: $x)", { name: "P" }), X];
 // Why a vector isn't graded, and what each answer follows.
 const DEFAULT_OR_ABSENT = {
-  why: 'the proposal, like §5.3.2, doesn\'t define "identical sets of arguments": a spread that leaves an argument out and one that gives its variable\'s default are written differently and coerce to the same value (docs/fragment-arguments.md, gap 3)',
-  readings: { valid: "the coerced values (the default applies to both)", invalid: "the arguments as written (the reference)" },
+  why: 'the proposal, like §5.3.2, doesn\'t define "identical sets of arguments": a spread that leaves an argument out and one that gives its variable\'s default are written differently and coerce to the same value (docs/fragment-arguments.md, "Gaps in the proposal\'s text")',
+  readings: { valid: "the coerced values, where the default applies to both", invalid: "the arguments as written, as the reference compares them" },
 };
 const fieldSelectionMerging = () => [
   ...[
@@ -299,7 +304,8 @@ const fieldSelectionMerging = () => [
   ].map(([a, b]) => doc(`{ ...F${a} ...F${b} }`, X)),
   // A spread with no argument next to one that gives the default: the
   // text doesn't say whether those are "identical sets of arguments"
-  // (docs/fragment-arguments.md, gap 3). The reference compares them as
+  // (docs/fragment-arguments.md, "Gaps in the proposal's text"). The
+  // reference compares them as
   // written, so it rejects the pair; the vector isn't graded.
   ...[
     ["(x: 1)", ""],
@@ -363,6 +369,12 @@ const fieldSelectionMerging = () => [
   doc("{ ...O(x: 1) ...O(x: 2) }", ...FORWARD.filter((f) => !f.startsWith("fragment P"))),
   doc("{ ...O(x: 1) ...P(x: 1) }", ...FORWARD),
   doc("{ ...O(x: 1) }", ...FORWARD.filter((f) => !f.startsWith("fragment P"))),
+  // The proposal's second counter-example: two spreads of one fragment
+  // written alike, where one's $x is the operation's and the other's is the
+  // fragment's it is written in ("the position in which the variable is
+  // defined for each reference differs").
+  doc("query Q($x: Int) { ...F(x: $x) ...O(x: 2) }", ...FORWARD.filter((f) => !f.startsWith("fragment P"))),
+  doc("query Q($x: Int) { ...F(x: $x) ...O }", frag("", "...F(x: $x)", { name: "O" }), X),
   // The proposal's own example: one field visited via the spread that gives
   // SIT and via the one that gives DOWN.
   doc("{ dog { ...C(c: SIT) owner { pets { ...C(c: DOWN) } } } }", C),
@@ -440,21 +452,24 @@ export const usesProposal = (document) => {
   return found;
 };
 
-// Every family's documents, each once: { family, text, document }, with
-// `unspecified` ({ why, readings }) where the proposal's text doesn't
-// settle the verdict.
+// Every family's documents, each once: { family, families, text, document },
+// with `unspecified` ({ why, readings }) where the proposal's text doesn't
+// settle the verdict. A document two families make is filed under the
+// first, and `families` names both: it is a neighbour in each.
 export const candidates = () => {
-  const seen = new Set();
-  const out = [];
+  const byText = new Map();
   for (const [family, make] of Object.entries(FAMILIES)) {
     for (const made of make()) {
       const { text, unspecified } = typeof made === "string" ? { text: made } : made;
-      if (seen.has(text)) continue;
-      seen.add(text);
-      out.push({ family, text, document: parse(text), ...(unspecified ? { unspecified } : {}) });
+      const known = byText.get(text);
+      if (known) {
+        if (!known.families.includes(family)) known.families.push(family);
+        continue;
+      }
+      byText.set(text, { family, families: [family], text, document: parse(text), ...(unspecified ? { unspecified } : {}) });
     }
   }
-  return out;
+  return [...byText.values()];
 };
 
 // ---------------------------------------------------------------------------

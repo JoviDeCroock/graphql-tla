@@ -11,8 +11,8 @@
 // check or acceptsValid. Vectors the proposal's text doesn't settle
 // (`unspecified`) are asked and only recorded, in the check's `observed`.
 
-import { Crash, answerOrCrash, crashResponse } from "../areas.mjs";
-import { CHECK, NOT_A_RULE, WHEN, claims, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
+import { Crash, crashResponse } from "../areas.mjs";
+import { CHECK, NOT_A_RULE, WHEN, askEach, asked as answered, claims, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
 import { section } from "../report.mjs";
 import { gradedVectors, judge, messagePattern } from "./check.mjs";
 
@@ -83,15 +83,35 @@ const findingsOf = (data, judged) => {
     });
 };
 
-// Which reading each answer to an unspecified vector follows.
+// Which reading each answer to an unspecified vector follows. Either
+// verdict is taken, but an answer must still be one: a crash is a crash,
+// with a finding, and an answer without a boolean `valid` is malformed.
+const verdictOn = (answer) => (answer instanceof Crash ? "crash" : typeof answer?.valid !== "boolean" ? "malformed" : "verdict");
 const observedOf = (recorded) => {
   const observed = {};
   for (const { vector, answer } of recorded) {
-    const label =
-      answer instanceof Crash ? "crashed" : typeof answer?.valid !== "boolean" ? "malformed" : answer.valid ? `valid (${vector.readings.valid})` : `invalid (${vector.readings.invalid})`;
+    if (verdictOn(answer) !== "verdict") continue;
+    const label = answer.valid ? `valid (${vector.readings.valid})` : `invalid (${vector.readings.invalid})`;
     observed[label] = (observed[label] ?? 0) + 1;
   }
   return observed;
+};
+const crashesOf = (recorded) => {
+  const crashed = recorded.filter(({ answer }) => verdictOn(answer) === "crash");
+  if (crashed.length === 0) return [];
+  const best = crashed.reduce((a, b) => (b.vector.document.length < a.vector.document.length ? b : a));
+  return [
+    {
+      kind: "crash",
+      checks: [CHECK],
+      summary: `${WHEN}, crashes on documents whose verdict the proposal's text doesn't settle, instead of answering`,
+      cases: crashed.length,
+      fixtures: Object.fromEntries([...Map.groupBy(crashed, ({ vector }) => vector.family)].map(([family, members]) => [family, members.length])),
+      fixture: best.vector.family,
+      problem: best.answer.message,
+      example: { input: `${best.vector.id}: ${oneLine(best.vector.document)}`, response: crashResponse(best.answer), expected: "valid or invalid: the proposal's text doesn't settle it" },
+    },
+  ];
 };
 
 const TITLE = "With fragment arguments, a document is valid exactly when it breaks none of the proposal's validation rules (graphql-spec#1081)";
@@ -102,17 +122,22 @@ const basis = (proposal) =>
 // kit/fragment-arguments.mjs folds into the area's report.
 export const grade = (data, graded, answers, { skipped = {}, recorded = [], claimed = true } = {}) => {
   const judged = judge(data, graded, answers);
-  const malformed = judged.filter((j) => j.status === "malformed").length;
-  const failing = judged.filter((j) => j.status !== "pass" && j.status !== "malformed").length;
+  const crashes = crashesOf(recorded);
+  const crashed = crashes.reduce((n, f) => n + f.cases, 0);
+  const malformed = judged.filter((j) => j.status === "malformed").length + recorded.filter(({ answer }) => verdictOn(answer) === "malformed").length;
+  const failing = judged.filter((j) => j.status !== "pass" && j.status !== "malformed").length + crashed;
+  // A crash on an unspecified vector is graded, as a crash; any other
+  // answer to one is recorded and not a case.
+  const cases = judged.filter((j) => j.status !== "malformed").length + crashed;
   return {
     total: data.vectors.length,
     asked: claimed,
-    graded: judged.length - malformed,
+    graded: cases,
     skipped,
     malformed,
     judged,
-    check: infoCheck({ title: TITLE, basis: basis(data.proposal), cases: judged.length - malformed, failing, observed: observedOf(recorded) }),
-    findings: findingsOf(data, judged),
+    check: infoCheck({ title: TITLE, basis: basis(data.proposal), cases, failing, observed: observedOf(recorded) }),
+    findings: [...findingsOf(data, judged), ...crashes].sort((a, b) => b.cases - a.cases),
   };
 };
 
@@ -146,8 +171,16 @@ export const selfTest = (data) => {
   if (crash.check.failing !== n || crash.findings.some((f) => f.kind !== "crash" || f.checks[0] !== CHECK)) problems.push(`counts ${crash.check.failing} of ${n} crashes on fragment arguments vectors as crashes`);
   const malformed = grade(data, vectors, vectors.map((v) => ({ valid: String(v.expected.valid) })));
   if (malformed.malformed !== n || malformed.graded !== 0 || malformed.check.status !== "untested" || malformed.findings.length) problems.push(`counts ${malformed.malformed} of ${n} fragment arguments answers with a string for valid as malformed`);
-  // An unspecified vector is never graded: its answer is recorded under
-  // the reading it follows, whichever it is.
+  // An unspecified vector's verdict is never graded: its answer is recorded
+  // under the reading it follows, whichever it is. But a crash on one is a
+  // crash, with a finding, and an answer without `valid` is malformed.
+  const rightAnswers = vectors.map((v) => ({ valid: v.expected.valid }));
+  const crashedOn = grade(data, vectors, rightAnswers, { recorded: informational.map((vector) => ({ vector, answer: new Crash("NullPointerException") })) });
+  if (crashedOn.check.failing !== informational.length || crashedOn.findings.length !== 1 || crashedOn.findings[0].kind !== "crash" || crashedOn.check.observed) {
+    problems.push("a crash on an unspecified fragment arguments vector isn't a crash finding");
+  }
+  const malformedOn = grade(data, vectors, rightAnswers, { recorded: informational.map((vector) => ({ vector, answer: {} })) });
+  if (malformedOn.malformed !== informational.length || malformedOn.check.failing !== 0 || malformedOn.check.observed) problems.push("an answer without `valid` to an unspecified fragment arguments vector isn't malformed");
   for (const valid of [true, false]) {
     const recorded = grade(data, vectors, vectors.map((v) => ({ valid: v.expected.valid })), { recorded: informational.map((vector) => ({ vector, answer: { valid } })) });
     const label = Object.keys(recorded.check.observed ?? {});
@@ -170,7 +203,8 @@ export const selfTest = (data) => {
   ) {
     problems.push(`grades ${without.graded.length} fragment arguments vectors without the capability, ${bare.graded.length} of ${n - needing} with it alone and ${all.graded.length} of ${n} with every capability`);
   }
-  return { problems, controls: 9 };
+  // For the controls on the fold (kit/fragment-arguments.mjs).
+  return { problems, controls: 11, grades: { failing: flipped, malformed } };
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -180,12 +214,15 @@ export const run = async ({ adapter, log }) => {
   const data = loadVectors();
   const claimed = claims(adapter.capabilities);
   const { graded: vectors, informational, skipped } = applicable(data, adapter.capabilities);
-  const ask = (vector) => answerOrCrash(adapter, "validate", request(data, vector));
-  const answers = [];
-  for (const vector of vectors) answers.push(await ask(vector));
-  const recorded = [];
-  for (const vector of informational) recorded.push({ vector, answer: await ask(vector) });
-  const graded = grade(data, vectors, answers, { skipped, recorded, claimed });
+  // The graded vectors, then the unspecified ones. If the adapter stops
+  // answering, the rest of both aren't asked.
+  const all = [...vectors, ...informational];
+  const { answers: every } = await askEach(adapter, "validate", all, (vector) => request(data, vector));
+  const got = answered(all, every);
+  const answers = every.slice(0, vectors.length);
+  const recorded = informational.slice(0, Math.max(0, every.length - vectors.length)).map((vector, i) => ({ vector, answer: every[vectors.length + i] }));
+  const graded = grade(data, vectors.slice(0, answers.length), answers, { skipped: { ...skipped, ...got.skipped }, recorded, claimed });
+  if (claimed && got.vectors.length < all.length) log(`i ${plural(all.length - got.vectors.length, "fragment arguments vector")} not asked: the adapter stopped answering`);
   if (claimed) {
     for (const f of graded.findings) {
       log(`i ${f.summary} (${plural(f.cases, "vector")}): informational`);

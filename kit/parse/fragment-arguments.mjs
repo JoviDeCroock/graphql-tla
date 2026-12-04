@@ -15,8 +15,8 @@
 // (kit/fragment-arguments.mjs). A vector with `grammar` needs `parse-sdl`,
 // as in vectors.json.
 
-import { Crash, answerOrCrash, crashResponse } from "../areas.mjs";
-import { CHECK, NOT_A_RULE, WHEN, claims, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
+import { Crash, crashResponse } from "../areas.mjs";
+import { CHECK, NOT_A_RULE, WHEN, askEach, asked as answered, claims, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
 import { GRAMMARS, PARSE_SDL } from "./run.mjs";
 
 export const loadVectors = () => {
@@ -113,10 +113,13 @@ const basis = (proposal) =>
 export const grade = (data, asked, answers, skipped = {}, claimed = true) => {
   const result = judge(asked, answers);
   const graded = asked.length - result.malformed.length;
+  const malformed = new Set(result.malformed);
   return {
     total: data.vectors.length,
     asked: claimed,
     graded,
+    // Distinct source texts, as the area counts its own.
+    distinct: new Set(asked.filter((_, i) => !malformed.has(i)).map((v) => v.source)).size,
     skipped,
     malformed: result.malformed.length,
     result,
@@ -168,7 +171,8 @@ export const selfTest = (data) => {
   ) {
     problems.push(`asks ${without.asked.length} fragment arguments vectors without the capability, ${plain.asked.length} of ${n - sdl} without parse-sdl and ${both.asked.length} of ${n} with both`);
   }
-  return { problems, controls: 7 };
+  // For the controls on the fold (kit/fragment-arguments.mjs).
+  return { problems, controls: 7, grades: { failing: flipped, malformed: empty } };
 };
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -179,9 +183,10 @@ export const run = async ({ adapter, log }) => {
   const claimed = claims(adapter.capabilities);
   const { asked, skipped } = applicable(data.vectors, adapter.capabilities);
   const started = Date.now();
-  const answers = [];
-  for (const v of asked) answers.push(await answerOrCrash(adapter, "parse", request(v)));
-  const graded = grade(data, asked, answers, skipped, claimed);
+  const { answers } = await askEach(adapter, "parse", asked, request);
+  const got = answered(asked, answers);
+  const graded = grade(data, got.vectors, answers, { ...skipped, ...got.skipped }, claimed);
+  if (claimed && got.vectors.length < asked.length) log(`i ${plural(asked.length - got.vectors.length, "fragment arguments vector")} not asked: the adapter stopped answering`);
   if (claimed) {
     for (const f of graded.findings) log(`i ${f.summary}: ${plural(f.cases, "vector")}, such as ${f.example.input} (answered ${JSON.stringify(f.example.response)}): informational`);
     if (graded.malformed) log(`✗ ${plural(graded.malformed, "result")} for fragment arguments vectors without a boolean ok`);

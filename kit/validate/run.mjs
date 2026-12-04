@@ -11,7 +11,7 @@
 // (fragment-arguments.mjs): nothing above changes for them.
 
 import { answerOrCrash } from "../areas.mjs";
-import { foldControls, withProposal } from "../fragment-arguments.mjs";
+import { foldControls, runVerdict, transportControls, withProposal } from "../fragment-arguments.mjs";
 import { check, gradedVectors, loadVectors } from "./check.mjs";
 import { run as runFragmentArguments } from "./fragment-arguments.mjs";
 
@@ -31,16 +31,16 @@ export const run = async ({ adapter, strict, log = console.log }) => {
   // The fragment arguments proposal's vectors, which never change the
   // verdict above (an INFO check), and the controls on them.
   const proposal = await runFragmentArguments({ adapter, log });
-  const fold = foldControls([...base.report.checks, proposal.check]);
-  const problems = [...proposal.test.problems, ...fold.problems];
+  const fold = foldControls([...base.report.checks, proposal.check], proposal.test.grades);
+  const transport = await transportControls();
+  const problems = [...proposal.test.problems, ...fold.problems, ...transport.problems];
+  const more = proposal.test.controls + fold.controls + transport.controls;
   for (const p of problems) log(`✗ self-test: ${p}`);
-  if (problems.length === 0) log(`✓ and all ${proposal.test.controls + fold.controls} negative controls on the fragment arguments vectors`);
+  if (problems.length === 0) log(`✓ and all ${more} negative controls on the fragment arguments vectors`);
   const selfTestOk = base.selfTestOk && problems.length === 0;
-  const report = withProposal(
-    { ...base.report, checkerSelfTest: selfTestOk ? `passed (${base.controls + proposal.test.controls + fold.controls} negative controls)` : "failed" },
-    proposal,
-  );
+  const report = withProposal({ ...base.report, checkerSelfTest: selfTestOk ? `passed (${base.controls + more} negative controls)` : "failed" }, proposal);
   // An answer to a proposal vector that isn't {"valid": true|false} is the
-  // adapter's problem, like any other.
-  return { ok: base.ok && proposal.malformed === 0 && problems.length === 0, report };
+  // adapter's problem, like any other. base.ok already holds the area's
+  // own self-test.
+  return { ok: runVerdict({ base: base.ok, proposal, selfTestOk: problems.length === 0 }), report };
 };

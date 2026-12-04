@@ -1,5 +1,7 @@
 // Regenerates every area's vectors from its TLA+ reference and fails if any
-// kit/<area>/vectors.json differs (scripts/generate-vectors-<area>.mjs --check).
+// kit/<area>/vectors.json differs (scripts/generate-vectors-<area>.mjs
+// --check), or one of the fragment arguments proposal's files,
+// kit/<area>/fragment-arguments.json (generate-vectors-fragment-arguments.mjs).
 //
 // Usage: node scripts/check-vectors.mjs
 

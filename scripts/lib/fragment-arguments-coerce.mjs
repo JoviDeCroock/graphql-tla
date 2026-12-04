@@ -30,6 +30,7 @@ type Nested {
   int(v: Int): String
   intNN(v: Int!): String
   child: Nested
+  childNN: Nested!
 }
 
 type Query {
@@ -131,8 +132,8 @@ export const CASES = [
   c("forwarding", "null passed on", { args: "v: $b", spreads: forwarded("a: null", "$b: Int = 4") }),
   c("forwarding", "null passed on to a Non-Null variable", { args: "v: $b", spreads: forwarded("a: null", "$b: Int! = 4") }),
   c("forwarding", "the outer fragment's variable isn't in scope further in", { variables: "$a: Int", request: { a: 9 }, args: "v: $a", spreads: forwarded("a: 3", "$b: Int") }),
-  // A spread whose arguments can't be coerced, in the root selection set
-  // (docs/fragment-arguments.md, gap 1).
+  // A spread whose arguments can't be coerced, in the root selection set:
+  // "the data entry in the execution result must be null".
   c("spread-error", "null for a Non-Null variable with a default", { variables: "$y: Int", request: { y: null }, spreads: one("$x: Int! = 5", "x: $y") }),
   c("spread-error", "no value for that variable: its default", { variables: "$y: Int", spreads: one("$x: Int! = 5", "x: $y") }),
   c("spread-error", "a Non-Null variable left out", { spreads: one("$x: Int!") }),
@@ -146,7 +147,9 @@ export const CASES = [
   failing("spread-error-below", "under a list", ["items"], 1),
   failing("spread-error-below", "under a list of Non-Null items", ["itemsNN"], 1),
   failing("spread-error-below", "under the second field down", ["items", "child"], 2),
-  failing("spread-error-below", "under a Non-Null field below a nullable one", ["nested", "child"], 2),
+  failing("spread-error-below", "under a nullable field below another", ["nested", "child"], 2),
+  failing("spread-error-below", "under a Non-Null field below a nullable one", ["nested", "childNN"], 2),
+  failing("spread-error-below", "under a Non-Null field below a list", ["items", "childNN"], 2),
   failing("spread-error-below", "in a fragment spread at the root", ["nested"], 0),
   failing("spread-error-below", "with a value: the fields below run", ["items"], 1, { request: { y: 2 } }),
   failing("spread-error-below", "with no value: the default", ["nested", "child"], 2, { request: {} }),
@@ -251,6 +254,19 @@ export const schemaTla = () => {
     }
   }
   return `[types |-> ${types.join(" @@ ")},\n  fields |-> ${[...fields].map(([name, text]) => `(${str(name)} :> ${text})`).join(" @@ ")}]`;
+};
+
+// What the kit compares a resolver's arguments by (kit/coerce/judge.mjs):
+// each field's arguments and each input object's fields, with their types.
+export const inputs = () => {
+  const typed = (definitions) => Object.fromEntries((definitions ?? []).map((d) => [d.name.value, graphql17.print(d.type)]));
+  const fields = {};
+  const inputObjects = {};
+  for (const d of sdl.definitions) {
+    if (d.kind === "InputObjectTypeDefinition") inputObjects[d.name.value] = typed(d.fields);
+    if (d.kind === "ObjectTypeDefinition") for (const f of d.fields) fields[f.name.value] = typed(f.arguments);
+  }
+  return { fields, inputObjects };
 };
 
 // The operation as Coercion.tla's OpAt, with its spreads.

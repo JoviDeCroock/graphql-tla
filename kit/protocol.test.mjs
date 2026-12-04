@@ -190,6 +190,8 @@ const valid = {
     { type: "parse", id: 3, source: "type T", grammar: "typeSystem" },
     { type: "parse", id: 3, source: "{...F(a: 1)}", fragmentArguments: true },
     { type: "validate", id: 3, schema: "type Query { a: Int }", document: "{ ...F(a: 1) } fragment F($a: Int) on Query { a }", fragmentArguments: true },
+    { type: "coerce", id: 3, schema: "type Query { a(v: Int): Int }", document: "{ ...F(a: 1) } fragment F($a: Int) on Query { a(v: $a) }", variables: "{}", fragmentArguments: true },
+    { type: "parse", id: 3, source: "type T { a: Int } fragment F($a: Int) on T { a }", grammar: "document", fragmentArguments: true },
     { type: "coerce", id: 3, schema: "type Query { a: Int }", document: "{ a }", variables: "{}", operationName: "Q", subscribe: "raise", extensions: "{}" },
   ],
   adapter: [

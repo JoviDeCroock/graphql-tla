@@ -47,7 +47,7 @@ const PROPOSAL = {
   name: "fragment-arguments",
   title: "Fragment arguments",
   url: "https://github.com/graphql/graphql-spec/pull/1081",
-  commit: "dfd847524d25b27c210186e10c58a08977f856eb",
+  commit: "a2ae06090dcbd2aafca725b01e36a96af9c8b56f",
 };
 
 const chunked = (items, size) => {
@@ -89,7 +89,8 @@ EvalInit == vector = 0`,
   outputs.forEach((flat, k) => {
     for (const [i, proposed, released] of printed(flat, "src")) verdicts[k * SIZE + i - 1] = { proposed, released };
   });
-  if (verdicts.some((v) => v === undefined)) throw new Error("a source has no verdict from Parser.tla");
+  // includes, not some: an index tla-ts never printed is a hole, which some skips.
+  if (verdicts.includes(undefined)) throw new Error("a source has no verdict from Parser.tla");
   return verdicts;
 };
 
@@ -171,6 +172,9 @@ const parsePhase = async () => {
     if (c.seed && !(c.proposed && !c.released)) throw new Error(`a seed isn't the proposal's syntax alone: ${c.source}`);
     if (c.released && !c.proposed) throw new Error(`the proposal rejects a September 2026 document: ${c.source}`);
   }
+  // An edit that leaves a September 2026 document (`{ ... F }`, say) is
+  // that grammar's question with the switch on, like the released family's.
+  for (const c of candidates) if (c.released && c.proposed) c.production = "released";
   candidates.forEach((c, i) => void (c.id = `fa-${i + 1}`));
   const vectors = candidates.map((c) => ({
     id: c.id,
@@ -246,7 +250,7 @@ EvalInit == vector = [group |-> "none", n |-> 0]`,
   outputs.forEach((flat, k) => {
     for (const [i, value] of printed(flat, "doc")) results[k * sizeOf + i - 1] = value;
   });
-  if (results.some((r) => r === undefined)) throw new Error("a document has no verdict from Validation.tla");
+  if (results.includes(undefined)) throw new Error("a document has no verdict from Validation.tla");
   return results;
 };
 const ALL_RULES = `LET Full == WithIntrospection(Schema)
@@ -291,21 +295,23 @@ const validatePhase = async () => {
     if (c.unspecified && !(c.rules.length === 1 && c.rules[0] === "FieldSelectionMerging")) throw new Error(`an unspecified document isn't what its note says: ${c.text}`);
   });
 
-  // Pairs: an invalid document's sibling is the nearest valid document of
-  // its family; a valid document is filed under the rule of the invalid
-  // documents it is the sibling of, or of its nearest invalid neighbour.
-  const byFamily = Map.groupBy(all, (c) => c.family);
-  for (const members of byFamily.values()) {
-    const valid = members.filter((c) => c.valid);
-    const invalid = members.filter((c) => !c.valid && !c.unspecified);
-    for (const c of invalid) {
-      c.sibling = nearest(c, valid);
-      if (c.sibling) (c.sibling.partners ??= []).push(c);
-    }
-    for (const c of valid) {
-      const partner = c.partners?.[0] ?? nearest(c, invalid);
-      c.rule = partner ? partner.rules[0] : validate.FAMILY_RULE[c.family];
-    }
+  // Pairs: an invalid document's sibling is the nearest valid document
+  // among those its families make that need no capability it doesn't need
+  // itself, so that whoever is asked the one is asked the other. A valid
+  // document is filed under the rule most of the invalid documents it is
+  // the sibling of break, or its nearest invalid neighbour's.
+  const needs = (c) => [...(/@(?:once|mark)\b/.test(c.text) ? ["custom-directives"] : []), ...(/\bjson:/.test(c.text) ? ["custom-scalar-literals"] : [])];
+  const inFamilyOf = (c) => all.filter((o) => o.families.some((f) => c.families.includes(f)));
+  for (const c of all.filter((x) => !x.valid && !x.unspecified)) {
+    const valid = inFamilyOf(c).filter((o) => o.valid);
+    c.sibling = nearest(c, valid.filter((o) => needs(o).every((n) => needs(c).includes(n)))) ?? nearest(c, valid);
+    if (!c.sibling) throw new Error(`an invalid document has no valid sibling in its families: ${c.text}`);
+    (c.sibling.partners ??= []).push(c);
+  }
+  for (const c of all.filter((x) => x.valid)) {
+    const counts = Map.groupBy(c.partners ?? [], (p) => p.rules[0]);
+    const most = [...counts].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+    c.rule = most ?? nearest(c, inFamilyOf(c).filter((o) => !o.valid && !o.unspecified))?.rules[0] ?? validate.FAMILY_RULE[c.family];
   }
   const counters = new Map();
   const nextId = (key) => {
@@ -316,7 +322,7 @@ const validatePhase = async () => {
 
   // A custom directive the schema's SDL declares, and a literal given to a
   // custom scalar: what a service may or may not provide (docs/kit/validate.md).
-  const requires = (c) => [...(/@(?:once|mark)\b/.test(c.text) ? ["custom-directives"] : []), ...(/\bjson:/.test(c.text) ? ["custom-scalar-literals"] : [])];
+  const requires = needs;
   const vectors = all.map((c) => ({
     id: c.id,
     spec: (c.valid ? [c.rule] : c.rules).map((rule) => sections[rule]),
@@ -397,6 +403,7 @@ EvalInit == section = "scalar"`,
   for (const [i, kind, args, value, error, positions, depth, spreadData, spreadPositions, sourceCalled] of answers) {
     const c = cases[i - 1];
     c.sourceCalled = sourceCalled;
+    if (sourceCalled && kind !== "resolved" && c.parents.length === 0) throw new Error(`a source stream for a root field whose arguments the reference doesn't give: ${c.document}`);
     if (kind === "resolved") c.expected = { outcome: "value", arguments: read(args), data: read(value), paths: paths(read(positions)) };
     else if (kind === "fieldError") c.expected = { outcome: "field-error", data: read(error), paths: paths(read(positions)) };
     else if (kind === "spreadError") c.expected = { outcome: "spread-error", depth, data: read(spreadData), paths: paths(read(spreadPositions)) };
@@ -427,7 +434,17 @@ EvalInit == section = "scalar"`,
       note: c.note,
       document: c.document,
       variables: JSON.stringify(c.request),
-      ...(c.type === "subscription" ? { subscribe: "stream", sourceCalled: c.sourceCalled } : {}),
+      field: c.field,
+      // A subscription's source stream: whether it is created, and for
+      // which root field with which arguments. Coercion.tla gives a root
+      // field with fields below it no arguments.
+      ...(c.type === "subscription"
+        ? {
+            subscribe: "stream",
+            sourceCalled: c.sourceCalled,
+            ...(c.sourceCalled ? { sourceCall: { field: c.parents[0] ?? c.field, arguments: c.parents.length ? {} : c.expected.arguments } } : {}),
+          }
+        : {}),
       valid: valid[i],
       ...(requires.length ? { requires } : {}),
       expected: c.expected,
@@ -438,6 +455,7 @@ EvalInit == section = "scalar"`,
       source: "specs/Coercion.tla (RespondFrom, DataOf, Positions, SpreadErrorData, SpreadErrorPositions, SourceCalled) and specs/Validation.tla (IsValid), evaluated by tla-ts; scripts/generate-vectors-fragment-arguments.mjs",
       proposal: PROPOSAL,
       schema: coerce.SDL,
+      inputs: coerce.inputs(),
       vectors,
     }),
     count: vectors.length,
