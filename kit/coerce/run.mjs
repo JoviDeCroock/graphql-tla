@@ -8,6 +8,8 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Crash, answerOrCrash, crashResponse } from "../areas.mjs";
+import { foldControls, withProposal } from "../fragment-arguments.mjs";
+import { run as runFragmentArguments } from "./fragment-arguments.mjs";
 import { REPORT_FORMAT, provenance, section } from "../report.mjs";
 import { CHECKS } from "./checks.mjs";
 import { NO_RESPONSE, classify, contextFor, describeAccepted, fieldErrorKindCheck, judge, malformed, noResponseCheck, planFor, releaseName, sameAnswer, sameJson, summary } from "./judge.mjs";
@@ -530,14 +532,23 @@ export const run = async ({ adapter, strict, log = console.log }) => {
     if (Object.keys(observed).length > 0) log(`  ${check.id}: ${Object.entries(observed).map(([label, n]) => `${label} ${n}`).join(", ")}`);
   }
 
-  const test = selfTest(graded.filter((g) => gradedIds.has(g.vector.id)), inputs, capabilities, schemaOf);
+  // The fragment arguments proposal's vectors, which never change the
+  // verdict above (an INFO check), and the controls on them. A result for
+  // one that isn't in the result format is the adapter's problem, like
+  // any other.
+  const proposal = await runFragmentArguments({ adapter, log });
+  if (proposal.malformed > 0) ok = false;
+  const baseTest = selfTest(graded.filter((g) => gradedIds.has(g.vector.id)), inputs, capabilities, schemaOf);
+  const fold = foldControls([...CHECKS.map((c) => ({ id: c.id, level: c.level, spec: c.spec })), proposal.check]);
+  const outside = [...proposal.test.problems, ...fold.problems];
+  const test = Array.isArray(baseTest) || outside.length ? [...(Array.isArray(baseTest) ? baseTest : []), ...outside] : baseTest + proposal.test.controls + fold.controls;
   if (Array.isArray(test)) {
     ok = false;
     for (const p of test.slice(0, 5)) log(`✗ self-test: ${p}`);
   } else log(`✓ the checker catches all ${test} negative controls`);
   log(`  (${((Date.now() - started) / 1000).toFixed(1)}s)`);
 
-  const report = {
+  const report = withProposal({
     format: REPORT_FORMAT,
     area: "coerce",
     implementation: adapter.name,
@@ -581,6 +592,6 @@ export const run = async ({ adapter, strict, log = console.log }) => {
     }),
     findings: sorted,
     fixtures: [],
-  };
+  }, proposal);
   return { ok, report };
 };

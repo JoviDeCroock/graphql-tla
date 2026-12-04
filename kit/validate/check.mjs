@@ -889,5 +889,5 @@ export const check = (data, vectors, answers, { strict = false, log = console.lo
   else for (const f of test.failures) log(`✗ self-test: ${f}`);
 
   const ok = test.ok && malformed === 0 && runOk(report, strict);
-  return { ok, report };
+  return { ok, report, controls: test.controls, selfTestOk: test.ok };
 };

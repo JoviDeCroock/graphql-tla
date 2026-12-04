@@ -20,6 +20,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { Kind, buildASTSchema, parse, print, visit } from "graphql17";
+import { FRAGMENT_ARGUMENTS } from "./fragment-arguments.mjs";
 
 export const DISABLE_PROPAGATION = "experimental_disableErrorPropagation";
 
@@ -27,7 +28,7 @@ export const DISABLE_PROPAGATION = "experimental_disableErrorPropagation";
 export const PARSE_OPTIONS = { experimentalFragmentArguments: true };
 
 // The capability a fixture that uses fragment arguments requires.
-export const FRAGMENT_ARGUMENTS = "fragment-arguments";
+export { FRAGMENT_ARGUMENTS };
 
 // Whether an executable definition uses the fragment arguments proposal.
 const usesFragmentArguments = (definition) => {

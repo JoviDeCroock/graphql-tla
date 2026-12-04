@@ -9,6 +9,12 @@
 //
 // A custom scalar that buildSchema makes from SDL has no parser of its own
 // and accepts every literal: the custom-scalar-literals capability.
+//
+// A request with `fragmentArguments` holds a document of the fragment
+// arguments proposal (graphql-spec#1081), which graphql-js 17 parses with
+// experimentalFragmentArguments; its default rules then know fragment
+// variables and spread arguments. Only an adapter that claims
+// `fragment-arguments` gets such a request (adapter.mjs: graphql-js 17).
 
 export const capabilities = ["custom-scalar-literals"];
 
@@ -28,7 +34,7 @@ const schemaFor = (graphql, sdl) => {
 
 export default (graphql, request) => {
   const schema = schemaFor(graphql, request.schema);
-  const document = graphql.parse(request.document);
+  const document = graphql.parse(request.document, request.fragmentArguments ? { experimentalFragmentArguments: true } : undefined);
   const errors = graphql.validate(schema, document);
   return {
     valid: errors.length === 0,

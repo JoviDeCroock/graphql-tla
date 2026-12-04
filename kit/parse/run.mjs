@@ -39,9 +39,15 @@
 // the others, such as a thousand nested lists. Its verdict is the
 // reference's, but the spec sets no limit an implementation must reach, so
 // only a crash on it fails; rejecting what it accepts doesn't.
+//
+// The fragment arguments proposal has vectors of its own, asked only of an
+// adapter that claims `fragment-arguments` and graded under an INFO check
+// (fragment-arguments.mjs): nothing above changes for them.
 
 import { readFileSync } from "node:fs";
 import { Crash, answerOrCrash, crashResponse } from "../areas.mjs";
+import { foldControls, withProposal } from "../fragment-arguments.mjs";
+import { run as runFragmentArguments } from "./fragment-arguments.mjs";
 import { REPORT_FORMAT, provenance, section } from "../report.mjs";
 
 // One check per section of the grammar, each with the productions it
@@ -372,10 +378,16 @@ export const run = async ({ adapter, strict, log }) => {
   const agree = vectors.length - result.failed.length - result.crashed.length - result.malformed.length;
   const crashes = result.crashed.length ? `; ${result.crashed.length} crashed` : "";
   log(`${agree === vectors.length ? "✓" : "✗"} ${agree} of ${vectors.length} vectors agree with the reference${crashes} (${((Date.now() - started) / 1000).toFixed(1)}s)`);
-  for (const p of test.problems) log(`✗ checker self-test: ${p}`);
-  if (test.problems.length === 0) log(`✓ the checker catches all ${test.controls} negative controls`);
+  // The fragment arguments proposal's vectors, which never change the
+  // verdict above (an INFO check), and the controls on them.
+  const proposal = await runFragmentArguments({ adapter, log });
+  const fold = foldControls([...checks, proposal.check]);
+  const problems = [...test.problems, ...proposal.test.problems, ...fold.problems];
+  const controls = test.controls + proposal.test.controls + fold.controls;
+  for (const p of problems) log(`✗ checker self-test: ${p}`);
+  if (problems.length === 0) log(`✓ the checker catches all ${controls} negative controls`);
 
-  const report = {
+  const report = withProposal({
     format: REPORT_FORMAT,
     area: "parse",
     implementation: adapter.name,
@@ -387,7 +399,7 @@ export const run = async ({ adapter, strict, log }) => {
         ? { graded: vectors.length, skipped: { ...skipped, ...(unsupported.length ? { "unsupported by the adapter": unsupported.length } : {}) } }
         : {}),
     }),
-    checkerSelfTest: test.problems.length === 0 ? `passed (${test.controls} negative controls)` : "failed",
+    checkerSelfTest: problems.length === 0 ? `passed (${controls} negative controls)` : "failed",
     cases: { submitted: vectors.length, distinct: new Set(vectors.map((v) => v.source)).size, malformed: result.malformed.length },
     adapterProblems: result.malformed.length,
     // Crashes fail in every release, so they never count here.
@@ -400,7 +412,9 @@ export const run = async ({ adapter, strict, log }) => {
     checks,
     findings: result.findings,
     fixtures: [],
-  };
-  const ok = passed && test.problems.length === 0;
+  }, proposal);
+  // A result for a proposal vector that isn't in the result format is the
+  // adapter's problem, like any other.
+  const ok = passed && proposal.malformed === 0 && problems.length === 0;
   return { ok, report };
 };
