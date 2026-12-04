@@ -417,8 +417,10 @@ OperationVariableUsages(S, D, operation) ==
   {u.usage : u \in {x \in OperationUsages(S, D, operation) : ~IsFragmentVariableUsage(D, x)}}
 
 \* Subjects for variables, as graphql-js names them: "Op$v", or "$v" in an
-\* anonymous operation. A fragment's variable is "Fragment$v".
-VariableSubject(definition, name) == definition.name \o "$" \o name
+\* anonymous operation. A fragment's variable is "fragment F$v", so that an
+\* operation and a fragment of one name don't share a subject.
+VariableSubject(definition, name) ==
+  (IF definition.kind = "fragment" THEN "fragment " ELSE "") \o definition.name \o "$" \o name
 
 -----------------------------------------------------------------------------
 (* §5.1.1 Executable Definitions *)

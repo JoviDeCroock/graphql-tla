@@ -440,6 +440,24 @@ export default [
       replace: "              IF depth > 0 THEN TRUE",
     },
     {
+      name: "one error is enough for two items that a spread's error nulled",
+      find: "                   /\\ NulledAt(data, response.errors[i], 1) = NulledAt(data, p, 1)\n",
+      replace: "",
+    },
+    {
+      name: "a spread's error may be reported twice at one position",
+      find: "         /\\ \\A i, j \\in DOMAIN response.errors : response.errors[i] = response.errors[j] => i = j\n",
+      replace: "",
+    },
+    {
+      // The differential counts the field's calls itself, so its control
+      // stays rejected without this clause: Coercion.tla's own case catches it.
+      name: "the field's resolver may run below a spread whose arguments can't be coerced",
+      find: "NulledAt(data, response.errors[i], 1) = NulledAt(data, p, 1)\n         /\\ ~response.called",
+      replace: "NulledAt(data, response.errors[i], 1) = NulledAt(data, p, 1)",
+      differential: false,
+    },
+    {
       name: "a spread error in the root selection set may have a response path",
       find: "              ELSE response.errors[i] = <<>>",
       replace: "              ELSE TRUE",
