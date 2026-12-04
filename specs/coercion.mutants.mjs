@@ -436,8 +436,13 @@ export default [
     },
     {
       name: "a spread error under a field may be reported at any path",
-      find: "            depth > 0 => \\A i \\in DOMAIN response.errors :",
-      replace: "            FALSE => \\A i \\in DOMAIN response.errors :",
+      find: "              IF depth > 0 THEN response.errors[i] \\in SpreadErrorPositions(operation, depth)",
+      replace: "              IF depth > 0 THEN TRUE",
+    },
+    {
+      name: "a spread error in the root selection set may have a response path",
+      find: "              ELSE response.errors[i] = <<>>",
+      replace: "              ELSE TRUE",
     },
     {
       name: "creates the source stream though the subscription's root selection set couldn't be collected",
@@ -445,9 +450,14 @@ export default [
       replace: "",
     },
     {
-      name: "a spread error under a list nulls the list, not each item",
+      name: "a spread error under a list is at the list's path, not each item's",
       find: "       IN IF s.list THEN {p \\o <<i>> : p \\in PathsBelow(above, s.key), i \\in {0, 1}}\n          ELSE PathsBelow(above, s.key)",
       replace: "       IN PathsBelow(above, s.key)",
+    },
+    {
+      name: "a spread error under a list nulls the list, not each item",
+      find: "      inner == IF depth = 1 THEN Fail ELSE SpreadErrorSelectionData(Tail(steps), depth - 1)\n      item == AtPosition(IF s.list THEN s.itemNonNull ELSE s.nonNull, inner)",
+      replace: "      inner == IF depth = 1 THEN Fail ELSE SpreadErrorSelectionData(Tail(steps), depth - 1)\n      item == AtPosition(IF s.list THEN TRUE ELSE s.nonNull, inner)",
     },
     {
       name: "a spread error is at the field's own position, below the parent whose sub-selection was collected",
@@ -456,7 +466,7 @@ export default [
         "      inner == IF depth = 1 THEN Ok(ObjV({Entry(\"int\", NullV)})) ELSE SpreadErrorSelectionData(Tail(steps), depth - 1)",
     },
     {
-      name: "a spread error in the root selection set is a request error result, with no data entry",
+      name: "a spread error is a request error result, with no data entry",
       find: "         /\\ response.hasData\n         /\\ Len(response.errors) > 0\n         /\\ LET depth == SpreadErrorDepth(S, operation, request) IN",
       replace: "         /\\ ~response.hasData\n         /\\ Len(response.errors) > 0\n         /\\ LET depth == SpreadErrorDepth(S, operation, request) IN",
     },

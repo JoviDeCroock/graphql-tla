@@ -14,7 +14,7 @@
 (*   D  an executable document: a sequence of definitions                  *)
 (*                                                                         *)
 (* The rules also state the fragment arguments proposal, graphql-spec#1081 *)
-(* at dfd847524d25: a fragment definition may have variables, and a        *)
+(* at a2ae06090dcb: a fragment definition may have variables, and a        *)
 (* fragment spread arguments. September 2026 has neither (Parser.tla       *)
 (* rejects both without the proposal), and for a document with neither     *)
 (* every rule here is September 2026's: the proposal's text only adds      *)
@@ -1886,7 +1886,7 @@ Vectors ==
     @@ ("arguments" :> ArgumentVectors) @@ ("fragments" :> FragmentVectors) @@ ("values" :> ValueVectors)
     @@ ("directives" :> DirectiveVectors) @@ ("variables" :> VariableVectors)
 
-\* Fragment arguments (graphql-spec#1081 at dfd847524d25): the proposal's
+\* Fragment arguments (graphql-spec#1081 at a2ae06090dcb): the proposal's
 \* own examples (V), and documents this module adds beside them (Added).
 \* Kept out of Vectors, which holds September 2026's examples: none of
 \* these documents parses there.
@@ -1896,7 +1896,13 @@ CommandT == T("DogCommand")
 Knows(value) == FA("doesKnowCommand", <<A("dogCommand", value)>>)
 Command == <<VarDef("command", NN(CommandT))>>
 CommandFragment == FragV("commandFragment", Command, "Dog", <<Knows(Var("command"))>>)
-WithFragmentArg == FragV("withFragmentArg", <<VarDef("command", CommandT)>>, "Dog", <<Knows(Var("command"))>>)
+\* The proposal's withFragmentArg: its $command is DogCommand!, as the
+\* position it is used in requires.
+WithFragmentArg == FragV("withFragmentArg", Command, "Dog", <<Knows(Var("command"))>>)
+\* The same with a nullable variable, for the documents added here that
+\* need one. Its usage in doesKnowCommand(dogCommand:) isn't allowed
+\* (§5.8.5), which only the vectors of that rule look at.
+NullableFragmentArg == FragV("nullableFragmentArg", <<VarDef("command", CommandT)>>, "Dog", <<Knows(Var("command"))>>)
 OnDog(vars, set) == <<Q("", vars, <<FS("dog", set)>>)>>
 NonNullBoolean(value) == FA("nonNullBooleanArgField", <<A("nonNullBooleanArg", value)>>)
 HouseTrainedWithArgument ==
@@ -2058,7 +2064,10 @@ FragmentArgumentVectors == <<
     <<FragV("fragmentWithNonNullVariable", <<VarDef("arg", NN(BooleanT))>>, "Arguments", <<NonNullBoolean(Var("arg"))>>),
       Frag("givenFragmentArg", "Arguments", <<SpreadA("fragmentWithNonNullVariable", <<A("arg", BoolV("true"))>>)>>)>>, TRUE),
   \* A nullable fragment variable is optional.
-  Added("RequiredArguments", Examples, <<WithFragmentArg, Frag("noFragmentArg", "Dog", <<Spread("withFragmentArg")>>)>>, TRUE),
+  Added("RequiredArguments", Examples,
+    <<NullableFragmentArg, Frag("noFragmentArg", "Dog", <<Spread("nullableFragmentArg")>>)>>, TRUE),
+  \* The proposal's own withFragmentArg needs its argument.
+  Added("RequiredArguments", Examples, <<WithFragmentArg, Frag("noRequiredFragmentArg", "Dog", <<Spread("withFragmentArg")>>)>>, FALSE),
   \* §5.6.1 Values of Correct Type: "For an argument provided to a named
   \* fragment spread, the type expected is the type of the fragment variable
   \* of the same name defined by the referenced fragment."
@@ -2131,7 +2140,9 @@ FragmentArgumentVectors == <<
   Added("AllVariableUsagesAreAllowed", Examples,
     OnDog(<<>>, <<SpreadA("commandFragment", <<A("command", Enum("SIT"))>>)>>) \o <<CommandFragment>>, TRUE),
   Added("AllVariableUsagesAreAllowed", Examples,
-    OnDog(<<>>, <<SpreadA("withFragmentArg", <<A("command", Enum("SIT"))>>)>>) \o <<WithFragmentArg>>, FALSE),
+    OnDog(<<>>, <<SpreadA("nullableFragmentArg", <<A("command", Enum("SIT"))>>)>>) \o <<NullableFragmentArg>>, FALSE),
+  Added("AllVariableUsagesAreAllowed", Examples,
+    OnDog(<<>>, <<SpreadA("withFragmentArg", <<A("command", Enum("SIT"))>>)>>) \o <<WithFragmentArg>>, TRUE),
   Added("AllVariableUsagesAreAllowed", Examples,
     OnDog(<<>>, <<Spread("withDefault")>>)
       \o <<FragV("withDefault", <<VarDefault("command", CommandT, Enum("SIT"))>>, "Dog", <<Knows(Var("command"))>>)>>, TRUE),
@@ -2154,8 +2165,8 @@ FragmentArgumentVectors == <<
     OnDog(<<VarDef("command", CommandT)>>, <<SpreadA("commandFragment", <<A("command", Var("command"))>>)>>)
       \o <<CommandFragment>>, FALSE),
   Added("AllVariableUsagesAreAllowed", Examples,
-    OnDog(<<VarDef("command", T("Int"))>>, <<SpreadA("withFragmentArg", <<A("command", Var("command"))>>)>>)
-      \o <<FragV("withFragmentArg", <<VarDef("command", CommandT)>>, "Dog", <<F("name"), Spread("usesIt")>>),
+    OnDog(<<VarDef("command", T("Int"))>>, <<SpreadA("takesCommand", <<A("command", Var("command"))>>)>>)
+      \o <<FragV("takesCommand", <<VarDef("command", CommandT)>>, "Dog", <<F("name"), Spread("usesIt")>>),
            Frag("usesIt", "Dog", <<FA("isHouseTrained", <<A("atOtherHomes", BoolV("true"))>>)>>)>>, FALSE),
   \* The fragment variable's default is the location's: a nullable variable
   \* may be given to it.
