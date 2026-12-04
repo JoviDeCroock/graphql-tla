@@ -23,6 +23,12 @@
 // the first event's result, or the request error `subscribe` returns.
 // graphql-js has no request extensions: it is given none, and claims
 // request-extensions because the kit's extensions can't reach it.
+//
+// A request with `fragmentArguments` holds a document of the fragment
+// arguments proposal (graphql-spec#1081), which graphql-js 17 parses with
+// experimentalFragmentArguments and then executes like any other. Only an
+// adapter that claims `fragment-arguments` gets such a request
+// (adapter.mjs: graphql-js 17).
 
 const validating = process.argv.includes("--validate");
 
@@ -68,7 +74,7 @@ export default async (graphql, request) => {
   }
   let document;
   try {
-    document = graphql.parse(request.document);
+    document = graphql.parse(request.document, request.fragmentArguments ? { experimentalFragmentArguments: true } : undefined);
   } catch (e) {
     if (!(e instanceof graphql.GraphQLError)) throw e;
     return { response: { errors: [e.toJSON()] }, calls: [] };

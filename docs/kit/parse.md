@@ -36,7 +36,9 @@ Vectors without `grammar` are asked of every adapter. Vectors with one are asked
 {"type":"parse","id":13,"source":"extend type T @d","grammar":"typeSystemExtension"}
 ```
 
-Parse it with your implementation's default options, the way it parses a request's document, or, for a type system grammar, the way it parses a schema's SDL. Don't turn on options that relax the grammar, such as graphql-js's old `allowLegacySDLEmptyFields`.
+- **`fragmentArguments`:** only for adapters that claim `fragment-arguments`, and only on the vectors of the fragment arguments proposal: `true`, to read the source with the proposal's grammar ([Fragment arguments](#fragment-arguments)). Absent on every other request.
+
+Parse it with your implementation's default options, the way it parses a request's document, or, for a type system grammar, the way it parses a schema's SDL. Don't turn on options that relax the grammar, such as graphql-js's old `allowLegacySDLEmptyFields`. The one option a request can ask for is the proposal's syntax, with `fragmentArguments`, and only for that request.
 
 ## Result
 
@@ -57,7 +59,7 @@ Any other fields in the result are ignored.
 
 ## What is checked
 
-One check per section of the grammar, 51 in all, each at MUST level, with the productions it grades as its `basis` in [`kit/parse/run.mjs`](../../kit/parse/run.mjs). The level comes from §2: "The lexical token sequence, omitting {Ignored}, must be described by a single {Document} syntactic grammar." 31 are for §2: §2.1 and its subsections from White Space to Names, §2.2 Descriptions, and §2.3 Document to §2.13 Directives, including each kind of input value in §2.10.1 to §2.10.8. 20 are for §3, graded only with `parse-sdl` (an adapter without it reports them `untested`):
+One check per section of the grammar, 51 in all (the report has a 52nd, informational, for the [fragment arguments proposal](#fragment-arguments)), each at MUST level, with the productions it grades as its `basis` in [`kit/parse/run.mjs`](../../kit/parse/run.mjs). The level comes from §2: "The lexical token sequence, omitting {Ignored}, must be described by a single {Document} syntactic grammar." 31 are for §2: §2.1 and its subsections from White Space to Names, §2.2 Descriptions, and §2.3 Document to §2.13 Directives, including each kind of input value in §2.10.1 to §2.10.8. 20 are for §3, graded only with `parse-sdl` (an adapter without it reports them `untested`):
 
 - §3.1 Type System Extensions (`typeSystemDocuments`): which definitions each type system document holds. Vectors about TypeSystemDocument itself rest here too, since kit/spec-sections.json has no entry for §3;
 - §3.2 Descriptions (`typeSystemDescriptions`): a description before each definition, field, argument, input field and enum value, and never before an extension;
@@ -149,6 +151,10 @@ graphql-js 17 fails one check and graphql-js 16 four. The graphql-js adapter cla
 - graphql-js 16 rejects directives on a directive definition, such as `directive @d @x on FIELD` ("rejects what §3.13 Directives accepts", 5 vectors), and every directive extension, such as `extend directive @d @x` ("rejects what §3.13.6 Directive Extensions accepts", 14 vectors), both since September 2026. It does accept the `DIRECTIVE_DEFINITION` location.
 
 The differential ([`scripts/differential-lexer.mjs`](../../scripts/differential-lexer.mjs)) also compares graphql-js's type system parse trees with `ParseDocument`'s for all four grammars, and judges the strings that graphql-js's `print` produces with `IsWellPrintedString`. graphql-js 16 and 17 print `"…"` strings that follow both SHOULDs.
+
+## Fragment arguments
+
+The fragment arguments proposal (graphql-spec#1081) changes two productions, FragmentSpread and FragmentDefinition. An adapter that claims `fragment-arguments` is also asked 890 sources of [`kit/parse/fragment-arguments.json`](../../kit/parse/fragment-arguments.json), each with `"fragmentArguments": true` and `Parser.tla`'s verdict under the proposal's grammar. They count under the INFO check `fragmentArguments`, which never fails a run, and under none of the checks above. The vectors above are asked without the switch and keep their verdicts: `fragment F($a: Int) on T {a}` is rejected there (§2.9). A vector may have both a `grammar` and the switch. [fragment-arguments.md](fragment-arguments.md) has the families, the findings and the controls on them (20 more, 30 in a run). graphql-js 17 agrees on all 890.
 
 ## Sources an adapter can't receive
 

@@ -27,6 +27,15 @@
 // understood are listed in KNOWN with the reason, and printed on every run.
 // The check fails on any other disagreement, or if a known one goes away.
 //
+// The fragment arguments proposal (graphql-spec#1081) has a batch of its
+// own: the cases of scripts/lib/fragment-arguments-coerce.mjs, which the
+// kit's coerce vectors for the proposal are made from, run through
+// graphql-js 17's execute and subscribe (parse with
+// experimentalFragmentArguments; graphql-js 16 has no parser for them).
+// Beside Coercion!Valid, each case's data is compared with the reference's
+// (DataOf, SpreadErrorData), and for a subscription whether the source
+// stream was created (SourceCalled).
+//
 // Usage: node scripts/differential-coercion.mjs [--mutants]
 //
 //   --mutants  also applies each mutant in specs/coercion.mutants.mjs to a
@@ -42,6 +51,8 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as graphql16 from "graphql16";
 import * as graphql17 from "graphql17";
+import * as proposal from "./lib/fragment-arguments-coerce.mjs";
+import { printed, runModules } from "./lib/tla-eval.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const VERSIONS = [graphql16, graphql17];
@@ -583,9 +594,193 @@ if (failures.length === 0) {
 } else failed = true;
 console.log(`  (${((Date.now() - started) / 1000).toFixed(1)}s)`);
 
+// ---------------------------------------------------------------------------
+// Fragment arguments (graphql-spec#1081), on graphql-js 17.
+
+const proposalSchema = graphql17.buildSchema(proposal.SDL);
+// What a field's resolver returns, by its type: "ok" for a leaf, an object
+// for an object type, two of them for a list of objects.
+const valueFor = (type) => {
+  const bare = graphql17.isNonNullType(type) ? type.ofType : type;
+  if (graphql17.isListType(bare)) return [valueFor(bare.ofType), valueFor(bare.ofType)];
+  return graphql17.isObjectType(bare) ? {} : "ok";
+};
+const isMap = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+// Whether data has the reference's shape: the same maps and lists, null
+// where it is null, any other value at the other leaves.
+const shaped = (pattern, data) => {
+  if (pattern === null) return data === null;
+  if (Array.isArray(pattern)) return Array.isArray(data) && data.length === pattern.length && pattern.every((p, i) => shaped(p, data[i]));
+  if (isMap(pattern)) return isMap(data) && Object.keys(data).length === Object.keys(pattern).length && Object.keys(pattern).every((k) => shaped(pattern[k], data[k]));
+  return data !== null && data !== undefined && typeof data !== "object";
+};
+
+// Runs a case and records what Coercion!Valid judges (the response's
+// shape, the error paths, whether the field's resolver ran and with which
+// arguments), the data, and how often the source stream was created.
+const observe = async (c) => {
+  const document = graphql17.parse(proposal.documentOf(c), { experimentalFragmentArguments: true });
+  const calls = [];
+  let sourceCalls = 0;
+  const args = {
+    schema: proposalSchema,
+    document,
+    variableValues: c.request,
+    fieldResolver: (_source, given, _context, info) => {
+      if (info.fieldName === c.field) calls.push(given);
+      return valueFor(info.returnType);
+    },
+  };
+  let result;
+  if (c.type === "subscription") {
+    const stream = await graphql17.subscribe({
+      ...args,
+      subscribeFieldResolver: () => {
+        sourceCalls++;
+        return (async function* () {
+          yield {};
+        })();
+      },
+    });
+    if (typeof stream?.[Symbol.asyncIterator] === "function") {
+      result = (await stream.next()).value;
+      await stream.return?.();
+    } else result = stream;
+  } else result = await graphql17.execute(args);
+  result = JSON.parse(JSON.stringify(result));
+  if (new Set(calls.map((a) => JSON.stringify(a))).size > 1) throw new Error(`the field's resolver got different arguments at its positions: ${proposal.documentOf(c)}`);
+  const fieldCalls = calls.length;
+  let value = result.data;
+  for (const key of [...c.parents, c.field]) {
+    if (Array.isArray(value)) [value] = value;
+    value = value?.[key];
+  }
+  return {
+    hasData: Object.hasOwn(result, "data"),
+    fieldIsNull: value === null || value === undefined,
+    errors: (result.errors ?? []).map((e) => e.path ?? []),
+    called: calls.length > 0,
+    args: calls.length > 0 ? proposal.argumentsAsTla(c.field, calls[0]) : "NullV",
+    // How often the field's resolver ran, at all of its positions together.
+    fieldCalls,
+    data: result.data,
+    sourceCalls,
+    messages: (result.errors ?? []).map((e) => e.message),
+  };
+};
+const proposalCases = [];
+for (const c of proposal.CASES) proposalCases.push({ ...c, document: proposal.documentOf(c), observed: await observe(c) });
+
+// Negative controls: a case with one thing about its response changed.
+const proposalCase = (note) => {
+  const found = proposalCases.find((c) => c.note === note);
+  if (!found) throw new Error(`no fragment arguments case: ${note}`);
+  return found;
+};
+const proposalControls = [
+  ["drops a spread's argument", "a literal argument", { args: "ObjV({})" }],
+  ["gives a fragment variable without a value the operation's", "the fragment's variable has no value: not the operation's", { args: `ObjV({Entry("v", FromInt("number", 2))})` }],
+  ["passes on the outer fragment's variable", "the outer fragment's variable isn't in scope further in", { args: `ObjV({Entry("v", FromInt("number", 3))})` }],
+  ["calls the field's resolver below a spread that can't be coerced", "under a nullable field", { called: true, fieldCalls: 1, args: `ObjV({Entry("v", FromInt("number", 5))})` }],
+  ["raises no error for a spread that can't be coerced", "under a nullable field", { errors: [] }],
+  ["calls the field's resolver twice at one position", "a literal argument", { fieldCalls: 2 }],
+  ["calls the field's resolver at one of two positions", "with a value: the fields below run", { fieldCalls: 1 }],
+  ["puts a spread's error at another path", "under a nullable field", { errors: [["bogus"]] }],
+  ["nulls the list, not each item, below a spread that can't be coerced", "under a list", { data: { items: null } }],
+  ["nulls the field's own position, not its parent's", "under a nullable field", { data: { nested: { int: null } } }],
+  ["answers a root spread error with a request error", "null for a Non-Null variable with a default", { hasData: false }],
+  ["gives a root spread error a response path", "null for a Non-Null variable with a default", { errors: [["int"]] }],
+  ["executes an event though the subscription's root spread can't be coerced", "a spread at the root: a request error", { hasData: true }],
+  ["creates the source stream though the subscription's root spread can't be coerced", "a spread at the root: a request error", { sourceCalls: 1 }],
+  ["creates two source streams though the subscription's root spread can't be coerced", "a spread at the root: a request error", { sourceCalls: 2 }],
+  ["creates no source stream for a spread error below the subscription's root field", "a spread below the root field: the event's error", { sourceCalls: 0 }],
+  ["creates two source streams for one subscription", "a spread below the root field, with a value", { sourceCalls: 2 }],
+].map(([name, note, change]) => ({ ...proposalCase(note), name, observed: { ...proposalCase(note).observed, ...change } }));
+
+const pathTla = (path) => seq(path.map((segment) => (typeof segment === "number" ? String(segment) : str(segment))));
+const observedTla = (c) =>
+  `[op |-> ${proposal.operationTla(c)}, request |-> ${proposal.requestTla(c)}, response |-> Response(${bool(c.observed.hasData)}, ${bool(c.observed.fieldIsNull)}, ${seq(c.observed.errors.map(pathTla))}, ${bool(c.observed.called)}, ${c.observed.args})]`;
+const proposalModule = `Schema == ${proposal.schemaTla()}
+
+${proposal.JSON_OPERATORS}
+
+Cases == ${seq([...proposalCases, ...proposalControls].map(observedTla))}
+
+ASSUME \\A i \\in DOMAIN Cases :
+  LET c == Cases[i]
+      outcome == Respond(Schema, c.op, c.request)
+      depth == IF outcome.kind = "spreadError" THEN SpreadErrorDepth(Schema, c.op, c.request) ELSE 0
+  IN PrintT(<<"case", i, Valid(Schema, c.op, c.request, c.response), outcome.kind,
+              IF outcome.kind = "spreadError" THEN JsonOf(SpreadErrorData(c.op, depth)) ELSE JsonOf(DataOf(c.op, outcome.kind # "resolved")),
+              SourceCalled(Schema, Given(TRUE, FALSE, <<c.op>>), NoName, c.request),
+              Cardinality(Positions(c.op))>>)
+ASSUME PrintT(<<"done", Len(Cases)>>)
+
+EvalInit == section = "scalar"`;
+
+// Why a case disagrees with the reference, or undefined.
+const disagreement = (c, [, valid, kind, data, sourceCalled, positions]) => {
+  if (!valid) return `Coercion!Valid doesn't hold (${kind})`;
+  if (kind !== "requestError" && !shaped(JSON.parse(data), c.observed.data)) return `the data isn't ${data} (${kind})`;
+  // Valid says whether the field's resolver ran; this, that it ran once at
+  // each of the field's positions, and nowhere else.
+  const calls = kind === "resolved" ? positions : 0;
+  if (c.observed.fieldCalls !== calls) return `the field's resolver ran ${c.observed.fieldCalls} times, and the reference has ${calls} (${kind})`;
+  if (c.type === "subscription" && c.observed.sourceCalls !== (sourceCalled ? 1 : 0)) return `the source stream was created ${c.observed.sourceCalls} times, and the reference ${sourceCalled ? "creates it once" : "creates none"}`;
+  return undefined;
+};
+
+// Disagreements that are understood, as KNOWN above: none so far.
+const PROPOSAL_KNOWN = [];
+
+// Runs the proposal's check against Coercion.tla, optionally mutated:
+// the cases that disagree, and the controls the reference accepts.
+const checkProposal = async (mutant) => {
+  let sources = {};
+  if (mutant) {
+    const text = readFileSync(join(root, "specs/Coercion.tla"), "utf8");
+    if (!text.includes(mutant.find)) return { error: `can't find: ${mutant.find}` };
+    sources = { Coercion: text.replace(mutant.find, mutant.replace) };
+  }
+  let flat;
+  try {
+    [flat] = await runModules([proposalModule], { modules: ["Coercion"], init: "EvalInit", sources });
+  } catch (error) {
+    return { error: error.message };
+  }
+  const answers = printed(flat, "case");
+  if (answers.length !== proposalCases.length + proposalControls.length) return { error: `read ${answers.length} answers` };
+  const failures = [];
+  const knownHits = new Map(PROPOSAL_KNOWN.map((k) => [k, 0]));
+  proposalCases.forEach((c, i) => {
+    const why = disagreement(c, answers[i]);
+    if (!why) return;
+    const known = PROPOSAL_KNOWN.find((k) => k.match(c));
+    if (known) knownHits.set(known, knownHits.get(known) + 1);
+    else failures.push(`graphql-js ${graphql17.version} disagrees with the reference: ${why}\n    ${c.document.replace(/\s+/g, " ")}  variables: ${JSON.stringify(c.request)}\n    got ${JSON.stringify(c.observed.data)}, errors at ${JSON.stringify(c.observed.errors)}${c.observed.called ? `, resolver given ${c.observed.args}` : ""}${c.observed.messages[0] ? ` (${c.observed.messages[0]})` : ""}`);
+  });
+  for (const [known, hits] of knownHits) if (hits === 0) failures.push(`known disagreement no longer happens: ${known.name}`);
+  const accepted = proposalControls.filter((c, i) => !disagreement(c, answers[proposalCases.length + i]));
+  for (const c of accepted) failures.push(`the reference accepts a broken response: ${c.name}`);
+  return { failures, accepted };
+};
+
+console.log("\nFragment arguments (graphql-spec#1081)");
+console.log(`  graphql-js ${graphql17.version}: ${proposalCases.length} cases through fragment spreads with arguments, ${proposalControls.length} negative controls`);
+const proposalResult = await checkProposal();
+if (proposalResult.error) {
+  console.log(`✗ tla-ts failed:\n${proposalResult.error}`);
+  process.exit(1);
+}
+for (const failure of proposalResult.failures) console.log(`✗ ${failure}`);
+if (proposalResult.failures.length === 0) {
+  console.log("✓ every case satisfies Coercion!Valid, with the reference's data and source stream");
+  console.log(`✓ every negative control is rejected (${proposalControls.map((c) => c.name).join(", ")})`);
+} else failed = true;
+
 if (process.argv.includes("--mutants")) {
   const all = (await import(pathToFileURL(join(root, "specs/coercion.mutants.mjs")).href)).default;
-  const mutants = all.filter((m) => m.differential !== false);
+  const mutants = all.filter((m) => m.differential !== false && m.differential !== "fragmentArguments");
   console.log("\nMutants of Coercion.tla");
   for (const m of all.filter((x) => x.differential === false)) console.log(`- ${m.name}: not reachable from the differential`);
   const results = new Array(mutants.length);
@@ -614,5 +809,19 @@ if (process.argv.includes("--mutants")) {
     );
     if (!ok) failed = true;
   });
+
+  // The bugs in the reference's reading of the proposal, on its cases.
+  console.log("\nMutants of Coercion.tla, fragment arguments");
+  for (const mutant of all.filter((m) => m.differential === "fragmentArguments")) {
+    const r = await checkProposal(mutant);
+    if (r.error) {
+      console.log(`✗ ${mutant.name}: ${r.error.split("\n").slice(0, 3).join(" ")}`);
+      failed = true;
+      continue;
+    }
+    const ok = r.failures.length > 0;
+    console.log(`${ok ? "✓" : "✗"} ${mutant.name}: ${r.failures.length - r.accepted.length} new disagreements, ${r.accepted.length} controls accepted`);
+    if (!ok) failed = true;
+  }
 }
 process.exit(failed ? 1 : 0);

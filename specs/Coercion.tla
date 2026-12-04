@@ -16,7 +16,7 @@
 (*   §7.1.3 request error result, as opposed to an execution error         *)
 (*                                                                         *)
 (* and from the fragment arguments proposal, graphql-spec#1081 at          *)
-(* dfd847524d25, which no release has: fragment variable values,           *)
+(* a2ae06090dcb, which no release has: fragment variable values,           *)
 (* GetScopedVariableValues, and CoerceArgumentValues for the arguments of  *)
 (* a fragment spread (see "Fragment arguments" below). An operation with   *)
 (* no fragment spread is September 2026's.                                 *)
@@ -615,7 +615,7 @@ CoerceArgumentValues(S, fieldName, argumentValues, vars) ==
   CoerceArgumentsFrom(S, S.fields[fieldName], argumentValues, vars, 1, {})
 
 -----------------------------------------------------------------------------
-(* Fragment arguments (graphql-spec#1081 at dfd847524d25; no release)       *)
+(* Fragment arguments (graphql-spec#1081 at a2ae06090dcb; no release)       *)
 (*                                                                         *)
 (* A fragment may define variables, and a fragment spread gives them       *)
 (* values with its arguments. The proposal's §6.3.2: "The fragment         *)
@@ -812,7 +812,10 @@ RootEntries(operation) ==
 \* set is executed, and coerces the arguments of the spreads it collects.
 \* For a subscription's root selection set that is
 \* CreateSourceEventStream's CollectFields, so an error there is a request
-\* error like any other raised before operation execution begins. A spread
+\* error like any other raised before operation execution begins (the
+\* proposal's Note in §6.4.4: "An error raised while collecting the root
+\* selection set of a subscription during CreateSourceEventStream() is a
+\* request error"). A spread
 \* below the root field is collected when an event is executed (§6.2.3.2:
 \* request errors "only occur during CreateSourceEventStream()"), after
 \* the source stream was created: it is an execution error of that event,
@@ -953,10 +956,10 @@ DataOf(operation, failed) ==
 \* CollectSubfields(objectType, fieldDetailsList, variableValues)"), so the
 \* parent's response position is the error's: each item's, for a list. The
 \* parent's own resolver has run, and no field below it executes. The
-\* proposal doesn't name the position: a fragment spread has none of its
-\* own, and this is the only one §6.4.4 can mean ("an error raised during
-\* field execution, value resolution or coercion, at a specific response
-\* position").
+\* proposal's §6.4.4: "If such an error is raised by CollectSubfields()
+\* during CompleteValue(), it is raised at the response position whose
+\* value is being completed and is handled as described above", and "In
+\* this case none of the fields in that selection set are executed."
 SpreadErrorPositions(operation, depth) ==
   IF depth = 0 THEN {}
   ELSE LET above == SubSeq(operation.parents, 1, depth - 1)
@@ -976,13 +979,12 @@ SpreadErrorSelectionData(steps, depth) ==
   IN IF v.ok THEN Ok(ObjV({Entry(s.key, v.value)})) ELSE Fail
 
 \* The "data" entry. A spread in the root selection set (depth 0) has no
-\* response position above it at all, and the proposal doesn't say what the
-\* response is. Operation execution has begun, so this isn't a request
-\* error (§7.1.5), and §6.4.4's "If every response position from the root
-\* of the request to the source of the execution error has a Non-Null
-\* type, then the data entry in the execution result should be null" holds
-\* of none: data is null, no root field is executed, and the error has no
-\* path (SpreadErrorPositions is empty).
+\* response position above it at all. The proposal's §6.4.4: "If such an
+\* error is raised while collecting the root selection set, it does not
+\* occur at a response position and so has no response path: the data
+\* entry in the execution result must be null and the error must be added
+\* to the errors list." So data is null, no root field is executed, and
+\* the error has no path (SpreadErrorPositions is empty).
 SpreadErrorData(operation, depth) ==
   IF depth = 0 THEN NullV
   ELSE LET d == SpreadErrorSelectionData(operation.parents, depth) IN IF d.ok THEN d.value ELSE NullV
@@ -1011,14 +1013,16 @@ Valid(S, operation, request, response) ==
          \* arguments raise. An execution result, so with a "data" entry,
          \* at least one error, and the field's resolver not called. Under
          \* a field, every error is at a position of that field
-         \* (SpreadErrorPositions); in the root selection set the error has
-         \* no position, and its path isn't judged. What the data is, is
-         \* SpreadErrorData: this response record can't hold it.
+         \* (SpreadErrorPositions); in the root selection set the error
+         \* "has no response path", which this record writes <<>>. What
+         \* the data is, is SpreadErrorData: this response record can't
+         \* hold it.
          /\ response.hasData
          /\ Len(response.errors) > 0
          /\ LET depth == SpreadErrorDepth(S, operation, request) IN
-            depth > 0 => \A i \in DOMAIN response.errors :
-                           response.errors[i] \in SpreadErrorPositions(operation, depth)
+            \A i \in DOMAIN response.errors :
+              IF depth > 0 THEN response.errors[i] \in SpreadErrorPositions(operation, depth)
+              ELSE response.errors[i] = <<>>
          /\ ~response.called
     [] outcome.kind = "fieldError" ->
          \* §6.4.4: the execution error nulls the nullable root field, and
@@ -1561,6 +1565,8 @@ FragmentArgumentCases == <<
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<>>>>, FALSE, NullV)), TRUE),
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(FALSE, FALSE, <<<<>>>>, FALSE, NullV)), FALSE),
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(TRUE, FALSE, <<>>, TRUE, ObjV({Entry("v", N(5))}))), FALSE),
+  \* In the root selection set the error "has no response path".
+  Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"int">>>>, FALSE, NullV)), FALSE),
   \* Under a field, the error is at that field's position and nowhere else.
   Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"nested">>>>, FALSE, NullV)), TRUE),
   Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"bogus">>>>, FALSE, NullV)), FALSE),

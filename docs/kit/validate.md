@@ -28,6 +28,8 @@ The area follows [the contract for areas beyond execution](../kit-areas.md).
 
   A few documents hold type system definitions, which §5.1.1 rejects. An implementation whose parser refuses those outright should answer `"valid": false` for them, since the document is still rejected.
 
+- **`fragmentArguments`:** only for adapters that claim `fragment-arguments`, and only on the vectors of the fragment arguments proposal: `true`, for a document that uses the proposal's syntax ([Fragment arguments](#fragment-arguments)). Absent on every other request.
+
 Build the schema, parse the document and validate it with every rule the implementation applies to requests. Every schema is valid and every document parses, so if building or parsing fails, or the validator itself crashes, answer `{"type":"error","id":12,"message":"…"}`. The kit reports the vector as a crash (see [Result](#result)). A parser that follows an older grammar fails on the `syntax` documents; that crash counts toward the release in `syntaxSince`. One exception: an implementation that refuses a document at a documented limit of its own (a maximum depth, length or number of tokens, enforced by its parser or validator) refuses it as it would refuse a request, so answer `"valid": false` there, as for the parse area's [crash probes](parse.md#what-is-checked). That is a refusal, not a crash: on a valid vector it fails `acceptsValid` like any other rejection. A stack overflow or other failure that isn't a documented limit is still a crash.
 
 ## Capabilities
@@ -234,6 +236,10 @@ The reference evaluates each twin again, and the generator fails unless it break
 | `identicalArgumentsReading` | §5.3.2 | 5 | the literal values or coerced values, depending on the vector | the text, or the literal values |
 
 graphql-js 16 and 17 answer invalid on the 2 spreads into `Node` and valid on the 4 into `Resource`, follow the prose on both OneOf vectors, and reject all 5 merging vectors, as only the text reading does.
+
+## Fragment arguments
+
+The fragment arguments proposal (graphql-spec#1081) changes eleven of §5's rules for documents whose fragments define variables and whose spreads have arguments. An adapter that claims `fragment-arguments` is also asked the 607 documents of [`kit/validate/fragment-arguments.json`](../../kit/validate/fragment-arguments.json), each with `"fragmentArguments": true` and `Validation.tla`'s verdict. They are graded as above, but everything they find counts under the INFO check `fragmentArguments`, which never fails a run: never under a rule's check or `acceptsValid`. No vector above uses that syntax. [fragment-arguments.md](fragment-arguments.md) has the families, the two vectors the proposal's text doesn't settle, and the controls on them (24 more, 39 in a run). graphql-js 17 differs on 18 of the 605 that are graded, in five findings.
 
 ## Limits
 

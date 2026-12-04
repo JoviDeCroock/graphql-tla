@@ -4,7 +4,7 @@
 (* (https://spec.graphql.org/September2026/, §6.3 and §6.4).                *)
 (*                                                                         *)
 (* Field collection also follows the fragment arguments proposal,          *)
-(* graphql-spec#1081 at dfd847524d25: a fragment may define variables and  *)
+(* graphql-spec#1081 at a2ae06090dcb: a fragment may define variables and  *)
 (* a fragment spread may give them values. No release has that syntax, and *)
 (* for a query without it CollectFields here is September 2026's: with no  *)
 (* fragment variables, every variable is the operation's.                  *)
@@ -420,13 +420,12 @@ CompleteNullable(fx, O, path, type, fields) ==
                children == CompleteFields(fx, O, path, objectType, grouped)
            IN IF collected.failed
               \* CollectSubfields raised an execution error: the arguments
-              \* of a fragment spread couldn't be coerced. CompleteValue
-              \* was completing this position, so it is the response
-              \* position of the error (§6.4.4: "an error raised during
-              \* field execution, value resolution or coercion, at a
-              \* specific response position"), and none of its fields is
-              \* executed. The proposal doesn't say so in as many words:
-              \* a fragment spread has no response position of its own.
+              \* of a fragment spread couldn't be coerced. The proposal's
+              \* §6.4.4: "If such an error is raised by CollectSubfields()
+              \* during CompleteValue(), it is raised at the response
+              \* position whose value is being completed and is handled
+              \* as described above", and "none of the fields in that
+              \* selection set are executed."
               THEN Result("error", NullJson, {path}, {path}, {})
               ELSE Combine(path, children, ObjectJson(grouped, children))
 
@@ -440,16 +439,16 @@ CompleteNullable(fx, O, path, type, fields) ==
 \*
 \* ExecuteRootSelectionSet collects the root selection set "not within a
 \* fragment definition", so with no fragment variables. If that collection
-\* raises (a fragment spread's arguments), no root field is executed, and
-\* the proposal doesn't say what the response is: there is no response
-\* position for §6.4.4 to null. This takes the reading with the least
-\* invented: operation execution has begun, so it is an execution error and
-\* not a request error (§7.1.5), and "If every response position from the
-\* root of the request to the source of the execution error has a Non-Null
-\* type" holds of none, so data is null, with the error at the root, <<>>.
-\* No fixture gets here (scripts/generate-fixtures.mjs refuses one), so the
-\* kit never grades it. Coercion.tla states the same reading for a request
-\* with variables (its "spreadError" outcome at depth 0).
+\* raises (a fragment spread's arguments), no root field is executed. The
+\* proposal's ExecuteRootSelectionSet: "If an execution error was raised by
+\* CollectFields(), let data be null", and its §6.4.4: "If such an error is
+\* raised while collecting the root selection set, it does not occur at a
+\* response position and so has no response path: the data entry in the
+\* execution result must be null and the error must be added to the errors
+\* list." Here the error is at <<>>, the root, which stands for no path.
+\* No execution fixture gets here (scripts/generate-fixtures.mjs refuses
+\* one); the kit's coerce vectors do, through Coercion.tla's "spreadError"
+\* outcome at depth 0.
 RootCollected(fx) == CollectFields(fx, RootType(fx), fx.operation, NoFragmentVariables)
 RootGroups(fx) ==
   IF RootCollected(fx).failed THEN <<>> ELSE Executed(fx, RootType(fx), RootCollected(fx).grouped)

@@ -12,7 +12,7 @@
 - **A conformance kit**, [`kit/`](kit), that drives a GraphQL implementation through a small adapter and checks every answer against the references: execution responses, and in the other areas parsing, validation, coercion, schema validity, introspection and schema coordinates. Ten adapters cover eleven implementations (graphql-js 16 and 17 share one), and the [conformance sheet](conformance/README.md) records what each one passes and breaks.
 - **Models of behaviour over time:** mutations, subscriptions, `@defer` and `@stream`.
 - **Two proposals, stated next to the spec** and switched off for everything that grades September 2026:
-  - fragment arguments ([graphql-spec#1081](https://github.com/graphql/graphql-spec/pull/1081)), in the parser, validation, coercion and execution references. See [docs/fragment-arguments.md](docs/fragment-arguments.md).
+  - fragment arguments ([graphql-spec#1081](https://github.com/graphql/graphql-spec/pull/1081)), in the parser, validation, coercion and execution references, and in the kit, which asks an implementation that claims it about its parser, validator, coercion and execution. See [docs/fragment-arguments.md](docs/fragment-arguments.md) and [docs/kit/fragment-arguments.md](docs/kit/fragment-arguments.md).
   - incremental delivery, `@defer` and `@stream` ([graphql-spec#1110](https://github.com/graphql/graphql-spec/pull/1110)), in validation, in a reference of its own that says which incremental streams the proposal allows, and in the kit, which follows a stream result by result. See [docs/incremental-delivery.md](docs/incremental-delivery.md).
 
 **Editions.** The kit grades the [September 2026 edition](https://spec.graphql.org/September2026/), the latest release. Some of its rules are newer than the October 2021 edition: every one of them first appeared in September 2025 or September 2026, and the kit labels the vectors, checks and findings that rely on one with that release ("since September 2025", "new in September 2026"). Where September 2025 or October 2021 gives a rule another level (a SHOULD where September 2026 has a MUST, for example), the check says so, and `introspect` can also grade an implementation's October 2021 or September 2025 introspection types. That way an implementation of an older edition can tell which of its failures that edition shares. Section numbers and links ([`kit/spec-sections.json`](kit/spec-sections.json)) are September 2026's. The references were written from the working draft at graphql/graphql-spec@bfcc722b32f4, which differs from September 2026 only editorially and numbers its sections the same.
@@ -106,14 +106,14 @@ The kit has seven areas. Each checks one part of the spec against its TLA+ refer
 | Area | Spec | Reference | How | Checks |
 | --- | --- | --- | --- | --- |
 | [`execution`](docs/conformance.md) | §6, §7, and §3's result coercion | `Reference.tla` | drives your resolvers through 50 fixtures, every outcome and schedule, and checks each response against every response the spec allows; with capabilities, also subscription streams (§6.2.3), the value each resolver was called on, custom scalar and ID results, and, outside the spec, incremental streams (`@defer` and `@stream`) | 50 |
-| [`parse`](docs/kit/parse.md) | §2, and §3's type system grammar | `Lexer.tla`, `Parser.tla` | accept or reject 2,847 source texts, mostly in minimal pairs; 713 of them type system documents (capability `parse-sdl`), and 20 crash probes | 51 |
-| [`validate`](docs/kit/validate.md) | §5, §2.2 | `Validation.tla` | 3,370 documents, each breaking one rule (two in 27 documented cases) or none, so each rule gets its own verdict, plus copies with descriptions and comments that must get the same verdict | 36 |
-| [`coerce`](docs/kit/coerce.md) | §2.10.4, §3.5, §3.9–§3.12, §6.1, §6.2.3.1, §6.4.1, §7.1 | `Coercion.tla` | 2,244 requests with variables and literals: a request error, a field error, or the coerced arguments; also operation selection, a subscription's source stream, and the shape of every response | 42 |
+| [`parse`](docs/kit/parse.md) | §2, and §3's type system grammar | `Lexer.tla`, `Parser.tla` | accept or reject 2,847 source texts, mostly in minimal pairs; 713 of them type system documents (capability `parse-sdl`), and 20 crash probes | 52 |
+| [`validate`](docs/kit/validate.md) | §5, §2.2 | `Validation.tla` | 3,370 documents, each breaking one rule (two in 27 documented cases) or none, so each rule gets its own verdict, plus copies with descriptions and comments that must get the same verdict | 37 |
+| [`coerce`](docs/kit/coerce.md) | §2.10.4, §3.5, §3.9–§3.12, §6.1, §6.2.3.1, §6.4.1, §7.1 | `Coercion.tla` | 2,244 requests with variables and literals: a request error, a field error, or the coerced arguments; also operation selection, a subscription's source stream, and the shape of every response | 43 |
 | [`schema`](docs/kit/schema.md) | §3 | `TypeSystem.tla` | 505 SDL schemas in 255 minimal pairs, one or more per type-system rule; 135 with type system extensions (capability `schema-extensions`) | 64 |
 | [`introspect`](docs/kit/introspect.md) | §4 | `Introspection.tla` | 71 introspection queries over 21 schemas, with the variation the spec allows, answered under the September 2026, September 2025 or October 2021 profile | 31 |
 | [`coordinate`](docs/kit/coordinate.md) | §2.14 | `SchemaCoordinates.tla` | 210 schema coordinates over two schemas: whether each parses, and what it resolves to | 11 |
 
-Outside execution, every expected answer comes from evaluating the reference with tla-ts, never from graphql-js. [`docs/kit-areas.md`](docs/kit-areas.md) describes how those areas work.
+Outside execution, every expected answer comes from evaluating the reference with tla-ts, never from graphql-js. One check in each of `execution`, `parse`, `validate` and `coerce` is the fragment arguments proposal's, informational: an adapter that claims `fragment-arguments` is also asked 890 sources, 607 documents and 57 requests that use the proposal's syntax ([docs/kit/fragment-arguments.md](docs/kit/fragment-arguments.md)). [`docs/kit-areas.md`](docs/kit-areas.md) describes how those areas work.
 
 An adapter is a small program that speaks newline-delimited JSON. It builds the schema the kit sends and installs one resolver on every field, which reports each call and returns whatever the kit says. [`docs/conformance.md`](docs/conformance.md) has the protocol, the outcomes, the clauses and the case format. The adapters in [`adapters/`](adapters) are examples:
 
@@ -196,6 +196,8 @@ No schema in the differential breaks an extension rule (or a few others, such as
 - graphql-js 16 throws on `@skip(if: $v)` at a subscription root, and has no Operation Type Existence rule;
 - both versions skip `__typename` in SameResponseShape, compare arguments by syntax, require fragments to be reachable from an operation, and reject a nullable OneOf variable even when it has a default.
 
+A second batch is the fragment arguments proposal's: 593 documents with fragment variables or spread arguments, on graphql-js 17 with `experimentalFragmentArguments`, about 17,800 cases. Nine documented discrepancies explain its 29 disagreements, five of them the differences in [docs/fragment-arguments.md](docs/fragment-arguments.md#where-graphql-js-1710-differs).
+
 ### Input coercion and request errors
 
 `Coercion.tla` covers input coercion, `GetOperation`, `CoerceVariableValues` and `CoerceArgumentValues`, a subscription's source stream (`CreateSourceEventStream`: its arguments, and the request error an error there is since September 2026), and tells a request error from an execution error. It stores numbers as decimal digits, so it can state the Int range and a double's range and precision exactly. `scripts/differential-coercion.mjs` runs about 2,000 operations per graphql-js version and checks each response, and the arguments each resolver received. Known discrepancies:
@@ -203,6 +205,8 @@ No schema in the differential breaks an extension rule (or a few others, such as
 - both versions accept the Float literal `1e400` as `Infinity`, and silently round `99999999999999999999`;
 - both accept a lone surrogate in a JSON String or ID;
 - graphql-js 16 ignores unknown fields in an input object literal.
+
+For the fragment arguments proposal it also runs 57 requests whose field is selected through spreads with arguments, on graphql-js 17, and compares the data and the source stream beside `Coercion!Valid`. graphql-js 17 agrees on all of them.
 
 ### Mutations (scenario)
 
@@ -270,7 +274,7 @@ Every resolver settles in its own step. Each `@defer` may be honored or inlined,
 
 ## Mutants
 
-A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 499 in all over 146 properties. For example:
+A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 501 in all over 146 properties. For example:
 
 - nulling a failing Non-Null field instead of its parent;
 - filtering errors against the final null set, which drops a mutation's earlier errors;
@@ -307,6 +311,7 @@ The kit's findings for graphql-js 16.15.0 and 17.1.0, from their sheets ([16](co
   - 16's `@deprecated(reason:)` and `includeDeprecated` arguments have September 2026's types without their Non-Null wrapping (`builtinNullability`, SHOULD, since September 2025, §4.2, 38 results). 7 results aren't graded, since their schema or query uses September 2026 syntax 16 can't parse;
   - 17's `__DirectiveLocation` has `FRAGMENT_VARIABLE_DEFINITION`, which September 2026 doesn't define (`builtinAdditions`, informational, §4.2, 42 results).
 - **Coordinate:** both pass every check.
+- **Fragment arguments** (graphql-spec#1081, a proposal: informational, and 17 only, with `experimentalFragmentArguments`): 17 agrees with the references on all 890 parse vectors and all 57 coerce vectors, and on 587 of 605 validate vectors. It accepts duplicate arguments on a spread (9) and duplicate variables on a fragment (5), counts a variable as used when only a directive on the fragment definition uses it (1), rejects a nullable variable for a Non-Null fragment variable that has a default (2), and places a directive on a fragment's variable definition at `FRAGMENT_VARIABLE_DEFINITION` (1). All under `fragmentArguments`, in each area.
 
 Outside the kit's fixtures, reading and running graphql-js 16.15.0 and 17.1.0 while writing these specs turned up the following:
 

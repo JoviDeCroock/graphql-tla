@@ -244,7 +244,7 @@ OptionalVariablesDefinition(toks, k) ==
 \* below read only when its name is in `proposals`. With none, they read
 \* September 2026 exactly.
 \*
-\*   "fragmentArguments"  graphql-spec#1081 (at dfd847524d25), §2.9:
+\*   "fragmentArguments"  graphql-spec#1081 (at a2ae06090dcb), §2.9:
 \*       FragmentSpread : ... FragmentName Arguments? Directives?
 \*       FragmentDefinition : Description? fragment FragmentName
 \*         VariablesDefinition? TypeCondition Directives? SelectionSet
