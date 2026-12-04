@@ -20,10 +20,15 @@
 //                  (each item's for a list, and the error propagates from
 //                  there), every error is at one of those positions, and
 //                  "none of the fields in that selection set are
-//                  executed". In the root selection set there is no
-//                  position: "the data entry in the execution result must
-//                  be null", there is an error, it "has no response path",
-//                  and no resolver is called;
+//                  executed". Each null the error made has an error of
+//                  its own: two items that are each null have two, and
+//                  a list of Non-Null items that became null needs one,
+//                  since an implementation may stop there. In the root
+//                  selection set
+//                  there is no position: "the data entry in the execution
+//                  result must be null", there is one error, it "has no
+//                  response path" (no `path` entry), and no resolver is
+//                  called;
 //   request-error  a subscription's root selection set is collected before
 //                  its source stream exists: no data entry, an error, no
 //                  resolver call and no source stream.
@@ -46,8 +51,8 @@
 // (judge.mjs's sameAnswer): without `absent-vs-null`, null stands for
 // absent only at a declared, nullable position.
 
-import { Crash, crashResponse } from "../areas.mjs";
-import { CHECK, NOT_A_RULE, WHEN, askEach, asked as answered, claims, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
+import { Crash } from "../areas.mjs";
+import { CHECK, NOT_A_RULE, WHEN, askEach, asked as answered, claims, crashText, infoCheck, loadProposal, proposalRequest } from "../fragment-arguments.mjs";
 import { contextFor, malformed, sameAnswer, sameJson } from "./judge.mjs";
 
 export const loadVectors = () => loadProposal("coerce");
@@ -87,6 +92,18 @@ const shaped = (pattern, data) => {
   return data !== null && data !== undefined && typeof data !== "object";
 };
 
+// Where an error at `path` shows in the data: the first position on the
+// way down that is null. A list of Non-Null items that became null is one
+// such position for both of its items; items that are each null are two.
+const nulledAt = (data, path) => {
+  let value = data;
+  for (let k = 0; k < path.length; k++) {
+    if (value === null || typeof value !== "object") return path.slice(0, k);
+    value = value[path[k]];
+  }
+  return path;
+};
+
 const key = (path) => JSON.stringify(path);
 const pathOf = (e) => (Array.isArray(e.path) ? e.path : undefined);
 
@@ -118,7 +135,9 @@ export const compare = (vector, result, ctx) => {
   if (!isMap(response)) return wrong("answers with a response that isn't a map");
   const errors = response.errors ?? [];
   const hasData = Object.hasOwn(response, "data");
-  // §7.1.1 and §7.1.6, whatever the outcome.
+  // §7.1.1, §7.1.6, §7.1.7 and §7.1.8, whatever the outcome.
+  if (Object.keys(response).some((k) => !["data", "errors", "extensions"].includes(k))) return wrong("answers with a top-level entry other than data, errors and extensions");
+  if (Object.hasOwn(response, "extensions") && !isMap(response.extensions)) return wrong("answers with extensions that aren't a map");
   if (Object.hasOwn(response, "errors") && errors.length === 0) return wrong("answers with an empty errors list");
   if (!errors.every((e) => isMap(e) && typeof e.message === "string")) return wrong("answers with an error that isn't a map with a message");
   const sameArguments = (field, want, got) => sameAnswer(ctx, { outcome: "value", field, arguments: want }, { outcome: "value", field, arguments: got });
@@ -158,7 +177,8 @@ export const compare = (vector, result, ctx) => {
   if (expected.outcome === "spread-error" && expected.depth === 0) {
     if (calls.length > 0) return wrong("executes fields of a root selection set whose spread's arguments can't be coerced");
     if (!hasData || response.data !== null) return wrong("answers with data for a root selection set whose spread's arguments can't be coerced");
-    if (errors.some((e) => pathOf(e)?.length > 0)) return wrong("gives the error of a spread in the root selection set a response path");
+    if (errors.some((e) => Object.hasOwn(e, "path"))) return wrong("gives the error of a spread in the root selection set a response path");
+    if (errors.length !== 1) return wrong("raises more than one error for a spread in the root selection set");
     return { ok: true };
   }
   if (expected.outcome === "spread-error") {
@@ -166,6 +186,8 @@ export const compare = (vector, result, ctx) => {
     if (!hasData || !shaped(expected.data, response.data)) return wrong("doesn't null the field whose selection set held a spread whose arguments can't be coerced");
     if (!errors.every((e) => pathOf(e) && expected.paths.some((p) => sameJson(p, e.path)))) return wrong("puts a spread's error elsewhere than at the field whose selection set was being collected");
     if (new Set(errors.map((e) => key(e.path))).size !== errors.length) return wrong("raises two errors at one position for a spread whose arguments can't be coerced");
+    const shown = (path) => key(nulledAt(expected.data, path));
+    if (!expected.paths.every((p) => errors.some((e) => shown(e.path) === shown(p)))) return wrong("leaves a position that a spread's error nulled without its error");
     if (!source()) return wrong("doesn't create the source stream, once and for the root field, of a subscription whose spread error is an event's");
     return { ok: true };
   }
@@ -234,7 +256,7 @@ export const grade = (data, asked, answers, { skipped = {}, capabilities = [], c
     if (!f.example || input.length < f.example.input.length) {
       f.fixture = vector.family;
       if (crash) f.problem = answer.message;
-      f.example = { vector: vector.id, input, response: crash ? crashResponse(answer) : answer, expected: describe(vector) };
+      f.example = { vector: vector.id, input, response: crash ? crashText(answer) : answer, expected: describe(vector) };
     }
     findings.set(k, f);
   });
@@ -332,10 +354,15 @@ export const selfTest = (data) => {
   flagged("an error without a message", erring, (r) => ({ ...r, response: { ...r.response, errors: r.response.errors.map(({ message: _, ...e }) => e) } }));
   flagged("an empty errors list beside a value", values, (r) => ({ ...r, response: { ...r.response, errors: [] } }));
   flagged("a call of a resolver the document doesn't select", executed, (r) => ({ ...r, calls: [...r.calls, call(["invented"])] }));
+  flagged("a top-level entry the response format doesn't have", vectors, (r) => ({ ...r, response: { ...r.response, label: "x" } }));
+  flagged("extensions that aren't a map", vectors, (r) => ({ ...r, response: { ...r.response, extensions: [] } }));
+  const withParents = executed.filter((v) => rightResult(v).calls.some((c) => !atPositions(v, c)));
+  flagged("a parent's resolver called twice", withParents, (r, v) => ({ ...r, calls: [...r.calls, r.calls.find((c) => !atPositions(v, c))] }));
 
   // A value.
   flagged("an argument the proposal's coercion doesn't give", values, (r, v) => ({ ...r, calls: r.calls.map((c) => (atPositions(v, c) ? call(c.path, { ...c.arguments, extra: 1 }) : c)) }));
   flagged("an error beside a value", values, (r) => ({ ...r, response: { ...r.response, errors: [error()] } }));
+  flagged("a value with other data", values, (r) => ({ ...r, response: { data: { other: "ok" } } }));
   flagged("a value whose resolver wasn't called", values, (r, v) => ({ ...r, calls: r.calls.filter((c) => !atPositions(v, c)) }));
   flagged("a resolver called twice at one position", values, (r, v) => ({ ...r, calls: [...r.calls, call(v.expected.paths[0], v.expected.arguments)] }));
   // null where the reference gives no argument: told apart with
@@ -356,6 +383,7 @@ export const selfTest = (data) => {
   // A field error.
   flagged("a field error whose resolver was called", fieldErrors, (r, v) => ({ ...r, calls: [...r.calls, call(v.expected.paths[0])] }));
   flagged("a field error without an error", fieldErrors, (r) => withResponse({ data: r.response.data })(r));
+  flagged("a field error with other data", fieldErrors, (r) => ({ ...r, response: { ...r.response, data: { other: null } } }));
   flagged("a field error at another path", fieldErrors, (r) => ({ ...r, response: { ...r.response, errors: [error(["elsewhere"])] } }));
   flagged("a field error raised twice", fieldErrors, (r) => ({ ...r, response: { ...r.response, errors: [...r.response.errors, ...r.response.errors] } }));
 
@@ -367,19 +395,27 @@ export const selfTest = (data) => {
   flagged("a spread error raised twice at one position", below, (r) => ({ ...r, response: { ...r.response, errors: [...r.response.errors, r.response.errors[0]] } }));
   flagged("a spread error with other data", below, (r) => ({ ...r, response: { ...r.response, data: { other: "ok" } } }));
   flagged("a request error for a spread error below a field", below, (r) => ({ ...r, response: { errors: [error()] }, calls: [] }));
-  // A list of Non-Null items is null after its first item's error: the
-  // second item's error may be left out.
-  controls++;
+  // The same without the data entry only: the fields above did run, so it
+  // is no request error either.
+  flagged("a spread error below a field without a data entry", below, (r) => ({ ...r, response: { errors: r.response.errors } }));
+  // A list of Non-Null items is null after its first item's error, so the
+  // second item's may be left out. A list whose items stay, each null,
+  // needs an error for each.
   const lists = below.filter((v) => v.expected.paths.length > 1);
-  if (lists.length === 0 || grade(data, lists, lists.map((v) => ({ ...rightResult(v), response: { ...rightResult(v).response, errors: [error(v.expected.paths[0])] } })), { capabilities: all }).check.failing !== 0) {
-    problems.push("one error for a spread error under a list is flagged");
-  }
+  const kept = lists.filter((v) => new Set(v.expected.paths.map((p) => key(nulledAt(v.expected.data, p)))).size === v.expected.paths.length);
+  const gone = lists.filter((v) => !kept.includes(v));
+  const firstOnly = (r, v) => ({ ...r, response: { ...r.response, errors: [error(v.expected.paths[0])] } });
+  flagged("one error for two items that a spread error nulled", kept, firstOnly);
+  flagged("one error for a list that a spread error nulled", gone, firstOnly, all, 0);
 
   // A spread error at the root: data must be null, the error has no path,
   // no resolver runs, and a request error is the finding of its own.
   flagged("a root spread error without an error", atRoot, withResponse({ data: null }));
   flagged("data beside a root spread error", atRoot, withResponse({ data: {}, errors: [error()] }));
   flagged("a root spread error with a response path", atRoot, withResponse({ data: null, errors: [error(["int"])] }));
+  flagged("a root spread error with an empty path", atRoot, withResponse({ data: null, errors: [{ message: "control", path: [] }] }));
+  flagged("a root spread error with a null path", atRoot, withResponse({ data: null, errors: [{ message: "control", path: null }] }));
+  flagged("two errors for a root spread error", atRoot, withResponse({ data: null, errors: [error(), error()] }));
   flagged("a resolver call beside a root spread error", atRoot, (r) => ({ ...r, calls: [call(["int"])] }));
   controls++;
   const refusedAtRoot = grade(data, atRoot, atRoot.map(() => ({ response: { errors: [error()] }, calls: [] })), { capabilities: all });
@@ -389,6 +425,7 @@ export const selfTest = (data) => {
   flagged("a request error without an error", requestErrors, withResponse({}));
   flagged("an execution result for a subscription's root spread error", requestErrors, withResponse({ data: null, errors: [error()] }));
   flagged("a source stream for a subscription's root spread error", requestErrors, (r) => ({ ...r, sourceCalls: [{ field: "event", arguments: {} }] }));
+  flagged("a resolver call for a subscription's root spread error", requestErrors, (r) => ({ ...r, calls: [call(["event"])] }));
   // The source stream, where the reference creates one.
   flagged("no source stream", streams, (r) => ({ ...r, sourceCalls: [] }));
   flagged("two source streams", streams, (r) => ({ ...r, sourceCalls: [...r.sourceCalls, ...r.sourceCalls] }));

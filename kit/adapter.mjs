@@ -12,6 +12,13 @@ export const PROTOCOL = 1;
 const lines = new WeakMap();
 export const rawLine = (message) => lines.get(message);
 
+// Thrown when the adapter's process has ended.
+export class AdapterExited extends Error {
+  constructor(exited) {
+    super(`adapter exited (${JSON.stringify(exited)})`);
+  }
+}
+
 export class Adapter {
   constructor(command) {
     this.command = command;
@@ -45,7 +52,7 @@ export class Adapter {
   }
 
   send(message) {
-    if (this.exited) throw new Error(`adapter exited (${JSON.stringify(this.exited)})`);
+    if (this.exited) throw new AdapterExited(this.exited);
     this.child.stdin.write(stringifyLine(message));
   }
 
@@ -57,7 +64,7 @@ export class Adapter {
         if (message.type === "invalid") throw new Error(`adapter wrote a line that isn't JSON: ${message.line}`);
         return message;
       }
-      if (this.exited) throw new Error(`adapter exited (${JSON.stringify(this.exited)})`);
+      if (this.exited) throw new AdapterExited(this.exited);
       let timer;
       const timedOut = await new Promise((resolve) => {
         this.waiting = () => resolve(false);

@@ -19,10 +19,14 @@
 // execution. An adapter that stops answering on one of them (it stays
 // silent, or exits) crashed on a proposal's input: that vector is a crash,
 // the ones after it aren't asked, and the September 2026 report, which was
-// complete before the first of them was sent, is written as it stands.
+// complete before the first of them was sent, is written as it stands. An
+// adapter that answers with something that isn't the protocol's (a line
+// that isn't JSON, a message of another type) has an adapter problem, as
+// for any vector: the run fails, and the report is still written.
 
 import { readFileSync } from "node:fs";
-import { AdapterError, Crash, ask } from "./areas.mjs";
+import { AdapterExited } from "./adapter.mjs";
+import { AdapterError, Crash, NoAnswer, ask, crashResponse } from "./areas.mjs";
 
 // The capability, and the id of each area's INFO check.
 export const FRAGMENT_ARGUMENTS = "fragment-arguments";
@@ -44,7 +48,10 @@ export const proposalRequest = (request) => ({ ...request, fragmentArguments: tr
 // result or a Crash, for the vectors that were asked. An `error` answer is
 // a crash on that vector, as in every area. If the adapter stops answering
 // (no answer in time, or its process ended), that vector is a crash too,
-// and the rest aren't asked: `stopped` says so.
+// and the rest aren't asked: `stopped` says so. Anything else the adapter
+// does instead of answering (a line that isn't JSON, a message of another
+// type) is no result at all: the answer is PROTOCOL_PROBLEM's, which every
+// area counts as malformed, and the rest aren't asked either.
 export const askEach = async (adapter, area, vectors, requestOf, timeout) => {
   const answers = [];
   for (const vector of vectors) {
@@ -55,12 +62,21 @@ export const askEach = async (adapter, area, vectors, requestOf, timeout) => {
         answers.push(new Crash(error.adapterMessage));
         continue;
       }
-      answers.push(new Crash(`the adapter stopped answering: ${error.message}`));
+      const silent = error instanceof NoAnswer || error instanceof AdapterExited;
+      answers.push(silent ? Object.assign(new Crash(`the adapter stopped answering: ${error.message}`), { stopped: true }) : PROTOCOL_PROBLEM(error.message));
       return { answers, stopped: true };
     }
   }
   return { answers, stopped: false };
 };
+
+// What stands for an answer the protocol doesn't allow: it has none of an
+// area's result fields, so each area finds it malformed.
+export const PROTOCOL_PROBLEM = (message) => ({ protocolProblem: String(message).split("\n")[0].slice(0, 200) });
+
+// How a crash appears in a finding's example: an `error` answer, or an
+// adapter that stopped answering.
+export const crashText = (crash) => (crash.stopped ? crash.message : crashResponse(crash));
 
 // The vectors that got an answer, and how many of the rest were left
 // unasked, as `skipped` writes it.
@@ -157,10 +173,21 @@ export const transportControls = async () => {
   }
   const silent = await askEach(adapter((m) => (m.source === "3" ? null : result(m))), "parse", vectors, (v) => ({ source: String(v) }), 50);
   const left = asked(vectors, silent.answers);
-  if (!silent.stopped || silent.answers.length !== 3 || !(silent.answers[2] instanceof Crash) || left.vectors.length !== 3 || left.skipped[NOT_ASKED] !== 1) {
+  if (!silent.stopped || silent.answers.length !== 3 || !(silent.answers[2] instanceof Crash) || !crashText(silent.answers[2]).startsWith("the adapter stopped answering") || left.vectors.length !== 3 || left.skipped[NOT_ASKED] !== 1) {
     problems.push("an adapter that stops answering on a fragment arguments vector isn't a crash on it, with the rest unasked");
   }
-  return { problems, controls: 3 };
+  // A message of another type, and a line that isn't JSON (the adapter's
+  // reader throws on one): neither is a crash.
+  for (const [name, answerTo] of [
+    ["a message of another type", (m) => (m.source === "2" ? { type: "response", id: m.id } : result(m))],
+    ["a line that isn't JSON", (m) => { if (m.source === "2") throw new Error("adapter wrote a line that isn't JSON: boom"); return result(m); }],
+  ]) {
+    const broken = await askEach(adapter(answerTo), "parse", vectors, (v) => ({ source: String(v) }), 50);
+    if (!broken.stopped || broken.answers.length !== 2 || broken.answers[1] instanceof Crash || typeof broken.answers[1]?.protocolProblem !== "string") {
+      problems.push(`${name} for a fragment arguments vector is taken for a crash, or for an answer`);
+    }
+  }
+  return { problems, controls: 5 };
 };
 
 // What every area's self-test checks of the fold, given the area's checks

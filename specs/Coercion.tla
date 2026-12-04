@@ -989,6 +989,14 @@ SpreadErrorData(operation, depth) ==
   IF depth = 0 THEN NullV
   ELSE LET d == SpreadErrorSelectionData(operation.parents, depth) IN IF d.ok THEN d.value ELSE NullV
 
+\* Where an error at `path` shows in `data`: the first position on the way
+\* down that is null. A list of Non-Null items that became null is one such
+\* position for both of its items; items that are each null are two.
+RECURSIVE NulledAt(_, _, _)
+NulledAt(data, path, k) ==
+  IF data.kind = "null" \/ k > Len(path) THEN SubSeq(path, 1, k - 1)
+  ELSE NulledAt(IF data.kind = "list" THEN data.items[path[k] + 1] ELSE Get(data.entries, path[k]), path, k + 1)
+
 -----------------------------------------------------------------------------
 (* §7.1 Response                                                           *)
 (*                                                                         *)
@@ -1023,6 +1031,20 @@ Valid(S, operation, request, response) ==
             \A i \in DOMAIN response.errors :
               IF depth > 0 THEN response.errors[i] \in SpreadErrorPositions(operation, depth)
               ELSE response.errors[i] = <<>>
+         \* §6.4.4, which the proposal's paragraph on these errors hands
+         \* them to ("handled as described above"): "each error added to the
+         \* errors list during execution must have a unique response path".
+         \* In the root selection set that leaves the one error.
+         /\ \A i, j \in DOMAIN response.errors : response.errors[i] = response.errors[j] => i = j
+         \* §7.1.4: a null an error made comes with that error. Each
+         \* position the spread's error nulled has one of its own, unless
+         \* the null went on to a parent that other positions share.
+         /\ LET depth == SpreadErrorDepth(S, operation, request)
+                data == SpreadErrorData(operation, depth)
+            IN \A p \in SpreadErrorPositions(operation, depth) :
+                 \E i \in DOMAIN response.errors :
+                   /\ response.errors[i] \in SpreadErrorPositions(operation, depth)
+                   /\ NulledAt(data, response.errors[i], 1) = NulledAt(data, p, 1)
          /\ ~response.called
     [] outcome.kind = "fieldError" ->
          \* §6.4.4: the execution error nulls the nullable root field, and
@@ -1565,11 +1587,20 @@ FragmentArgumentCases == <<
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<>>>>, FALSE, NullV)), TRUE),
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(FALSE, FALSE, <<<<>>>>, FALSE, NullV)), FALSE),
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(TRUE, FALSE, <<>>, TRUE, ObjV({Entry("v", N(5))}))), FALSE),
+  \* It is reported once at a position, and the field below never runs.
+  Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"nested">>, <<"nested">>>>, FALSE, NullV)), FALSE),
+  Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"nested">>>>, TRUE, ObjV({Entry("v", N(5))}))), FALSE),
+  \* Each item the error nulled has its own error; a list that became null
+  \* needs one.
+  Case(Valid(ExampleSchema, Failing0(<<Items>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"items", 0>>>>, FALSE, NullV)), FALSE),
+  Case(Valid(ExampleSchema, Failing0(<<Items>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"items", 0>>, <<"items", 1>>>>, FALSE, NullV)), TRUE),
+  Case(Valid(ExampleSchema, Failing0(<<ItemsNN>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"itemsNN", 1>>>>, FALSE, NullV)), TRUE),
   \* In the root selection set the error "has no response path".
   Case(Valid(ExampleSchema, Failing0(<<>>, 0), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"int">>>>, FALSE, NullV)), FALSE),
   \* Under a field, the error is at that field's position and nowhere else.
   Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"nested">>>>, FALSE, NullV)), TRUE),
   Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"bogus">>>>, FALSE, NullV)), FALSE),
+  Case(Valid(ExampleSchema, Failing0(<<Nested>>, 1), {Entry("y", NullV)}, Response(TRUE, FALSE, <<<<"nested">>, <<"bogus">>>>, FALSE, NullV)), FALSE),
   \* A subscription collects only its root selection set in
   \* CreateSourceEventStream. A spread below the root field is collected
   \* when an event is executed: the source stream exists, and the error is

@@ -28,6 +28,9 @@ export class AdapterError extends Error {
   }
 }
 
+// Thrown when the adapter gives no answer in time.
+export class NoAnswer extends Error {}
+
 // The adapter's result for one request: the fields of its `result` message
 // other than type and id. Throws if the adapter fails or stays silent.
 export const ask = async (adapter, area, request, timeout = 10000) => {
@@ -35,7 +38,7 @@ export const ask = async (adapter, area, request, timeout = 10000) => {
   adapter.send({ type: area, id, ...request });
   for (;;) {
     const message = await adapter.next(timeout);
-    if (message === null) throw new Error(`no answer to ${area} request ${id} after ${timeout} ms`);
+    if (message === null) throw new NoAnswer(`no answer to ${area} request ${id} after ${timeout} ms`);
     if (message.id !== id) continue;
     if (message.type === "error") throw new AdapterError(area, id, message.message);
     if (message.type !== "result") throw new Error(`expected a result for ${area} request ${id}, got ${JSON.stringify(message)}`);
