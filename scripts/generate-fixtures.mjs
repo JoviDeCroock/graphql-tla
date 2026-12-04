@@ -188,11 +188,11 @@ const readVariant = (file, id, headerVariables) => {
 
   // Coercing a spread's arguments can raise an execution error. Under a
   // field, the error is that field's. In the root selection set there is no
-  // field for it to be, and the proposal doesn't say what the response is
-  // (docs/fragment-arguments.md). Reference.tla takes a reading, but the
-  // executor in specs/execution.ts doesn't model one, so no fixture may get
-  // there: the root selection set must not reach a fragment with variables
-  // except through a field.
+  // field for it to be: the proposal makes data null, with an error that
+  // has no path (docs/fragment-arguments.md). Reference.tla states that,
+  // but the executor in specs/execution.ts doesn't model it, so no fixture
+  // may get there: the root selection set must not reach a fragment with
+  // variables except through a field. The kit's coerce vectors grade it.
   const reached = new Set();
   const rootFragments = (list) => {
     for (const selection of list) {

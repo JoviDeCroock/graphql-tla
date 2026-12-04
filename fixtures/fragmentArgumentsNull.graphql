@@ -6,9 +6,10 @@
 # execution error while `viewer`'s sub-selection is collected. A fragment
 # spread has no response position, so the error is `viewer`'s: its resolver
 # has run, none of its fields is executed, and it is null with an error at
-# its path. The proposal doesn't say where that error goes in so many
-# words (docs/fragment-arguments.md). The fixture cites no section, and the
-# kit reports its failures under the informational fragmentArguments check.
+# its path. The proposal's §6.4.4: "it is raised at the response position
+# whose value is being completed", and "none of the fields in that
+# selection set are executed". The fixture cites no section, and the kit
+# reports its failures under the informational fragmentArguments check.
 # maxListLength: 0
 
 type Query {
