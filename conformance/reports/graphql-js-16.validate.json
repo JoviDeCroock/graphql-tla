@@ -30,7 +30,7 @@
     "validate"
   ],
   "provenance": {
-    "kit": "30d0d1d676e4",
+    "kit": "d6288c77f311",
     "date": "2026-12-04",
     "strict": true,
     "vectors": 3370,
@@ -39,7 +39,7 @@
       "unspecified": 13
     }
   },
-  "checkerSelfTest": "passed (27 negative controls)",
+  "checkerSelfTest": "passed (39 negative controls)",
   "cases": {
     "submitted": 3357,
     "distinct": 3357,
@@ -701,7 +701,7 @@
         "fragment-arguments"
       ],
       "spec": [],
-      "basis": "The proposal's changes to §5: SameArguments and SameVariableScope in Field Selection Merging and the check of two spreads of one fragment, Argument Names, Argument Uniqueness and Required Arguments for a spread's arguments, Values of Correct Type for them and for a fragment variable's default, Variable Uniqueness and Variables Are Input Types for a fragment's variables, and All Variable Uses Defined, All Variables Used and All Variable Usages Are Allowed with a fragment's variables in scope. Each vector is asked with \"fragmentArguments\": true, and its verdict is Validation.tla's. Vectors the proposal's text doesn't settle are asked and only counted, by the reading the answer follows. Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, taken here at commit dfd8475; docs/fragment-arguments.md lists the readings the reference takes and the gaps in the proposal's text. Every wrong answer and every crash on one of these vectors counts here, never against a spec section, and never fails the run.",
+      "basis": "The proposal's changes to §5: SameArguments and SameVariableScope in Field Selection Merging and the check of two spreads of one fragment, Argument Names, Argument Uniqueness and Required Arguments for a spread's arguments, Values of Correct Type for them and for a fragment variable's default, Variable Uniqueness and Variables Are Input Types for a fragment's variables, and All Variable Uses Defined, All Variables Used and All Variable Usages Are Allowed with a fragment's variables in scope. Each vector is asked with \"fragmentArguments\": true, and its verdict is Validation.tla's. Vectors the proposal's text doesn't settle are asked and only counted, by the reading the answer follows. Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, taken here at commit a2ae060; docs/fragment-arguments.md lists the readings the reference takes and the gaps in the proposal's text. Every wrong answer and every crash on one of these vectors counts here, never against a spec section, and never fails the run.",
       "status": "untested",
       "cases": 0,
       "failing": 0

@@ -30,7 +30,7 @@
     "validate"
   ],
   "provenance": {
-    "kit": "30d0d1d676e4",
+    "kit": "d6288c77f311",
     "date": "2026-12-04",
     "strict": true,
     "vectors": 2244,
@@ -42,7 +42,7 @@
       "big JSON numbers graded under jsonNumbers"
     ]
   },
-  "checkerSelfTest": "passed (38561 negative controls)",
+  "checkerSelfTest": "passed (38596 negative controls)",
   "cases": {
     "submitted": 2244,
     "distinct": 2244,
@@ -867,7 +867,7 @@
         "fragment-arguments"
       ],
       "spec": [],
-      "basis": "The proposal's execution text: CollectFields coerces a fragment spread's arguments with the fragment's variable definitions as the argument definitions (\"each variable definition is used as the argument definition\"), GetScopedVariableValues makes a fragment's variable hide the operation's variable of the same name, and a field's arguments are coerced with the fragment variables it was selected under. Each vector is asked with \"fragmentArguments\": true, and its answer is Coercion.tla's. Where a spread's arguments can't be coerced, the reference takes the execution error to be the field's whose selection set was being collected; in the root selection set the text doesn't say whether the result has a data entry, so null and no entry are both taken, and counted apart. Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, taken here at commit dfd8475; docs/fragment-arguments.md lists the readings the reference takes and the gaps in the proposal's text. Every wrong answer and every crash on one of these vectors counts here, never against a spec section, and never fails the run.",
+      "basis": "The proposal's execution text: CollectFields coerces a fragment spread's arguments with the fragment's variable definitions as the argument definitions (\"each variable definition is used as the argument definition\"), GetScopedVariableValues makes a fragment's variable hide the operation's variable of the same name, and a field's arguments are coerced with the fragment variables it was selected under. Each vector is asked with \"fragmentArguments\": true, and its answer is Coercion.tla's. Where a spread's arguments can't be coerced: \"none of the fields in that selection set are executed\"; \"If such an error is raised by CollectSubfields() during CompleteValue(), it is raised at the response position whose value is being completed\"; and \"If such an error is raised while collecting the root selection set, it does not occur at a response position and so has no response path: the data entry in the execution result must be null and the error must be added to the errors list.\" For a subscription's root selection set it \"is a request error\". Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, taken here at commit a2ae060; docs/fragment-arguments.md lists the readings the reference takes and the gaps in the proposal's text. Every wrong answer and every crash on one of these vectors counts here, never against a spec section, and never fails the run.",
       "status": "untested",
       "cases": 0,
       "failing": 0
