@@ -7,7 +7,10 @@
 // capabilities subscription-stream (the kit drives a subscription's source
 // stream), parent-values (objects carry the kit's tokens, and each call
 // reports its parent's), custom-scalar-results and scalar-results, in both
-// graphql-js 16 and 17.
+// graphql-js 16 and 17. For graphql-js 17 it also claims what no release
+// has: execution without error propagation, fragment arguments, and @defer
+// and @stream (experimentalExecuteIncrementally), whose incremental stream
+// it reports as `response`, then an `update` per later result, then `done`.
 //
 // Usage: node adapters/graphql-js/adapter.mjs --graphql 16|17 [--no-idle]
 //
@@ -51,7 +54,7 @@ const reverse = (v) =>
       : Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, reverse(x)]));
 const breakResponse = (r) =>
   fault === "drop-errors"
-    ? { data: r.data }
+    ? (({ errors: _, ...rest }) => rest)(r)
     : fault === "reverse-keys"
       ? { ...r, data: reverse(r.data) }
       : fault === "wrong-leaf"
@@ -79,7 +82,9 @@ send({
     // @experimental_disableErrorPropagation is new in graphql-js 17, and so
     // is its experimental parser and executor for fragment arguments
     // (graphql-spec#1081).
-    ...(version === "16" ? [] : ["error-propagation-off", "fragment-arguments"]),
+    // So are @defer and @stream (the incremental delivery proposal,
+    // graphql-spec#1110).
+    ...(version === "16" ? [] : ["error-propagation-off", "fragment-arguments", "incremental-defer", "incremental-stream"]),
     ...areaCapabilities,
   ],
 });
@@ -168,13 +173,31 @@ const leafValue = (type) => {
 
 const executions = new Map();
 
+// Whether a document has a @defer or a @stream. Only a fixture that requires
+// incremental-defer or incremental-stream does.
+const isIncremental = (document) => {
+  let found = false;
+  graphql.visit(document, { Directive: (node) => void (found ||= node.name.value === "defer" || node.name.value === "stream") });
+  return found;
+};
+
+// The schema with @defer and @stream, which graphql-js 17 has but leaves out
+// of a schema's directives unless asked.
+const withIncrementalDirectives = (schema) =>
+  new graphql.GraphQLSchema({
+    ...schema.toConfig(),
+    directives: [...schema.getDirectives(), graphql.GraphQLDeferDirective, graphql.GraphQLStreamDirective],
+  });
+
 const start = (message) => {
   const { id } = message;
-  const schema = graphql.buildSchema(message.schema);
-  coerceCustomScalars(schema);
+  const built = graphql.buildSchema(message.schema);
+  coerceCustomScalars(built);
   // Only a fixture that requires fragment-arguments has the proposal's
   // syntax, and graphql-js 16, which doesn't claim it, is never sent one.
   let document = graphql.parse(message.document, { experimentalFragmentArguments: true });
+  const incremental = isIncremental(document);
+  const schema = incremental ? withIncrementalDirectives(built) : built;
   if (!message.errorPropagation) {
     const directive = { kind: graphql.Kind.DIRECTIVE, name: { kind: graphql.Kind.NAME, value: "experimental_disableErrorPropagation" }, arguments: [] };
     document = {
@@ -263,8 +286,27 @@ const start = (message) => {
           await stream.return?.();
           return value;
         })
-      : Promise.resolve(graphql.execute(args));
-  result.then((response) => !execution.ended && respond(response), fail);
+      : Promise.resolve(incremental ? graphql.experimentalExecuteIncrementally(args) : graphql.execute(args));
+  result.then((response) => {
+    if (execution.ended) return undefined;
+    // One execution result, or an incremental stream: its initial result,
+    // then each later one as an `update`, then how the stream ended.
+    if (!response || !("initialResult" in response)) return respond(response);
+    execution.incremental = response.subsequentResults;
+    respond(response.initialResult);
+    return (async () => {
+      try {
+        for await (const update of response.subsequentResults) {
+          if (execution.ended) return;
+          send({ type: "update", id, response: JSON.parse(JSON.stringify(update)) });
+        }
+      } catch (error) {
+        if (!execution.ended) send({ type: "stream-error", id, message: String(error?.message ?? error) });
+        return;
+      }
+      if (!execution.ended) send({ type: "done", id });
+    })();
+  }, fail);
 };
 
 // The kit's source stream emits, completes or fails.
@@ -317,6 +359,7 @@ const settle = ({ id, call, outcome }) => {
 // the kit is done with it: closed quietly.
 const close = (execution) => {
   if (execution.stream && !execution.completed) execution.stream.return?.()?.catch?.(() => {});
+  execution.incremental?.return?.()?.catch?.(() => {});
 };
 
 for await (const line of createInterface({ input: process.stdin })) {

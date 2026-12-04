@@ -5826,6 +5826,115 @@
    ]
   },
   {
+   "name": "a deferred fragment completed without its data is informational, and a call the operation doesn't select is not",
+   "cases": [
+    {
+     "v": 1,
+     "fixture": "deferIf_on",
+     "trace": [
+      {
+       "call": [
+        "me"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      },
+      {
+       "settle": [
+        "me"
+       ],
+       "outcome": {
+        "kind": "null"
+       }
+      },
+      {
+       "call": [
+        "stats"
+       ],
+       "type": "Int!",
+       "after": 1,
+       "parent": "root"
+      },
+      {
+       "settle": [
+        "stats"
+       ],
+       "outcome": {
+        "kind": "leaf"
+       }
+      }
+     ],
+     "initialValue": "root",
+     "response": {
+      "data": {
+       "me": null
+      },
+      "pending": [
+       {
+        "id": "0",
+        "path": []
+       }
+      ],
+      "hasNext": true
+     },
+     "incremental": {
+      "at": 2,
+      "updates": [
+       {
+        "at": 4,
+        "response": {
+         "hasNext": false,
+         "completed": [
+          {
+           "id": "0"
+          }
+         ]
+        }
+       }
+      ],
+      "ended": "done"
+     }
+    },
+    {
+     "v": 1,
+     "fixture": "defer",
+     "trace": [
+      {
+       "call": [
+        "me"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      },
+      {
+       "settle": [
+        "me"
+       ],
+       "outcome": {
+        "kind": "null"
+       }
+      },
+      {
+       "call": [
+        "notSelected"
+       ],
+       "type": "User",
+       "after": 0,
+       "parent": "root"
+      }
+     ],
+     "initialValue": "root",
+     "response": {
+      "data": {
+       "me": null
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "a dropped error in a fragment arguments fixture is counted, also in a case with a call it doesn't select",
    "cases": [
     {

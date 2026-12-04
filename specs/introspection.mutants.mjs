@@ -346,6 +346,50 @@ const mutants = [
     differential: false,
     why: "the differential doesn't execute requests that use @skip or @include",
   },
+  // The incremental delivery proposal's @defer and @stream
+  // (IncrementalDeliveryBuiltins), which graphql-js's schemas in the
+  // differential don't have.
+  {
+    name: "the proposal's @defer may be used on a field",
+    find: '                   <<"FRAGMENT_SPREAD", "INLINE_FRAGMENT">>),\n  BuiltinDirective("stream",',
+    replace: '                   <<"FIELD", "FRAGMENT_SPREAD", "INLINE_FRAGMENT">>),\n  BuiltinDirective("stream",',
+    property: "IncrementalDeliveryBuiltinsFollowTheProposal",
+    differential: false,
+    why: "the differential grades graphql-js against September 2026's definitions",
+  },
+  {
+    name: "the proposal's @defer is off unless `if` is given",
+    find: '<<BuiltinInputValue("if", NN("Boolean"), Some(Value("boolean", "true", <<>>, <<>>))),\n                     BuiltinInputValue("label", Named("String"), None)>>,',
+    replace:
+      '<<BuiltinInputValue("if", NN("Boolean"), Some(Value("boolean", "false", <<>>, <<>>))),\n                     BuiltinInputValue("label", Named("String"), None)>>,',
+    property: "IncrementalDeliveryBuiltinsFollowTheProposal",
+    differential: false,
+    why: "the differential grades graphql-js against September 2026's definitions",
+  },
+  {
+    name: "the proposal's @stream has no default for initialCount",
+    find: 'BuiltinInputValue("initialCount", NN("Int"), Some(Value("int", "0", <<>>, <<>>)))',
+    replace: 'BuiltinInputValue("initialCount", NN("Int"), None)',
+    property: "IncrementalDeliveryBuiltinsFollowTheProposal",
+    differential: false,
+    why: "the differential grades graphql-js against September 2026's definitions",
+  },
+  {
+    name: "the proposal's @stream takes no label",
+    find: '                     BuiltinInputValue("label", Named("String"), None),\n                     BuiltinInputValue("initialCount"',
+    replace: '                     BuiltinInputValue("initialCount"',
+    property: "IncrementalDeliveryBuiltinsFollowTheProposal",
+    differential: false,
+    why: "the differential grades graphql-js against September 2026's definitions",
+  },
+  {
+    name: "the arguments of the proposal's directives must come in the order the proposal writes them",
+    find: "  /\\ InputValuesMatch(FS, e.name \\notin builtin, e.args, a.args)\n  /\\ e.isDeprecated = a.isDeprecated",
+    replace: "  /\\ InputValuesMatch(FS, ~IsBuiltinDirectiveName(e.name), e.args, a.args)\n  /\\ e.isDeprecated = a.isDeprecated",
+    property: "IncrementalDeliveryBuiltinsFollowTheProposal",
+    differential: false,
+    why: "the differential grades graphql-js against September 2026's definitions",
+  },
 ];
 
 export default mutants.map((m) => ({ file, module, ...m }));

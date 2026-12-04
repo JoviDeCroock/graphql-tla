@@ -38,6 +38,24 @@
 // vacuously. With --mutants, realistic bugs are planted in temporary copies
 // of Validation.tla and the differential must fail on each.
 //
+// Incremental delivery (@defer and @stream, graphql-spec's
+// incremental-integration branch at 506e6b2101cc; a proposal, not part of
+// September 2026) is a second kind of case, with a schema, documents and a
+// random stream of its own, so the cases above are what they were without
+// it. Its schema is one graphql-js 17 builds with GraphQLDeferDirective and
+// GraphQLStreamDirective (graphql-js 16 has neither); the reference gets
+// the same schema without them and adds its own definitions
+// (WithIncrementalDelivery). Its documents use the two directives at a
+// mutation's and a subscription's root, under every `if` and every
+// @skip/@include guard in a subscription, with every kind of label, on
+// fields of every type, and on pairs of fields of one response name. For
+// each, graphql-js 17 runs September 2026's rules and its four
+// DeferStream/Stream rules one at a time, and tla-ts checks them against
+// CheckWith(rule, schema, document, {IncrementalDelivery}). Disagreements
+// are documented discrepancies of this kind, controls are made the same
+// way, and specs/validation-incremental-delivery.mutants.mjs lists the
+// mutants.
+//
 // Usage: node scripts/differential-validation.mjs [--random N] [--seed S] [--mutants] [--verbose]
 
 import { runChecker } from "../kit/checker.mjs";
@@ -112,6 +130,59 @@ input Pick @oneOf { id: ID name: String }
 `;
 
 const schemas = new Map(VERSIONS.map((g) => [g.version, g.buildSchema(SDL)]));
+
+// The schema of the incremental delivery cases: every root operation type,
+// lists of each shape, a list field of one name on two object types, and a
+// list with an argument. graphql-js 17 validates against it with its own
+// @defer and @stream added; the reference is given it without them.
+const INCREMENTAL_SDL = `
+schema { query: Query mutation: Mutation subscription: Subscription }
+
+type Query {
+  user: User
+  node(id: ID!): Node
+  users(first: Int): [User]
+  everyone: [User!]!
+  matrix: [[Int!]]
+  tags: [String!]
+  count: Int
+}
+
+type Mutation {
+  addUser(name: String): User
+  addUsers: [User!]
+  ping: Boolean
+}
+
+type Subscription {
+  userJoined: User
+  usersJoined: [User]
+}
+
+interface Node { id: ID! }
+
+type User implements Node {
+  id: ID!
+  name: String
+  score: Float
+  best: User
+  friends(first: Int): [User]
+  posts: [Post!]!
+}
+
+type Post implements Node {
+  id: ID!
+  name: String!
+  author: User
+  friends: [User]
+  tags: [String]
+}
+`;
+const incrementalBase = graphql17.buildSchema(INCREMENTAL_SDL);
+const incrementalSchema = new graphql17.GraphQLSchema({
+  ...incrementalBase.toConfig(),
+  directives: [...incrementalBase.getDirectives(), graphql17.GraphQLDeferDirective, graphql17.GraphQLStreamDirective],
+});
 
 // ---------------------------------------------------------------------------
 // The rules: the reference operator, the graphql-js rule, and how a
@@ -221,6 +292,36 @@ const RULES = [
   { id: "AllVariableUsagesAreAllowed", js: "VariablesInAllowedPositionRule", subject: match(/^Variable "\$(\w+)"/, (m) => m[1]) },
 ];
 
+// Incremental delivery: September 2026's rules (Field Selection Merging
+// with HasNoOverlappingStreams, which graphql-js 17's
+// OverlappingFieldsCanBeMergedRule always applies), and the proposal's four.
+const INCREMENTAL_RULES = [
+  ...RULES,
+  {
+    id: "DeferAndStreamDirectivesAreUsedOnValidRootField",
+    js: "DeferStreamDirectiveOnRootFieldRule",
+    subject: match(/^(Defer|Stream) directive cannot be used on root (\w+) type/, (m) => `${m[1].toLowerCase()}@${m[2]}`),
+  },
+  {
+    id: "DeferAndStreamDirectivesAreUsedInValidOperations",
+    js: "DeferStreamDirectiveOnValidOperationsRule",
+    subject: match(/^(Defer|Stream) directive not supported on subscription operations/, (m) => m[1].toLowerCase()),
+  },
+  {
+    id: "DeferAndStreamDirectiveLabelsAreUnique",
+    js: "DeferStreamDirectiveLabelRule",
+    subject: first(
+      match(/^Argument "@(\w+)\(label:\)" must be a static string/, (m) => `@${m[1]}(label:)`),
+      match(/must be unique across all Defer\/Stream directive usages/, () => "unique"),
+    ),
+  },
+  {
+    id: "StreamDirectivesAreUsedOnListFields",
+    js: "StreamDirectiveOnListFieldRule",
+    subject: match(/^Directive "@stream" cannot be used on non-list field "(\w+)\.(\w+)"/, (m) => `${m[1]}.${m[2]}`),
+  },
+];
+
 // The subjects graphql-js reports for one rule, or ["!throws"] when
 // validate() throws.
 const jsSubjects = (graphql, rule, document, schema = schemas.get(graphql.version)) => {
@@ -238,7 +339,7 @@ const jsSubjects = (graphql, rule, document, schema = schemas.get(graphql.versio
     if (subject !== undefined) subjects.add(subject);
     else if (!rule.filter) subjects.add(`?${message}`);
   }
-  return { subjects: [...subjects].sort() };
+  return { subjects: [...subjects].sort(), messages: errors.map((e) => e.message) };
 };
 
 // ---------------------------------------------------------------------------
@@ -689,6 +790,359 @@ const randomDocuments = (count, seed) => {
 };
 
 // ---------------------------------------------------------------------------
+// Documents of the incremental delivery cases, over INCREMENTAL_SDL
+
+const ROOTS = [
+  { op: "query", type: "Query", object: "user", list: "users" },
+  { op: "mutation", type: "Mutation", object: "addUser", list: "addUsers" },
+  { op: "subscription", type: "Subscription", object: "userJoined", list: "usersJoined" },
+];
+
+// @defer and @stream at each operation's root: on a field, an inline
+// fragment and a spread, inside fragments, on a spread visited before, on a
+// spread of an undefined fragment, and below a root field.
+const incrementalRoots = () =>
+  ROOTS.flatMap(({ op, type, object, list }) => {
+    const F = `fragment F on ${type} { ${object} { id } }`;
+    return [
+      `${op} { ${list} @stream { id } }`,
+      `${op} { ${list} @stream(if: false) { id } }`,
+      `${op} { ${list} @stream(if: $v) { id } }`,
+      `${op} { ${list} { id } ${object} { id } }`,
+      `${op} { ... @defer { ${object} { id } } }`,
+      `${op} { ... @defer(if: false) { ${object} { id } } }`,
+      `${op} { ... on ${type} @defer { ${object} { id } } }`,
+      `${op} { ... { ${list} @stream { id } } }`,
+      `${op} { ... on ${type} { ... { ... @defer(label: "a") { ${object} { id } } } } }`,
+      `${op} { ...F @defer } ${F}`,
+      `${op} { ...F @defer(if: false) } ${F}`,
+      `${op} { ...F } fragment F on ${type} { ... @defer { ${object} { id } } }`,
+      `${op} { ...F } fragment F on ${type} { ${list} @stream { id } }`,
+      `${op} { ...F } fragment F on ${type} { ...G } fragment G on ${type} { ...F ${list} @stream { id } }`,
+      `${op} { ...F } fragment F on ${type} { ...G @defer } fragment G on ${type} { ...F ${object} { id } }`,
+      `${op} { ...F ...F @defer } ${F}`,
+      `${op} { ...F @defer ...F } ${F}`,
+      `${op} { ... { ...F } ...F @defer } ${F}`,
+      `${op} { ...F ...G } ${F} fragment G on ${type} { ...F @defer }`,
+      `${op} { ...Missing @defer }`,
+      `${op} { ...Missing ...Missing @defer }`,
+      `${op} { ...Missing }`,
+      `${op} { ${object} { ... @defer { id } friends @stream { id } } }`,
+      `${op} { ${object} { ...U @defer } } fragment U on User { id }`,
+      `${op} { ${object} @defer { id } }`,
+      `${op} { ... @stream { ${object} { id } } }`,
+      `${op} { ${object} { id } } ${op} Second { ...F @defer } ${F}`,
+      `${op} First { ...F } ${op} Second { ...F @defer } ${F}`,
+      `${op} First { ...F } ${op} Second { ...F } fragment F on ${type} { ${list} @stream { id } }`,
+    ];
+  });
+
+// A @defer or @stream below the root field of each operation, with every
+// `if`, under every @skip and @include guard, placed on the selection, on a
+// selection above it, on a spread, and inside a spread fragment.
+const GUARDS = ["", "@skip(if: true)", "@skip(if: false)", "@skip(if: $v)", "@skip(if: null)", "@skip", "@include(if: true)", "@include(if: false)", "@include(if: $v)", "@include"];
+const DEFERS = ["@defer", "@defer(if: true)", "@defer(if: false)", "@defer(if: $v)", "@defer(if: null)", '@defer(label: "a")', '@defer(if: false, label: "a")'];
+const STREAMS = ["@stream", "@stream(if: true)", "@stream(if: false)", "@stream(if: $v)", "@stream(if: 1)", "@stream(initialCount: 1)", "@stream(if: $v, initialCount: 1)"];
+const incrementalOperations = () => {
+  const docs = [];
+  const within = (op, object, body, fragments = "") =>
+    docs.push(`${op} ($v: Boolean! = true) { ${object} { ${body} } } ${fragments}`);
+  for (const { op, object } of ROOTS) {
+    // Every guard in a subscription; one of each kind elsewhere.
+    const guards = op === "subscription" ? GUARDS : ["", "@skip(if: $v)"];
+    // Not an @include with no `if` around an `if` that is neither a Boolean
+    // nor a variable: graphql-js differs from the text on each, and a
+    // document with both would explain either difference.
+    const together = ([guard, directive]) => !(guard === "@include" && /if: (null|1)/.test(directive));
+    for (const [guard, directive] of product(guards, DEFERS).filter(together)) {
+      within(op, object, `... ${guard} ${directive} { id }`);
+      within(op, object, `... ${guard} { ... ${directive} { id } }`);
+      within(op, object, `...F ${guard} ${directive}`, "fragment F on User { id }");
+      within(op, object, `...F ${guard}`, `fragment F on User { ... ${directive} { id } }`);
+    }
+    for (const [guard, directive] of product(guards, STREAMS).filter(together)) {
+      within(op, object, `friends ${guard} ${directive} { id }`);
+      within(op, object, `... ${guard} { friends ${directive} { id } }`);
+      within(op, object, `...F ${guard}`, `fragment F on User { friends ${directive} { id } }`);
+    }
+  }
+  const DEFERRED = "fragment D on User { ... @defer { id } }";
+  const PLAIN = "fragment P on User { id }";
+  docs.push(
+    // A spread passed over, then visited; visited, then with @defer; cycles.
+    `subscription ($v: Boolean!) { userJoined { ...D @skip(if: $v) ...D } } ${DEFERRED}`,
+    `subscription ($v: Boolean!) { userJoined { ...D ...D @skip(if: $v) } } ${DEFERRED}`,
+    `subscription ($v: Boolean!) { userJoined { ...D @include(if: $v) } } ${DEFERRED}`,
+    `subscription { userJoined { ...P ...P @defer } } ${PLAIN}`,
+    `subscription { userJoined { ...P @defer ...P } } ${PLAIN}`,
+    `subscription { userJoined { ...P ...P @defer(if: false) } } ${PLAIN}`,
+    `subscription { userJoined { ...A } } fragment A on User { ...B } fragment B on User { ...A ... @defer { id } }`,
+    `subscription { userJoined { ...A } } fragment A on User { ...B } fragment B on User { ...A id }`,
+    `subscription { userJoined { ...Missing @defer } }`,
+    `subscription { userJoined { ...Missing @defer(if: false) } }`,
+    // Fragments shared by two subscriptions, and by a subscription and a query.
+    `subscription A { userJoined { ...P } } subscription B { userJoined { ...P ...D } } ${PLAIN} ${DEFERRED}`,
+    `subscription A { userJoined { ...D } } subscription B { userJoined { ...D } } ${DEFERRED}`,
+    `subscription A ($v: Boolean!) { userJoined { ...D @skip(if: $v) } } subscription B { userJoined { ...D } } ${DEFERRED}`,
+    `query A { user { ...D } } subscription B { userJoined { ...P } } ${PLAIN} ${DEFERRED}`,
+    `query A { user { ...D } } subscription B { userJoined { ...D } } ${DEFERRED}`,
+    // Both directives, and a directive deeper down.
+    `subscription { userJoined { ... @defer { id } friends @stream { id } } }`,
+    `subscription { userJoined { ... @defer(if: false) { id } friends @stream(if: false) { id } } }`,
+    `subscription { userJoined { best { best { ... @defer { id } } } } }`,
+    `subscription ($v: Boolean!) { userJoined { best @skip(if: $v) { best { ... @defer { id } } } } }`,
+    `subscription ($v: Boolean!) { userJoined { best { best @include(if: $v) { friends @stream { id } } } } }`,
+    `subscription { userJoined { posts { author { friends @stream { id } } } } }`,
+    // Two guards on one selection.
+    `subscription ($v: Boolean!) { userJoined { ... @skip(if: false) @include(if: $v) @defer { id } } }`,
+    `subscription { userJoined { ... @skip(if: false) @include(if: true) @defer { id } } }`,
+  );
+  return docs;
+};
+
+// Labels: two directives out of five places, each with every kind of label.
+const LABELS = ["", "label: null", 'label: "a"', 'label: "b"', "label: $l", 'label: """a"""', "label: 1"];
+const incrementalLabels = () => {
+  const args = (label) => (label ? `(${label})` : "");
+  const PLACES = [
+    (l) => ({ user: `... @defer${args(l)} { id }` }),
+    (l) => ({ user: `friends @stream${args(l)} { id }` }),
+    (l) => ({ user: `...F @defer${args(l)}`, fragments: "fragment F on User { name }" }),
+    (l) => ({ user: "...G", fragments: `fragment G on User { ... @defer${args(l)} { name } }` }),
+    (l) => ({ second: `query Second ($l: String) { users @stream${args(l)} { id } }` }),
+  ];
+  const docs = [];
+  PLACES.forEach((first, i) =>
+    PLACES.slice(i).forEach((second) => {
+      for (const [l1, l2] of product(LABELS, LABELS)) {
+        const parts = [first(l1), second(l2)];
+        // The same place twice is two directives written one after the other.
+        const user = parts.map((x) => x.user).filter(Boolean).join(" ");
+        const fragments = [...new Set(parts.map((x) => x.fragments).filter(Boolean))].join(" ");
+        const seconds = [...new Set(parts.map((x) => x.second).filter(Boolean))].join(" ");
+        docs.push(`query First ($l: String) { user { ${user || "id"} } } ${seconds} ${fragments}`);
+      }
+    }),
+  );
+  docs.push(
+    `{ user { ... @defer(label: "a") { id } ... @defer(label: "a") { id } } }`,
+    `{ user { ... @defer(label: "a") { id } ... @defer(label: "b") { id } ... @defer(label: "a") { name } } }`,
+    `query ($l: String, $m: String) { user { ... @defer(label: $l) { id } ... @defer(label: $m) { name } } }`,
+    `query ($l: String) { user { ... @defer(label: $l) { id } friends @stream(label: $l) { id } } }`,
+    `{ user { ... @defer(label: 1) { id } ... @defer(label: 1) { name } } }`,
+    `{ user { ... @defer(label: 1) { id } friends @stream(label: "1") { id } } }`,
+    `{ user { ... @defer(label: A) { id } } }`,
+    `{ user { ... @defer(label: "a", if: false) { id } friends @stream(if: false, label: "a") { id } } }`,
+    `{ user { id @defer(label: "a") ... @defer(label: "a") { name } } }`,
+    `query @defer(label: "a") { user { ... @defer(label: "a") { name } } }`,
+    `{ user { ... @skip(if: true) @defer(label: "a") { id } friends @stream(label: "a") { id } } }`,
+    `{ user { ... @include(if: true) { id } friends @stream(label: "a") { id } } }`,
+  );
+  return docs;
+};
+
+// @stream on every field, with and without a selection set, and where no
+// field is.
+const incrementalLists = () => {
+  const fields = {
+    Query: ["user", 'node(id: "1")', "users", "everyone", "matrix", "tags", "count", "__typename", "bogus"],
+    Mutation: ["addUser", "addUsers", "ping"],
+    Subscription: ["userJoined", "usersJoined"],
+    User: ["id", "name", "best", "friends", "posts", "__typename", "bogus"],
+    Post: ["id", "name", "author", "friends", "tags"],
+  };
+  const wrap = {
+    Query: (s) => `{ ${s} }`,
+    Mutation: (s) => `mutation { ${s} }`,
+    Subscription: (s) => `subscription { ${s} }`,
+    User: (s) => `{ user { ${s} } }`,
+    Post: (s) => `{ user { posts { ${s} } } }`,
+  };
+  const docs = [];
+  for (const [type, list] of Object.entries(fields)) {
+    for (const field of list) {
+      docs.push(wrap[type](`${field} @stream`), wrap[type](`${field} @stream(initialCount: 2) { id }`));
+    }
+  }
+  docs.push(
+    `{ node(id: "1") { ... on User { friends @stream { id } name @stream } ... on Post { tags @stream } } }`,
+    `{ node(id: "1") { id @stream ... on Node { id @stream } } }`,
+    `{ users { friends @stream { friends @stream { id @stream } } } }`,
+    `{ user { ...F } } fragment F on User { friends @stream { id } name @stream }`,
+    // Not on a field.
+    `{ user { ... @stream { id } } }`,
+    `{ users { ... @stream { id } } }`,
+    `{ user { ...F @stream } } fragment F on User { id }`,
+    `{ user { best { ... on User @stream { id } } friends { ... @stream { id } } } }`,
+    `{ user { ...F } } fragment F on User @stream { id }`,
+    `query @stream { user { id } }`,
+    `query ($v: Int @stream) { users(first: $v) { id } }`,
+    `{ ... @stream { user { id } } }`,
+  );
+  return docs;
+};
+
+// Two selections of response name "a" on a User, each streamed or not,
+// directly, in an inline fragment or in a fragment; then on two object
+// types, in the merged set of two fields, and below fields on two object
+// types.
+const STREAM_FIELDS = [
+  "a: friends { id }",
+  "a: friends @stream { id }",
+  "a: friends @stream(initialCount: 1) { id }",
+  "a: friends @stream(if: false) { id }",
+  "a: friends(first: 1) @stream { id }",
+  "a: posts { id }",
+  "a: posts @stream { id }",
+];
+const incrementalOverlaps = () => {
+  const alternatives = [
+    ...STREAM_FIELDS.map((f) => ({ text: f, fragment: "" })),
+    ...STREAM_FIELDS.map((f) => ({ text: `... on User { ${f} }`, fragment: "" })),
+    ...STREAM_FIELDS.map((f, i) => ({ text: `...S${i}`, fragment: `fragment S${i} on User { ${f} }` })),
+  ];
+  const docs = [];
+  alternatives.forEach((x, i) =>
+    alternatives.slice(i).forEach((y) => {
+      const fragments = [...new Set([x.fragment, y.fragment].filter(Boolean))].join("\n");
+      docs.push(`{ user { ${x.text} ${y.text} } }\n${fragments}`);
+    }),
+  );
+  const ON_POST = ["a: friends { id }", "a: friends @stream { id }", "a: author { id }", "a: tags", "a: tags @stream"];
+  for (const [x, y] of product(STREAM_FIELDS, ON_POST)) {
+    docs.push(`{ node(id: "1") { ... on User { ${x} } ... on Post { ${y} } } }`);
+  }
+  for (const [x, y] of product(STREAM_FIELDS, STREAM_FIELDS)) {
+    docs.push(`{ user { best { ${x} } } user { best { ${y} } } }`);
+    docs.push(`{ node(id: "1") { ... on User { b: best { ${x} } } ... on Post { b: author { ${y} } } } }`);
+  }
+  docs.push(
+    // One field, visited twice.
+    `{ user { ...S ...S } } fragment S on User { a: friends @stream { id } }`,
+    `{ user { ...A ...B } } fragment A on User { ...S } fragment B on User { ...S } fragment S on User { a: friends @stream { id } }`,
+    `{ user { best { ...S } } user { best { ...S } } } fragment S on User { a: friends @stream { id } }`,
+    `{ user { best { ...S } } user { best { a: friends @stream { id } } } } fragment S on User { a: friends @stream { id } }`,
+    // Deeper, and different response names.
+    `{ user { best { best { a: friends @stream { id } } } } user { best { best { a: friends { id } } } } }`,
+    `{ user { a: friends @stream { id } b: friends { id } } }`,
+    `{ users @stream { id } users { id } }`,
+    `{ users @stream { id } users @stream { id } }`,
+    `{ users @stream { id } }`,
+    `subscription { usersJoined @stream(if: false) { id } usersJoined { name } }`,
+    `{ node(id: "1") { ... on User { b: best { c: best { a: friends @stream { id } } } } ... on Post { b: author { c: best { a: friends { id } } } } } }`,
+    `{ node(id: "1") { ... on User { b: best { a: friends @stream { id } } } ... on Post { b: author { a: friends { id } } } ... on Node { ... on User { b: best { a: friends { id } } } } } }`,
+  );
+  return docs;
+};
+
+// The directives where they don't belong, twice, and with arguments that
+// aren't theirs or aren't of their types.
+const incrementalPlacement = () => [
+  ...["@defer", "@stream", "@defer @defer", "@stream @stream", "@defer @stream"].flatMap((d) => [
+    `query Q ${d} { user { id } }`,
+    `{ users ${d} { id } }`,
+    `{ user { ... ${d} { id } } }`,
+    `{ user { ...F ${d} } } fragment F on User { id }`,
+    `{ user { ...F } } fragment F on User ${d} { id }`,
+    `query Q($v: Int ${d}) { users(first: $v) { id } }`,
+  ]),
+  ...["if: 1", 'if: "true"', "if: null", "if: true, if: false", "label: null", "label: 1", "label: [\"a\"]", "initialCount: 1", "first: 1", 'label: "a", label: "b"'].map(
+    (a) => `{ user { ... @defer(${a}) { id } } }`,
+  ),
+  ...["if: 1", "if: null", "label: A", "initialCount: 1", "initialCount: -1", "initialCount: 1.5", 'initialCount: "1"', "initialCount: null", "first: 1", "initialCount: 1, initialCount: 2"].map(
+    (a) => `{ users @stream(${a}) { id } }`,
+  ),
+  ...[["Boolean", "if"], ["Boolean!", "if"], ["Int", "if"], ["String", "label"], ["String!", "label"], ["ID", "label"], ["Int", "initialCount"], ["Int!", "initialCount"], ["Float", "initialCount"], ["[Int]", "initialCount"]].flatMap(
+    ([type, argument]) => [
+      `query Q($x: ${type}) { users @stream(${argument}: $x) { id } }`,
+      ...(argument === "initialCount" ? [] : [`query Q($x: ${type}) { user { ... @defer(${argument}: $x) { id } } }`]),
+    ],
+  ),
+];
+
+// Random documents over the same schema, with their own random stream. A
+// fragment only spreads the fragments after it, so none of these has a
+// cycle (the families above have them): several fields of one response
+// name whose selection sets spread a cycle of fragments take
+// Validation.tla's MembersCanMerge, September 2026's, a number of steps
+// exponential in MergeFuel.
+const incrementalRandom = (count, seed) => {
+  const next = mulberry32(seed);
+  const chance = (p) => next() < p;
+  const pick = (list) => list[Math.floor(next() * list.length)];
+  const schema = incrementalSchema;
+  const { getNamedType, isCompositeType, isAbstractType } = graphql17;
+  const FRAGMENTS = ["F0", "F1", "F2"];
+  const args = (parts) => {
+    const given = parts.filter(Boolean);
+    return given.length ? `(${given.join(", ")})` : "";
+  };
+  const condition = () => pick(["", "", "if: true", "if: false", "if: $v"]);
+  const label = () => (chance(0.3) ? pick(['label: "a"', 'label: "a"', 'label: "b"', "label: null", "label: $l"]) : "");
+  const guard = () => (chance(0.15) ? ` @${pick(["skip", "include"])}(if: ${pick(["true", "false", "$v"])})` : "");
+  const defer = () => (chance(0.3) ? ` @defer${args([condition(), label()])}` : "");
+  const stream = (p) => (chance(p) ? ` @stream${args([condition(), label(), chance(0.2) ? "initialCount: 1" : ""])}` : "");
+
+  const selectionSet = (type, depth, ctx) => {
+    const named = getNamedType(type);
+    const count = 1 + Math.floor(next() * 3);
+    const selections = [];
+    for (let i = 0; i < count; i++) {
+      const roll = next();
+      if (roll < 0.2 && depth < 2) {
+        const on = chance(0.6) ? "" : pick(isAbstractType(named) ? ["User", "Post", "Node"] : [named.name, named.name, "Node"]);
+        selections.push(`...${on ? ` on ${on}` : ""}${guard()}${defer()} { ${selectionSet(schema.getType(on) ?? named, depth + 1, ctx)} }`);
+      } else if (roll < 0.35 && ctx.fragments.length > 0) {
+        const name = pick(ctx.fragments);
+        ctx.spread.add(name);
+        selections.push(`...${name}${guard()}${defer()}`);
+      } else {
+        const fields = "getFields" in named ? Object.values(named.getFields()) : [];
+        const field = fields.length > 0 && chance(0.95) ? pick(fields) : undefined;
+        const alias = chance(0.35) ? `${pick(["a", "b"])}: ` : "";
+        if (!field) {
+          selections.push(`${alias}__typename${stream(0.1)}`);
+          continue;
+        }
+        const argText = field.args.some((a) => a.name === "id") ? '(id: "1")' : field.args.length > 0 && chance(0.2) ? "(first: 1)" : "";
+        const fieldType = getNamedType(field.type);
+        const sub = isCompositeType(fieldType) ? (depth < 2 ? ` { ${selectionSet(fieldType, depth + 1, ctx)} }` : " { __typename }") : "";
+        const isList = String(field.type).startsWith("[");
+        selections.push(`${alias}${field.name}${argText}${guard()}${stream(isList ? 0.5 : 0.08)}${sub}`);
+      }
+    }
+    return selections.join(" ");
+  };
+
+  const docs = [];
+  for (let n = 0; n < count; n++) {
+    const ctx = { spread: new Set(), fragments: FRAGMENTS };
+    const operationCount = chance(0.8) ? 1 : 2;
+    const bodies = [];
+    for (let o = 0; o < operationCount; o++) {
+      const { op, type } = pick([ROOTS[0], ROOTS[0], ROOTS[1], ROOTS[2], ROOTS[2]]);
+      bodies.push({ op, name: `O${o}`, body: selectionSet(schema.getType(type), 0, ctx) });
+    }
+    const fragments = [];
+    const defined = new Set();
+    const queue = [...ctx.spread];
+    while (queue.length > 0) {
+      const name = queue.shift();
+      if (defined.has(name) || chance(0.05)) continue;
+      defined.add(name);
+      const on = pick(["User", "User", "Post", "Node", "Query", "Mutation", "Subscription"]);
+      const fragmentCtx = { spread: new Set(), fragments: FRAGMENTS.slice(FRAGMENTS.indexOf(name) + 1) };
+      fragments.push(`fragment ${name} on ${on} { ${selectionSet(schema.getType(on), 1, fragmentCtx)} }`);
+      for (const s of fragmentCtx.spread) queue.push(s);
+    }
+    const text = [...bodies.map((b) => b.body), ...fragments].join(" ");
+    const variables = args([text.includes("$v") ? "$v: Boolean! = true" : "", text.includes("$l") ? "$l: String" : ""]);
+    docs.push([...bodies.map((b) => `${b.op} ${b.name}${variables} { ${b.body} }`), ...fragments].join("\n"));
+  }
+  return docs;
+};
+
+// ---------------------------------------------------------------------------
 // Turning documents and the schema into TLA+ data
 
 const str = (s) => JSON.stringify(String(s));
@@ -708,7 +1162,8 @@ const schemaToTla = (g, schema) => {
     }
     return `[name |-> ${str(t.name)}, wrappers |-> ${seq(wrappers.map(str))}]`;
   };
-  const input = (a) => `[type |-> ${ref(a.type)}, hasDefault |-> ${bool(a.defaultValue !== undefined)}]`;
+  // graphql-js 17 keeps a default in `default`, 16 in `defaultValue`.
+  const input = (a) => `[type |-> ${ref(a.type)}, hasDefault |-> ${bool(a.defaultValue !== undefined || a.default !== undefined)}]`;
   const types = Object.values(schema.getTypeMap())
     .filter((t) => !t.name.startsWith("__"))
     .map((t) => {
@@ -903,6 +1358,146 @@ const typenameCollides = (doc) => {
   return found;
 };
 
+// Incremental delivery: what the discrepancies below look for.
+const directiveOf = (node, name) => (node.directives ?? []).find((d) => d.name.value === name);
+const argumentOf = (directive, name) => directive.arguments?.find((a) => a.name.value === name)?.value;
+const operationsOf = (doc, type) => doc.definitions.filter((d) => d.kind === "OperationDefinition" && d.operation === type);
+
+// The fragment spreads ForbidDeferStream meets at an operation's root, each
+// with whether its name was visited before it and whether its fragment is
+// defined.
+const rootSpreads = (doc, op) => {
+  const fragments = fragmentsOf(doc);
+  const visited = new Set();
+  const out = [];
+  const visit = (set) => {
+    for (const s of set.selections) {
+      if (s.kind === "InlineFragment") visit(s.selectionSet);
+      if (s.kind !== "FragmentSpread") continue;
+      const name = s.name.value;
+      out.push({ spread: s, visited: visited.has(name), defined: fragments.has(name) });
+      if (visited.has(name)) continue;
+      visited.add(name);
+      if (fragments.has(name)) visit(fragments.get(name).selectionSet);
+    }
+  };
+  visit(op.selectionSet);
+  return out;
+};
+// Every "defer@mutation" or "defer@subscription" in `subjects` comes with a
+// root spread of that operation type that provides @defer and passes `test`.
+const deferredRootSpreads = (doc, subjects, test) =>
+  subjects.every((subject) => {
+    const [name, type] = subject.split("@");
+    return name === "defer" && operationsOf(doc, type).some((op) => rootSpreads(doc, op).some((x) => directiveOf(x.spread, "defer") && test(x)));
+  });
+
+const isDeferOrStream = (n) => n.kind === "Directive" && (n.name.value === "defer" || n.name.value === "stream");
+// A @defer or @stream whose `if` is a literal other than true or false, and
+// an @include with no `if`. No document here has both, so that each
+// explains its own discrepancy.
+const hasOtherLiteralIf = (n) => isDeferOrStream(n) && !["BooleanValue", "Variable", undefined].includes(argumentOf(n, "if")?.kind);
+const isIncludeWithoutIf = (n) => n.kind === "Directive" && n.name.value === "include" && argumentOf(n, "if") === undefined;
+// A label that is a literal, and not a String or null.
+const isOtherLabel = (value) => value !== undefined && !["StringValue", "NullValue", "Variable"].includes(value.kind);
+// Whether a label that is a literal, and not a String or null, is given
+// twice, which is when the reference alone finds labels that aren't unique.
+const otherLabelTwice = (doc) => {
+  const labels = [];
+  walk(doc, (n) => {
+    const label = isDeferOrStream(n) ? argumentOf(n, "label") : undefined;
+    if (isOtherLabel(label)) labels.push(graphql17.print(label));
+  });
+  return labels.some((label, i) => labels.indexOf(label) !== i);
+};
+const labelVariables = (doc) => {
+  const names = [];
+  walk(doc, (n) => {
+    const label = isDeferOrStream(n) ? argumentOf(n, "label") : undefined;
+    if (label?.kind === "Variable") names.push(label.name.value);
+  });
+  return names;
+};
+
+// "Type.field" for each @stream that isn't on a field: the field definition
+// graphql-js has in scope there.
+const streamsOffFields = (doc) => {
+  const typeInfo = new graphql17.TypeInfo(incrementalSchema);
+  const out = new Set();
+  graphql17.visit(
+    doc,
+    graphql17.visitWithTypeInfo(typeInfo, {
+      Directive(node, _key, _parent, _path, ancestors) {
+        const owner = ancestors.findLast((a) => !Array.isArray(a));
+        if (node.name.value === "stream" && owner.kind !== "Field" && typeInfo.getFieldDef() && typeInfo.getParentType()) {
+          out.add(`${typeInfo.getParentType()}.${typeInfo.getFieldDef().name}`);
+        }
+      },
+    }),
+  );
+  return out;
+};
+
+// Whether the proposal's FieldsInSetCanMerge compares two fields of one
+// response name of which one is streamed: the pairs of each selection set,
+// and of each mergedSet of two fields whose parent types are equal or not
+// both object types. It only serves to tell which of graphql-js's stream
+// conflicts the text doesn't have (streams-below-exclusive-fields), so it
+// follows the text to any depth and not Validation.tla's MergeFuel: a pair
+// it is already comparing, which fragments that spread themselves under a
+// field come back to, adds nothing.
+const streamsOverlapByText = (doc) => {
+  const g = graphql17;
+  const schema = incrementalSchema;
+  const fragments = fragmentsOf(doc);
+  const fieldsIn = (set, parent, visited, out) => {
+    for (const s of set.selections) {
+      if (s.kind === "Field") out.set(s, parent);
+      else if (s.kind === "InlineFragment") fieldsIn(s.selectionSet, s.typeCondition ? schema.getType(s.typeCondition.name.value) : parent, visited, out);
+      else if (!visited.has(s.name.value) && fragments.has(s.name.value)) {
+        const fragment = fragments.get(s.name.value);
+        fieldsIn(fragment.selectionSet, schema.getType(fragment.typeCondition.name.value), new Set([...visited, s.name.value]), out);
+      }
+    }
+    return out;
+  };
+  const typeOf = (node, parent) => {
+    const definition = parent && "getFields" in parent ? parent.getFields()[node.name.value] : undefined;
+    return definition ? g.getNamedType(definition.type) : undefined;
+  };
+  const subfields = (node, parent, out) => (node.selectionSet ? fieldsIn(node.selectionSet, typeOf(node, parent), new Set(), out) : out);
+  const ids = new Map();
+  const idOf = (x) => ids.get(x) ?? ids.set(x, ids.size).get(x);
+  const compared = new Set();
+  const overlap = (fields) => {
+    const list = [...fields];
+    for (const [a, parentA] of list) {
+      for (const [b, parentB] of list) {
+        if (a === b || (a.alias ?? a.name).value !== (b.alias ?? b.name).value) continue;
+        if (directiveOf(a, "stream") || directiveOf(b, "stream")) return true;
+        const mayBothApply = parentA === parentB || !g.isObjectType(parentA) || !g.isObjectType(parentB);
+        if (!mayBothApply) continue;
+        const pair = [[idOf(a), idOf(parentA)], [idOf(b), idOf(parentB)]].map((x) => x.join(":")).sort().join(" ");
+        if (compared.has(pair)) continue;
+        compared.add(pair);
+        if (overlap(subfields(b, parentB, subfields(a, parentA, new Map())))) return true;
+      }
+    }
+    return false;
+  };
+  const typeInfo = new g.TypeInfo(schema);
+  let found = false;
+  g.visit(
+    doc,
+    g.visitWithTypeInfo(typeInfo, {
+      SelectionSet(node) {
+        found ||= overlap(fieldsIn(node, typeInfo.getParentType(), new Set(), new Map()));
+      },
+    }),
+  );
+  return found;
+};
+
 const DISCREPANCIES = [
   {
     id: "no-operation-type-existence",
@@ -986,6 +1581,78 @@ const DISCREPANCIES = [
     rule: "FieldSelectionMerging",
     text: "graphql-js only finds field definitions through getFields(), which has no __typename, so it never compares __typename's type (String!) in SameResponseShape: `a: __typename` merges with `a: score` (Int) on another object type.",
     applies: (c) => c.missing.length === 0 && typenameCollides(c.doc),
+  },
+  // Incremental delivery: where graphql-js 17.1.0 differs from the text of
+  // graphql-spec's incremental-integration branch at 506e6b2101cc.
+  {
+    id: "root-spread-visited-before-defer",
+    kind: "incremental",
+    rule: "DeferAndStreamDirectivesAreUsedOnValidRootField",
+    text: "On the integration branch a fragment spread at a mutation's or subscription's root \"must not provide the `@defer` directive\" before visitedFragments is looked at. graphql-js 17 looks at visitedFragments first, as graphql-spec#1110 at 045e193 has it, so a second spread of a fragment may provide @defer.",
+    applies: (c) => c.missing.length === 0 && deferredRootSpreads(c.doc, c.extra, (x) => x.visited),
+  },
+  {
+    id: "root-spread-undefined-fragment",
+    kind: "incremental",
+    rule: "DeferAndStreamDirectivesAreUsedOnValidRootField",
+    text: "\"{selection} must not provide the `@defer` directive\" also comes before \"If no such {fragment} exists\". graphql-js 17 only looks for @defer on a spread whose fragment is defined. §5.5.2.1 rejects the document either way.",
+    applies: (c) => c.missing.length === 0 && deferredRootSpreads(c.doc, c.extra, (x) => !x.defined),
+  },
+  {
+    id: "subscription-if-other-literal",
+    kind: "incremental",
+    rule: "DeferAndStreamDirectivesAreUsedInValidOperations",
+    text: "The reference reads the `if` of a @defer or @stream in a subscription as one that \"must not be the boolean value {true}\" (the formal text says {false}, against its own explanatory text), so null or any other literal passes this rule and fails §5.6.1. graphql-js 17 takes only `false` or a variable.",
+    applies: (c) =>
+      c.extra.length === 0 &&
+      !some(c.doc, isIncludeWithoutIf) &&
+      c.missing.every((name) => some(c.doc, (n) => n.name?.value === name && hasOtherLiteralIf(n))),
+  },
+  {
+    id: "subscription-include-without-if",
+    kind: "incremental",
+    rule: "DeferAndStreamDirectivesAreUsedInValidOperations",
+    text: "A selection is passed over when it provides @include \"and the `if` argument on that directive is not the boolean value {true}\", which an `if` that isn't there is not. graphql-js 17 passes over a selection whose @skip has no `if`, but not one whose @include has none. §5.4.3 rejects the document either way.",
+    applies: (c) => c.extra.length === 0 && some(c.doc, isIncludeWithoutIf) && !some(c.doc, hasOtherLiteralIf),
+  },
+  {
+    id: "label-not-a-string",
+    kind: "incremental",
+    rule: "DeferAndStreamDirectiveLabelsAreUnique",
+    text: "\"{label} must not be a variable\": a label that is an Int, an enum value or a list is no variable, and is a value like any other in {labelValues}. graphql-js 17 reports every label that isn't a String literal as not static, and doesn't compare it. §5.6.1 rejects the document either way.",
+    applies: (c) =>
+      c.extra.every((s) => s === "unique" && otherLabelTwice(c.doc)) &&
+      c.missing.every((s) => some(c.doc, (n) => isDeferOrStream(n) && `@${n.name.value}(label:)` === s && isOtherLabel(argumentOf(n, "label")))) &&
+      some(c.doc, (n) => isDeferOrStream(n) && isOtherLabel(argumentOf(n, "label"))),
+  },
+  {
+    id: "label-variable-twice",
+    kind: "incremental",
+    rule: "DeferAndStreamDirectiveLabelsAreUnique",
+    text: "A variable label breaks \"{label} must not be a variable\" and is then added to {labelValues}, so a second `label: $l` also breaks \"{label} must not be present in {labelValues}\". graphql-js 17 stops at the first. The document is invalid either way.",
+    applies: (c) =>
+      c.missing.length === 0 &&
+      c.extra.length === 1 &&
+      c.extra[0] === "unique" &&
+      labelVariables(c.doc).some((name, i, names) => names.indexOf(name) !== i),
+  },
+  {
+    id: "stream-not-on-a-field",
+    kind: "incremental",
+    rule: "StreamDirectivesAreUsedOnListFields",
+    text: "A @stream on a fragment has no \"unwrapped nullable type of {adjacent}\"; §5.7.2 rejects it. graphql-js 17 checks the field definition in scope where the directive is written, so it reports the field around such a fragment when that field isn't a list.",
+    applies: (c) => c.extra.length === 0 && c.missing.every((s) => streamsOffFields(c.doc).has(s)),
+  },
+  {
+    id: "streams-below-exclusive-fields",
+    kind: "incremental",
+    rule: "FieldSelectionMerging",
+    text: "HasNoOverlappingStreams is asked of each pair FieldsInSetCanMerge compares, and FieldsInSetCanMerge(mergedSet) is only asked \"If the parent types of {fieldA} and {fieldB} are equal or if either is not an Object Type\". So the selection sets of fields on two object types are never compared for streams. graphql-js 17 compares them, as it compares the fields themselves (which the text does too).",
+    applies: (c) =>
+      c.extra.length === 0 &&
+      c.messages.length > 0 &&
+      c.messages.every((m) => /subfields/.test(m) && /overlapping stream directives/.test(m) && !/differing arguments|are different fields|conflicting types/.test(m)) &&
+      !streamsOverlapByText(c.doc),
   },
 ];
 
@@ -1168,8 +1835,16 @@ const oneOfField = (doc, objectField) => {
   return found;
 };
 
-const explain = (c, discrepancies = DISCREPANCIES) =>
-  discrepancies.find((d) => d.rule === c.rule && (!d.versions || d.versions.includes(c.version)) && d.applies(c));
+// A discrepancy with a `kind` explains only cases of that kind; one without
+// explains a case of any kind.
+const explain = (c) =>
+  DISCREPANCIES.find(
+    (d) =>
+      d.rule === c.rule &&
+      (d.kind === undefined || d.kind === c.kind) &&
+      (!d.versions || d.versions.includes(c.version)) &&
+      d.applies(c),
+  );
 
 // ---------------------------------------------------------------------------
 // Running tla-ts
@@ -1192,7 +1867,9 @@ const pool = async (items, lanes, worker) => {
 
 // One shard: its documents, its cases and its controls. Prints, for each
 // case and control the reference disagrees with, the reference's violations.
-const shardModule = (name, schemaTla, docs, cases, controls) => `---- MODULE ${name} ----
+const SEPTEMBER_2026 = { name: "september2026", ref: "Check(c.rule, Schema, Docs[c.doc])", also: "" };
+
+const shardModule = (name, schemaTla, docs, cases, controls, kind) => `---- MODULE ${name} ----
 EXTENDS Validation
 
 Schema == ${schemaTla}
@@ -1202,21 +1879,23 @@ Docs == ${seq(docs.map((d) => d.tla))}
 \\* [doc, rule, js16, js17]: the violations graphql-js 16 and 17 reported.
 Cases == ${seq(cases.map((c) => `[doc |-> ${c.doc}, rule |-> ${str(c.rule)}, js16 |-> ${setOf(c.js16)}, js17 |-> ${setOf(c.js17)}]`))}
 
-\\* [doc, rule, expected]: violations that are wrong for the document.
-Controls == ${seq(controls.map((c) => `[doc |-> ${c.doc}, rule |-> ${str(c.rule)}, expected |-> ${setOf(c.expected)}]`))}
+\\* [doc, rule, expected, unswitched]: violations that are wrong for the
+\\* document, or (unswitched) for the document without any proposal.
+Controls == ${seq(controls.map((c) => `[doc |-> ${c.doc}, rule |-> ${str(c.rule)}, expected |-> ${setOf(c.expected)}, unswitched |-> ${bool(Boolean(c.unswitched))}]`))}
 
-Ref(c) == Check(c.rule, Schema, Docs[c.doc])
+Ref(c) == ${kind.ref}
+RefOf(c) == IF c.unswitched THEN CheckWith(c.rule, Schema, Docs[c.doc], {}) ELSE Ref(c)
 
 Invalid == {i \\in DOMAIN Cases : Ref(Cases[i]) # Cases[i].js16 \\/ Ref(Cases[i]) # Cases[i].js17}
-Accepted == {i \\in DOMAIN Controls : Ref(Controls[i]) = Controls[i].expected}
+Accepted == {i \\in DOMAIN Controls : RefOf(Controls[i]) = Controls[i].expected}
 
 ASSUME \\A i \\in Invalid : PrintT(<<"ref", i, Ref(Cases[i])>>)
 ASSUME PrintT(<<"accepted controls", Accepted>>)
-ASSUME PrintT(<<"done", Len(Cases)>>)
+${kind.also}ASSUME PrintT(<<"done", Len(Cases)>>)
 ====
 `;
 
-const runShards = async (validationSource, schemaTla, docs, cases, controls, shards) => {
+const runShards = async (validationSource, schemaTla, docs, cases, controls, shards, kind = SEPTEMBER_2026) => {
   const dir = mkdtempSync(join(tmpdir(), "validation-"));
   try {
     writeFileSync(join(dir, "Validation.tla"), validationSource);
@@ -1240,6 +1919,7 @@ const runShards = async (validationSource, schemaTla, docs, cases, controls, sha
           chunk.map((d) => docs[d]),
           caseIndices.map((i) => ({ ...cases[i], doc: local.get(cases[i].doc) })),
           controlIndices.map((i) => ({ ...controls[i], doc: local.get(controls[i].doc) })),
+          kind,
         ),
       );
       writeFileSync(join(dir, `${name}.cfg`), "INIT Init\nNEXT Next\n");
@@ -1252,7 +1932,9 @@ const runShards = async (validationSource, schemaTla, docs, cases, controls, sha
       const accepted = (output.match(/<<\s*"accepted controls",\s*\{([^}]*)\}\s*>>/)?.[1] ?? "")
         .split(",").map((s) => Number(s.trim())).filter(Boolean).map((i) => controlIndices[i - 1]);
       const error = done ? undefined : output.split("\n").filter((l) => /Error|error/.test(l)).slice(0, 8).join("\n") || output.slice(-2000);
-      return { refs, accepted, error };
+      // What the kind's own ASSUME printed (`also`), when it has one.
+      const also = output.match(/<<\s*"also",\s*(TRUE|FALSE)\s*>>/)?.[1];
+      return { refs, accepted, error, also };
     });
     const refs = new Map();
     const accepted = [];
@@ -1262,14 +1944,14 @@ const runShards = async (validationSource, schemaTla, docs, cases, controls, sha
       accepted.push(...r.accepted);
       if (r.error) errors.push(r.error);
     }
-    return { refs, accepted, errors };
+    return { refs, accepted, errors, also: results.every((r) => (kind.also ? r.also === "TRUE" : r.also !== "FALSE")) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 };
 
 // Compares one run's disagreements with the documented discrepancies.
-const analyse = (docs, cases, refs, rules, { versions = VERSIONS, discrepancies = DISCREPANCIES } = {}) => {
+const analyse = (docs, cases, refs, rules, kind = SEPTEMBER_2026, versions = VERSIONS) => {
   const unexplained = [];
   const witnessed = new Map();
   for (const [i, ref] of refs) {
@@ -1278,16 +1960,18 @@ const analyse = (docs, cases, refs, rules, { versions = VERSIONS, discrepancies 
       const js = graphql.version === "16.15.0" ? c.js16 : c.js17;
       if (JSON.stringify(js) === JSON.stringify(ref)) continue;
       const d = {
+        kind: kind.name,
         rule: c.rule,
         version: graphql.version,
         js,
         ref,
         extra: ref.filter((s) => !js.includes(s)),
         missing: js.filter((s) => !ref.includes(s)),
+        messages: c.messages ?? [],
         doc: docs[c.doc].ast,
         text: docs[c.doc].text,
       };
-      const discrepancy = explain(d, discrepancies);
+      const discrepancy = explain(d);
       if (discrepancy) {
         const list = witnessed.get(discrepancy.id) ?? [];
         list.push(d);
@@ -1295,7 +1979,10 @@ const analyse = (docs, cases, refs, rules, { versions = VERSIONS, discrepancies 
       } else unexplained.push(d);
     }
   }
-  const missing = discrepancies.filter((d) => rules.has(d.rule) && !witnessed.has(d.id));
+  // The discrepancies of this kind that no case witnessed.
+  const missing = DISCREPANCIES.filter(
+    (d) => (d.kind ?? SEPTEMBER_2026.name) === kind.name && rules.has(d.rule) && !witnessed.has(d.id),
+  );
   return { unexplained, witnessed, missing };
 };
 
@@ -1395,9 +2082,9 @@ const docsByIndex = [undefined, ...docs];
 
 // Negative controls: for each rule, a case whose violations are dropped, and
 // a case given the violations graphql-js reported for another document.
-const controlsFor = (cases) => {
+const negativeControls = (rules, cases) => {
   const controls = [];
-  for (const rule of RULES) {
+  for (const rule of rules) {
     const forRule = cases.filter((c) => c.rule === rule.id && JSON.stringify(c.js16) === JSON.stringify(c.js17));
     const flagged = forRule.filter((c) => c.js16.length > 0 && !c.js16.some((s) => s.startsWith("!") || s.startsWith("?")));
     const clean = forRule.filter((c) => c.js16.length === 0);
@@ -1413,7 +2100,7 @@ const controlsFor = (cases) => {
   }
   return controls;
 };
-const controls = controlsFor(cases);
+const controls = negativeControls(RULES, cases);
 
 const shards = Math.max(1, Math.min(8, availableParallelism() - 1));
 const validationSource = readFileSync(join(root, "specs/Validation.tla"), "utf8");
@@ -1478,6 +2165,135 @@ if (!failed) {
 }
 
 // ---------------------------------------------------------------------------
+// Incremental delivery (@defer and @stream), on graphql-js 17 alone
+
+const INCREMENTAL = {
+  name: "incremental",
+  ref: "CheckWith(c.rule, Schema, Docs[c.doc], {IncrementalDelivery})",
+  // graphql-js 17's own definitions of the two, as the reference's data.
+  also: `ASSUME PrintT(<<"also", (${schemaToTla(graphql17, incrementalSchema)}).directives["defer"] = DeferDirective
+  /\\ (${schemaToTla(graphql17, incrementalSchema)}).directives["stream"] = StreamDirective>>)\n`,
+};
+const INCREMENTAL_VERSIONS = [graphql17];
+const incrementalFamilies = {
+  roots: incrementalRoots(),
+  operations: incrementalOperations(),
+  labels: incrementalLabels(),
+  lists: incrementalLists(),
+  overlaps: incrementalOverlaps(),
+  placement: incrementalPlacement(),
+  random: incrementalRandom(Math.round(RANDOM_DOCUMENTS / 3), SEED + 3000),
+};
+const incrementalDocs = [undefined];
+const incrementalCounts = {};
+let incrementalUnparsable = 0;
+{
+  const seenHere = new Set();
+  for (const [family, texts] of Object.entries(incrementalFamilies)) {
+    let count = 0;
+    for (const text of texts) {
+      let ast;
+      try {
+        ast = graphql17.parse(text, { noLocation: true });
+      } catch {
+        incrementalUnparsable++;
+        continue;
+      }
+      const key = graphql17.print(ast);
+      if (seenHere.has(key)) continue;
+      seenHere.add(key);
+      incrementalDocs.push({ family, text: key, ast, tla: documentToTla(ast) });
+      count++;
+    }
+    incrementalCounts[family] = count;
+  }
+}
+const incrementalCases = [];
+for (let d = 1; d < incrementalDocs.length; d++) {
+  for (const rule of INCREMENTAL_RULES) {
+    const { subjects, messages } = jsSubjects(graphql17, rule, incrementalDocs[d].ast, incrementalSchema);
+    incrementalCases.push({ doc: d, rule: rule.id, js16: subjects, js17: subjects, messages });
+  }
+}
+// The controls above, and the switch: documents of the overlaps family
+// whose fields graphql-js 17 can't merge, and can once their @stream
+// directives are taken out, given to the reference without the proposal,
+// where September 2026 has no such conflict.
+const incrementalControls = negativeControls(INCREMENTAL_RULES, incrementalCases);
+const mergingRule = INCREMENTAL_RULES.find((r) => r.id === "FieldSelectionMerging");
+const withoutStreams = (ast) => graphql17.visit(ast, { Directive: (node) => (node.name.value === "stream" ? null : undefined) });
+const streamsOnly = incrementalCases.filter(
+  (c) =>
+    c.rule === mergingRule.id &&
+    incrementalDocs[c.doc].family === "overlaps" &&
+    c.js17.length > 0 &&
+    jsSubjects(graphql17, mergingRule, withoutStreams(incrementalDocs[c.doc].ast), incrementalSchema).subjects.length === 0,
+);
+for (const c of [streamsOnly[0], streamsOnly[Math.floor(streamsOnly.length / 2)], streamsOnly.at(-1)].filter(Boolean)) {
+  incrementalControls.push({ name: "FieldSelectionMerging: overlapping streams without the proposal", doc: c.doc, rule: c.rule, expected: c.js17, unswitched: true });
+}
+// The schema is graphql-js's without its two directives; the reference adds
+// its own.
+const incrementalSchemaTla = `WithIncrementalDelivery(${schemaToTla(graphql17, incrementalBase)})`;
+const incrementalRules = new Set(INCREMENTAL_RULES.map((r) => r.id));
+
+console.log("\nIncremental delivery (@defer and @stream, a proposal)");
+console.log(`  ${incrementalDocs.length - 1} documents (${Object.entries(incrementalCounts).map(([f, n]) => `${f} ${n}`).join(", ")}), ${incrementalUnparsable} unparsable skipped`);
+console.log(`  ${incrementalCases.length} cases (${INCREMENTAL_RULES.length} rules × ${incrementalDocs.length - 1} documents) on graphql-js ${graphql17.version}, ${incrementalControls.length} negative controls`);
+console.log(`  documents graphql-js rejects, per rule: ${INCREMENTAL_RULES.map((r) => `${r.id} ${incrementalCases.filter((c) => c.rule === r.id && c.js17.length > 0).length}`).join(", ")}`);
+
+const incrementalBaseline = await runShards(validationSource, incrementalSchemaTla, incrementalDocs, incrementalCases, incrementalControls, shards, INCREMENTAL);
+if (incrementalBaseline.errors.length > 0) {
+  console.log(`✗ tla-ts failed:\n${incrementalBaseline.errors.join("\n")}`);
+  process.exit(1);
+}
+{
+  const outcome = analyse(incrementalDocs, incrementalCases, incrementalBaseline.refs, incrementalRules, INCREMENTAL, INCREMENTAL_VERSIONS);
+  const count = [...outcome.witnessed.values()].reduce((n, l) => n + l.length, 0) + outcome.unexplained.length;
+  let failedHere = false;
+  for (const d of DISCREPANCIES.filter((d) => outcome.witnessed.has(d.id))) {
+    const list = outcome.witnessed.get(d.id);
+    const example = smallest(list);
+    console.log(`! ${d.rule} on graphql-js ${graphql17.version} (${list.length} cases): ${d.text}`);
+    console.log(`    e.g. ${example.text.replace(/\s+/g, " ")}`);
+    console.log(`    reference ${JSON.stringify(example.ref)}, graphql-js ${example.version} ${JSON.stringify(example.js)}`);
+  }
+  const byRuleHere = new Map();
+  for (const u of outcome.unexplained) byRuleHere.set(u.rule, [...(byRuleHere.get(u.rule) ?? []), u]);
+  for (const [rule, list] of byRuleHere) {
+    console.log(`✗ ${rule} ${graphql17.version}: ${list.length} unexplained disagreements`);
+    for (const u of VERBOSE ? list : [smallest(list)]) {
+      console.log(`    ${u.text.replace(/\s+/g, " ")}`);
+      console.log(`    reference ${JSON.stringify(u.ref)}, graphql-js ${JSON.stringify(u.js)}`);
+    }
+    failedHere = true;
+  }
+  for (const d of outcome.missing) {
+    console.log(`✗ documented discrepancy no longer witnessed: ${d.id}`);
+    failedHere = true;
+  }
+  const indexHere = new Map(incrementalCases.map((c, i) => [`${c.doc} ${c.rule}`, i]));
+  const real = incrementalControls.filter((c) => c.unswitched || !incrementalBaseline.refs.has(indexHere.get(`${c.doc} ${c.rule}`)));
+  for (const i of incrementalBaseline.accepted.filter((i) => real.includes(incrementalControls[i]))) {
+    console.log(`✗ the reference accepts a negative control: ${incrementalControls[i].name}`);
+    console.log(`    ${incrementalDocs[incrementalControls[i].doc].text.replace(/\s+/g, " ")}`);
+    failedHere = true;
+  }
+  if (!incrementalBaseline.also) {
+    console.log("✗ the reference's @defer or @stream definition differs from graphql-js 17's");
+    failedHere = true;
+  }
+  if (!failedHere) {
+    console.log(`✓ every case agrees with the reference, or is one of ${outcome.witnessed.size} documented discrepancies (${count} disagreements)`);
+    console.log(`✓ every negative control is rejected (${real.length} controls over ${new Set(real.map((c) => c.rule)).size} rules, ${real.filter((c) => c.unswitched).length} of them without the proposal)`);
+    console.log("✓ the reference's @defer and @stream definitions are graphql-js 17's");
+  }
+  failed ||= failedHere;
+}
+
+// The mutants of the proposal's rules, each against the cases of its rules.
+const { default: INCREMENTAL_MUTANTS } = await import(new URL("../specs/validation-incremental-delivery.mutants.mjs", import.meta.url));
+
 // Fragment arguments (graphql-spec#1081): the same comparison over the
 // proposal's documents and schema, on graphql-js 17 alone. A case's js16
 // repeats js17, so that the shard's module keeps its shape.
@@ -1514,15 +2330,15 @@ for (const [d, doc] of proposalDocs.entries()) {
   }
 }
 const proposalDocsByIndex = [undefined, ...proposalDocs];
-const proposalControls = controlsFor(proposalCases);
+const proposalControls = negativeControls(RULES, proposalCases);
 const proposalSchemaTla = proposal.schemaToTla(graphql17, proposalSchema);
-const proposalDiscrepancies = [...PROPOSAL_DISCREPANCIES, ...DISCREPANCIES.filter((d) => !d.versions || d.versions.includes(graphql17.version))];
-// Only the proposal's own discrepancies must still be witnessed here: the
-// others are September 2026's, which the cases above witness.
-const proposalAnalysis = (cases, refs, rules) => {
-  const outcome = analyse(proposalDocsByIndex, cases, refs, rules, { versions: [graphql17], discrepancies: proposalDiscrepancies });
-  return { ...outcome, missing: outcome.missing.filter((d) => PROPOSAL_DISCREPANCIES.includes(d)) };
-};
+// A kind of its own, as the incremental delivery proposal has: its
+// discrepancies explain only this batch's cases, and only they must still
+// be witnessed by it. September 2026's, which have no kind, explain a case
+// of any batch, and the cases above witness them.
+const FRAGMENT_ARGUMENTS = { name: "fragmentArguments", ref: SEPTEMBER_2026.ref, also: "" };
+DISCREPANCIES.push(...PROPOSAL_DISCREPANCIES.map((d) => ({ ...d, kind: FRAGMENT_ARGUMENTS.name })));
+const proposalAnalysis = (cases, refs, rules) => analyse(proposalDocsByIndex, cases, refs, rules, FRAGMENT_ARGUMENTS, [graphql17]);
 console.log(`  ${proposalDocs.length} documents with fragment variables or spread arguments, ${proposalCases.length} cases on graphql-js ${graphql17.version}, ${proposalControls.length} negative controls`);
 const proposalFiring = RULES.map((r) => `${r.id} ${proposalCases.filter((c) => c.rule === r.id && c.js17.length > 0).length}`);
 console.log(`  documents graphql-js rejects, per rule: ${proposalFiring.join(", ")}`);
@@ -1533,7 +2349,7 @@ else {
   const { unexplained, witnessed, missing } = proposalAnalysis(proposalCases, proposalBaseline.refs, allRules);
   const disagreements = [...witnessed.values()].reduce((n, l) => n + l.length, 0) + unexplained.length;
   let proposalFailed = false;
-  for (const d of proposalDiscrepancies.filter((d) => witnessed.has(d.id))) {
+  for (const d of DISCREPANCIES.filter((d) => witnessed.has(d.id))) {
     const list = witnessed.get(d.id);
     const example = smallest(list);
     console.log(`! ${d.rule} on graphql-js ${example.version} (${list.length} cases): ${d.text}`);
@@ -1593,6 +2409,30 @@ if (MUTANTS && !failed) {
     if (!ok) failed = true;
   });
 
+  console.log("\nMutants of the incremental delivery proposal");
+  const planted = INCREMENTAL_MUTANTS.filter((m) => m.rules);
+  const incrementalResults = await pool(planted, Math.max(1, Math.floor(shards / 2)), async (mutant) => {
+    if (!validationSource.includes(mutant.find)) return { ok: false, detail: `can't find: ${mutant.find}` };
+    const source = validationSource.replace(mutant.find, mutant.replace);
+    const rules = new Set(mutant.rules);
+    const mutantCases = incrementalCases.filter((c) => rules.has(c.rule));
+    const result = await runShards(source, incrementalSchemaTla, incrementalDocs, mutantCases, [], 2, INCREMENTAL);
+    if (result.errors.length > 0) return { ok: false, detail: `tla-ts failed: ${result.errors[0].split("\n")[0]}` };
+    const outcome = analyse(incrementalDocs, mutantCases, result.refs, rules, INCREMENTAL, INCREMENTAL_VERSIONS);
+    const caught = outcome.unexplained.length + outcome.missing.length;
+    return {
+      ok: caught > 0,
+      detail: caught > 0
+        ? `${outcome.unexplained.length} unexplained disagreements, ${outcome.missing.length} discrepancies no longer witnessed${result.also ? "" : ", and the definitions differ from graphql-js 17's"}`
+        : "the differential still passes",
+    };
+  });
+  planted.forEach((mutant, i) => {
+    const { ok, detail } = incrementalResults[i];
+    console.log(`${ok ? "✓" : "✗"} ${mutant.name} (${mutant.rules.join(", ")}): ${detail}`);
+    if (!ok) failed = true;
+  });
+  console.log(`  ${INCREMENTAL_MUTANTS.length - planted.length} more are caught only by Validation.tla's examples (npm run check:specs)`);
 }
 
 if (MUTANTS && proposalOk) {

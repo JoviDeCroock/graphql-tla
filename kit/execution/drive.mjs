@@ -5,6 +5,14 @@
 // `settle`, until the adapter reports the response. What happened becomes a
 // case: the trace of calls and settles up to the response, and the response.
 //
+// A fixture with @defer or @stream (the incremental delivery proposal,
+// graphql-spec#1110, for adapters with `incremental-defer` or
+// `incremental-stream`) may be answered with an incremental stream: the
+// `response` is its initial result, and the kit goes on settling resolvers
+// while the adapter reports each later result as an `update`, until `done`.
+// The case then also has `incremental`: where in the trace each result
+// arrived, and how the stream ended.
+//
 // With `subscription-stream`, a subscription can also run as a stream the
 // kit drives (runStream): the kit's source stream emits events, completes,
 // fails, or the kit cancels the response stream, per a scenario. Each
@@ -13,6 +21,7 @@
 
 import * as graphql from "graphql17";
 import { rawLine } from "../adapter.mjs";
+import { INCREMENTAL_DEFER, INCREMENTAL_STREAM } from "../fixtures.mjs";
 import { duplicateKeys } from "../ndjson.mjs";
 
 const NULL = { kind: "null" };
@@ -23,6 +32,17 @@ const UNCOERCIBLE = { kind: "uncoercible" };
 const STREAM_FAILED = Symbol("stream failed");
 const NO_RESPONSE = Symbol("no response");
 const RESPONSES = new Set(["response", "stream-error", "no-response"]);
+
+// Whether a response to this fixture starts an incremental stream: the
+// fixture has @defer or @stream, and the response is an initial incremental
+// stream result (§7 of the proposal: it "must contain entries with keys
+// data, pending, and hasNext"), told from an execution result by either of
+// the entries only it has.
+const isMap = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const usesIncremental = (fixture) => fixture.requires.some((c) => c === INCREMENTAL_DEFER || c === INCREMENTAL_STREAM);
+export const startsIncrementalStream = (fixture, response) => usesIncremental(fixture) && isMap(response) && ("hasNext" in response || "pending" in response);
+const lateUpdate = (message) =>
+  `an update for execution ${message.id}, whose incremental stream had ended or gone quiet for too long: ${JSON.stringify(message.response)}`;
 
 // The type named in a call, against the fixture's schema.
 const typeOf = (fixture, name) => {
@@ -230,9 +250,17 @@ export class Driver {
   // With nothing pending and no response yet, waits up to `timeout`.
   async drain(id, run) {
     for (;;) {
-      const quiet = run.response === undefined && run.pending.length === 0 ? this.timeout : this.grace;
+      // With nothing to settle, the kit waits: for the response, or for an
+      // incremental stream to go on.
+      const streaming = run.incremental !== undefined && run.incremental.ended === undefined;
+      const quiet = (run.response === undefined || streaming) && run.pending.length === 0 ? this.timeout : this.grace;
       const message = await this.adapter.next(this.idle ? this.timeout : quiet);
       if (message === null) {
+        if (!this.idle && run.response !== undefined && streaming && run.pending.length === 0) {
+          // An incremental stream that neither goes on nor ends.
+          run.incremental.ended = "stalled";
+          return;
+        }
         if (!this.idle && (run.response !== undefined || run.pending.length > 0)) return;
         throw new Error(`${run.fixture.id}: no response and no pending resolver after ${this.timeout} ms`);
       }
@@ -242,6 +270,9 @@ export class Driver {
         if (this.finished.has(message.id) && RESPONSES.has(message.type)) {
           throw new Error(`a second response for execution ${message.id}: ${JSON.stringify(message.response)}`);
         }
+        // Nor may an incremental stream go on once it ended, or once the
+        // kit gave it up as stalled: that result would go ungraded.
+        if (this.finished.has(message.id) && message.type === "update") throw new Error(lateUpdate(message));
         continue;
       }
       if (message.type === "idle") return;
@@ -254,7 +285,20 @@ export class Driver {
         run.calls.add(message.call);
         const path = message.path.map(String);
         run.pending.push({ call: message.call, path, type: typeOf(run.fixture, message.returnType) });
-        if (run.response === undefined) run.trace.push(callEvent(message, path, 0));
+        if (run.response === undefined || streaming) run.trace.push(callEvent(message, path, 0));
+      } else if (streaming && message.type === "update") {
+        // A later result of an incremental stream, and where in the trace
+        // it arrived.
+        const repeated = repeatedKeys(message);
+        run.incremental.updates.push({ at: run.trace.length, response: message.response, ...(repeated.length ? { duplicateKeys: repeated } : {}) });
+      } else if (message.type === "update" && run.response !== undefined && run.incremental === undefined && usesIncremental(run.fixture) && isMap(run.response)) {
+        // The response had neither hasNext nor pending, and results follow
+        // it all the same: it is read as a stream, and the format check
+        // says what its initial result lacks.
+        run.incremental = { at: run.responseAt, updates: [{ at: run.trace.length, response: message.response }], ended: undefined };
+      } else if (streaming && (message.type === "done" || message.type === "stream-error")) {
+        run.incremental.ended = message.type === "done" ? "done" : "error";
+        if (message.type === "stream-error") run.incremental.message = String(message.message ?? "");
       } else if (RESPONSES.has(message.type)) {
         if (run.response !== undefined) {
           throw new Error(`${run.fixture.id}: a second response for one execution: ${JSON.stringify(message)}`);
@@ -267,6 +311,10 @@ export class Driver {
         if (message.type === "no-response") run.noResponse = String(message.message ?? "");
         run.response = { response: message.response, "stream-error": STREAM_FAILED, "no-response": NO_RESPONSE }[message.type];
         if (message.type === "response") run.duplicateKeys = repeatedKeys(message);
+        run.responseAt = run.trace.length;
+        if (message.type === "response" && startsIncrementalStream(run.fixture, message.response)) {
+          run.incremental = { at: run.trace.length, updates: [], ended: undefined };
+        }
       } else {
         throw new Error(`${run.fixture.id}: unexpected message ${JSON.stringify(message)}`);
       }
@@ -282,6 +330,7 @@ export class Driver {
       if (RESPONSES.has(message.type) && this.finished.has(message.id)) {
         throw new Error(`a second response for execution ${message.id}: ${JSON.stringify(message.response)}`);
       }
+      if (message.type === "update" && this.finished.has(message.id)) throw new Error(lateUpdate(message));
     }
   }
 
@@ -312,8 +361,16 @@ export class Driver {
     this.adapter.send(this.executeMessage(id, fixture, event));
     await this.drain(id, run);
     let steps = 0;
-    while (run.response === undefined) {
-      if (run.pending.length === 0) throw new Error(`${fixture.id}: no response and no pending resolver`);
+    // Until the response, and for an incremental stream until it ends. When
+    // nothing is left to settle and the adapter is idle, a stream that
+    // hasn't ended never will.
+    const open = () => run.response === undefined || (run.incremental !== undefined && run.incremental.ended === undefined);
+    while (open()) {
+      if (run.pending.length === 0) {
+        if (run.response === undefined) throw new Error(`${fixture.id}: no response and no pending resolver`);
+        run.incremental.ended = "stalled";
+        break;
+      }
       if (++steps > 1000) throw new Error(`${fixture.id}: runaway execution`);
       const [next] = run.pending.splice(choose(run.pending.length, "which"), 1);
       const outcome = this.outcomeFor(fixture, next, choose, "o:");
@@ -334,6 +391,7 @@ export class Driver {
         : run.response === NO_RESPONSE
           ? { noResponse: run.noResponse }
           : { response: run.response, ...(run.duplicateKeys?.length ? { duplicateKeys: run.duplicateKeys } : {}) }),
+      ...(run.incremental ? { incremental: run.incremental } : {}),
     };
   }
 

@@ -9,8 +9,13 @@
 (*             mutation, in order; empty for other operations              *)
 (*   data      the response's data, as Reference's json                    *)
 (*   errors    the response's error paths, in order                        *)
+(*                                                                         *)
+(* A case answered with an incremental stream (@defer and @stream, the     *)
+(* proposal graphql-spec#1110) is [fixture, settles, payloads] instead:    *)
+(* what settled, in order, and each result of the stream as                *)
+(* Incremental.tla reads it. Verdict tells the two apart.                  *)
 (***************************************************************************)
-EXTENDS Reference, Fixtures
+EXTENDS Incremental, Fixtures
 
 \* Whether the position at `path` of declared type `type`, selected by
 \* `fields`, may still raise an execution error that propagates to its
@@ -99,4 +104,20 @@ EntriesText(entries, i) ==
 ExpectedText(c) ==
   LET result == ExecuteQuery(Fixtures[c.fixture], c.outcomes) IN
   IF result.kind = "pending" THEN "(incomplete)" ELSE JsonText(result.json)
+
+\* An incremental stream's case, the clauses of Incremental!StreamClauses it
+\* breaks, and the data its initial result should have had, given the
+\* @defer and @stream the stream says the service acted on.
+IsStream(c) == "payloads" \in DOMAIN c
+
+StreamExpectedText(c) ==
+  LET result == InitialResult(Ctx(Fixtures[c.fixture],
+                                  OutcomesAfter(c.settles, c.payloads[1].after),
+                                  PlanOf(c.payloads)))
+  IN IF result.kind = "pending" THEN "(incomplete)" ELSE JsonText(result.json)
+
+Verdict(c) ==
+  IF IsStream(c) THEN FailedStreamClauses(Fixtures[c.fixture], c.settles, c.payloads) ELSE Failures(c)
+
+VerdictText(c) == IF IsStream(c) THEN StreamExpectedText(c) ELSE ExpectedText(c)
 ====

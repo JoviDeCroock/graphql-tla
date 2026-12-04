@@ -11,15 +11,32 @@
 // fixtures those count under its INFO check: nothing a proposal's fixture
 // finds can fail a check that cites a released section.
 
-import { FRAGMENT_ARGUMENTS } from "../fixtures.mjs";
+import { FRAGMENT_ARGUMENTS, INCREMENTAL_DEFER, INCREMENTAL_STREAM } from "../fixtures.mjs";
 
 const ALWAYS_KEPT = ["protocol", "callsOnce", "callsSelected", "callsReachable"];
 const CALLS_WITH_A_SECTION = ["mutationFieldsOnce", "calledSerially", "parentValue"];
 
 // `check` is the INFO check, `when` starts a finding's summary, `what`
 // names the feature in the fixture's note, and `keeps` are the checks that
-// stay their own in such a fixture.
+// stay their own in such a fixture. A fixture counts under the first that
+// applies: one with @stream under incrementalStream, with or without
+// @defer, and one with @defer under incrementalDefer, with or without
+// fragment arguments.
 export const OUTSIDE_SPEC = [
+  {
+    check: "incrementalStream",
+    applies: (fixture) => Boolean(fixture?.requires?.includes(INCREMENTAL_STREAM)),
+    when: "with @stream",
+    what: "the incremental delivery proposal, graphql-spec#1110",
+    keeps: new Set(ALWAYS_KEPT),
+  },
+  {
+    check: "incrementalDefer",
+    applies: (fixture) => Boolean(fixture?.requires?.includes(INCREMENTAL_DEFER)),
+    when: "with @defer",
+    what: "the incremental delivery proposal, graphql-spec#1110",
+    keeps: new Set(ALWAYS_KEPT),
+  },
   {
     check: "disabledPropagation",
     applies: (fixture) => fixture?.errorPropagation === false,

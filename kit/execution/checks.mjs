@@ -451,4 +451,24 @@ export const CHECKS = [
     basis:
       "Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, whose CollectFields coerces a fragment spread's arguments into fragment variables (CoerceArgumentValues with the fragment's variable definitions), reads @skip and @include through GetScopedVariableValues, where a fragment's variable hides the operation's variable of the same name, and keeps each collected field with the fragment variables it was selected under (field details). Every failure of the response (its data and errors) in a fixture that uses them counts here, never against a spec section, and never fails the run. Where a spread's arguments can't be coerced while a field's sub-selection is collected, the proposal's §6.4.4 has the error \"raised at the response position whose value is being completed\", and none of that selection set's fields executed. The reference takes the proposal's text at the commit docs/fragment-arguments.md names, and that page lists where the text leaves a choice. Protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, mutationFieldsOnce, calledSerially) keep their own checks.",
   },
+  // Outside the spec: every failure of the response in a fixture with
+  // @defer or @stream counts here instead of against its own check.
+  {
+    id: "incrementalDefer",
+    level: "INFO",
+    spec: [],
+    requires: ["incremental-defer"],
+    title: "With @defer, deferred fragments come as an incremental stream the proposal graphql-spec#1110 allows",
+    basis:
+      "Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has @defer. It is a proposal, graphql-spec#1110, in which a service may answer a query that has the directive with an incremental stream: an initial result without the deferred fragments' fields, then results that add them, each under the id of a pending notice. A service may also ignore the directive, and then the response is one execution result, graded as any other. Incremental.tla says which streams the proposal allows for what the resolvers did (docs/incremental-delivery.md): each piece of data is what its fields complete to, and the pending notices, incremental results, completion notices and hasNext fit together. Every failure of the response in a fixture with @defer and no @stream counts here, as the clause it breaks, never against a spec section, and never fails the run. Protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, parentValue) keep their own checks.",
+  },
+  {
+    id: "incrementalStream",
+    level: "INFO",
+    spec: [],
+    requires: ["incremental-stream"],
+    title: "With @stream, a list's later items come as an incremental stream the proposal graphql-spec#1110 allows",
+    basis:
+      "Not a GraphQL rule: no release has @stream. It is part of the proposal graphql-spec#1110, whose execution section doesn't specify it yet, so the reference reads it from the directive's definition and the response format: the list comes with at least initialCount items, the rest as incremental list results in order, an error that would null the list fails the stream instead, and the stream is completed. Every failure of the response in a fixture with @stream (with or without @defer) counts here, as the clause it breaks, never against a spec section, and never fails the run. A service may ignore the directive. Protocol problems and the checks on calls keep their own checks.",
+  },
 ];

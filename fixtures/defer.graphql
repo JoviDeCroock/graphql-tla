@@ -1,0 +1,40 @@
+# Outside every release: @defer (the incremental delivery proposal,
+# graphql-spec#1110). `name` is selected inside and outside the deferred
+# fragment, so it comes once, with the initial result. `profile` is only
+# inside. An error at `handle` propagates through `profile`, out of the
+# fragment's data, so the fragment fails: the client keeps `me`, which it
+# already has, and gets none of the fragment's fields. An error at `bio`
+# stays inside the fragment's data. If `id` raises, `me` is null and
+# nothing is deferred. A service may also ignore the directive and answer
+# with one execution result. The fixture cites no section, and the kit
+# reports its failures under the informational incrementalDefer check.
+# maxListLength: 0
+
+type Query {
+  me: User
+}
+
+type User {
+  id: ID!
+  name: String
+  profile: Profile!
+}
+
+type Profile {
+  handle: String!
+  bio: String
+}
+
+query {
+  me {
+    id
+    name
+    ... @defer(label: "Profile") {
+      name
+      profile {
+        handle
+        bio
+      }
+    }
+  }
+}

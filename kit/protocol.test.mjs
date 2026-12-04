@@ -135,7 +135,7 @@ const RUNS = [
     kit: ["--random", "4", "--no-exhaustive"],
     expect: {
       kit: ["execute", "settle", "end", "source", "cancel"],
-      adapter: ["hello", "call", "response", "idle", "done", "stream-error", "source-cancelled"],
+      adapter: ["hello", "call", "response", "idle", "update", "done", "stream-error", "source-cancelled"],
     },
   },
   {

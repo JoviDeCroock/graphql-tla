@@ -1,7 +1,8 @@
 // Turns each fixtures/<id>.graphql (a schema plus one query and its
 // fragments) into data the specs can read:
 //
-//   specs/lib/fixtures.ts  for the executor in specs/execution.ts
+//   specs/lib/fixtures.ts  for the executor in specs/execution.ts (without
+//                          the fixtures that use @defer or @stream)
 //   specs/Fixtures.tla     for the hand-written reference in specs/Reference.tla
 //
 // Both are generated from the same parsed document, so the executor and the
@@ -18,7 +19,12 @@
 // variables, and spread arguments that are true, false, null or a variable.
 // That is all @skip and @include can read, and field arguments aren't part
 // of this data.
-// and the kit reads `# invalidResults: true` and `# spec: 6.3.2, 3.8` (the
+// A fixture may also use @defer and @stream (the incremental delivery
+// proposal, graphql-spec#1110): in a query, each with a label no other has
+// (at most one @defer and one @stream may go without), an `if` that is
+// true, false or a variable, and for @stream a literal initialCount of 0 or
+// more.
+// The kit also reads `# invalidResults: true` and `# spec: 6.3.2, 3.8` (the
 // sections a fixture exercises, for the conformance sheet). kit/fixtures.mjs
 // expands variants the same way (fixtureVariants), so a variant is an
 // ordinary fixture everywhere: in the kit, the reference and the executor.
@@ -55,13 +61,51 @@ const typeRef = (node) =>
 
 const ABSENT = { kind: "absent", value: false, variable: "" };
 
-const directive = (node, name) => {
-  const found = node.directives?.find((d) => d.name.value === name);
-  if (!found) return ABSENT;
-  const arg = found.arguments.find((a) => a.name.value === "if").value;
+// A directive's `if` argument: ABSENT without one.
+const condition = (found) => {
+  const arg = found.arguments.find((a) => a.name.value === "if")?.value;
+  if (!arg) return ABSENT;
   return arg.kind === Kind.VARIABLE
     ? { kind: "variable", value: false, variable: arg.name.value }
     : { kind: "literal", value: arg.value, variable: "" };
+};
+
+const directive = (node, name) => {
+  const found = node.directives?.find((d) => d.name.value === name);
+  return found ? condition(found) : ABSENT;
+};
+
+// @defer and @stream (the incremental delivery proposal, graphql-spec#1110).
+// `if` is ABSENT when the argument isn't given (its default is true), and
+// `label` is "" without one. A label is a string literal ("Defer And Stream
+// Directive Labels Are Unique": "label must not be a variable"), and the
+// specs read only a literal initialCount.
+const NO_DEFER = { present: false, if: ABSENT, label: "" };
+const NO_STREAM = { present: false, if: ABSENT, label: "", initialCount: 0 };
+
+const labelOf = (file, found) => {
+  const arg = found.arguments.find((a) => a.name.value === "label")?.value;
+  if (!arg || arg.kind === Kind.NULL) return "";
+  if (arg.kind !== Kind.STRING || arg.value === "") throw new Error(`${file}: the label of @${found.name.value} must be a string that isn't empty`);
+  return arg.value;
+};
+
+const deferOf = (file, node) => {
+  const found = node.directives?.find((d) => d.name.value === "defer");
+  if (!found) return NO_DEFER;
+  if (node.kind === Kind.FIELD) throw new Error(`${file}: @defer on the field ${node.name.value}`);
+  return { present: true, if: condition(found), label: labelOf(file, found) };
+};
+
+const streamOf = (file, node) => {
+  const found = node.directives?.find((d) => d.name.value === "stream");
+  if (!found) return NO_STREAM;
+  if (node.kind !== Kind.FIELD) throw new Error(`${file}: @stream on a fragment`);
+  const count = found.arguments.find((a) => a.name.value === "initialCount")?.value;
+  if (count && (count.kind !== Kind.INT || Number(count.value) < 0)) {
+    throw new Error(`${file}: the initialCount of @stream on ${node.name.value} must be an integer literal of 0 or more`);
+  }
+  return { present: true, if: condition(found), label: labelOf(file, found), initialCount: count ? Number(count.value) : 0 };
 };
 
 // A Boolean value as the specs hold it: "true", "false" or "null".
@@ -116,6 +160,8 @@ const selections = (file, selectionSet) =>
     skip: directive(node, "skip"),
     include: directive(node, "include"),
     arguments: spreadArguments(file, node),
+    defer: deferOf(file, node),
+    stream: streamOf(file, node),
     selectionSet: selections(file, node.selectionSet),
   }));
 
@@ -210,17 +256,42 @@ const readVariant = (file, id, headerVariables) => {
     }
   }
 
-  // A fixture is outside the spec in one way (kit/execution/outside.mjs
-  // reports it under one informational check), so fragment arguments don't
-  // go with error propagation off.
+  // @defer and @stream: the specs tell two of them apart by label, and a
+  // pending notice from its directive by label and path, so every label is
+  // unique ("Defer And Stream Directive Labels Are Unique") and at most one
+  // @defer and one @stream has none. They model them in queries only.
+  const incremental = [];
+  const directivesIn = (list) => {
+    for (const selection of list) {
+      if (selection.defer.present) incremental.push(`defer:${selection.defer.label}`);
+      if (selection.stream.present) incremental.push(`stream:${selection.stream.label}`);
+      directivesIn(selection.selectionSet);
+    }
+  };
+  directivesIn(rootSelections);
+  for (const fragment of Object.values(fragments)) directivesIn(fragment.selectionSet);
+  const labels = incremental.map((d) => d.slice(d.indexOf(":") + 1)).filter(Boolean);
+  if (new Set(labels).size !== labels.length) throw new Error(`${file}: two @defer or @stream directives share a label`);
+  if (new Set(incremental).size !== incremental.length) throw new Error(`${file}: more than one @defer, or more than one @stream, without a label`);
+  if (incremental.length > 0 && operation.operation !== "query") {
+    throw new Error(`${file}: @defer and @stream in a ${operation.operation}; the specs model them in queries only`);
+  }
+  if (incremental.length > 0 && (operation.directives ?? []).some((d) => d.name.value === "experimental_disableErrorPropagation")) {
+    throw new Error(`${file}: @defer and @stream without error propagation; the specs don't model the two together`);
+  }
+
+  // A fixture's failures count under one informational check
+  // (kit/execution/outside.mjs), and none says both of fragment arguments
+  // and error propagation off.
   const usesFragmentArguments =
     Object.values(fragments).some((f) => (f.variableDefinitions ?? []).length > 0) || /\.\.\.\s*[_A-Za-z][_0-9A-Za-z]*\s*\(/.test(text.replace(/#.*$/gm, ""));
   if (usesFragmentArguments && (operation.directives ?? []).some((d) => d.name.value === "experimental_disableErrorPropagation")) {
-    throw new Error(`${file}: fragment arguments with error propagation off: a fixture is outside the spec in one way only`);
+    throw new Error(`${file}: fragment arguments with error propagation off: no informational check covers the two together`);
   }
 
   return {
     id,
+    incremental: incremental.length > 0,
     data: {
       schema: {
         query: schema.getQueryType()?.name ?? "",
@@ -246,6 +317,8 @@ const readVariant = (file, id, headerVariables) => {
 
 const MAPS = new Set(["types", "fields", "fragments", "variables"]);
 const SETS = new Set(["possibleTypes"]);
+// Records that print on one line though they hold a record (`if`).
+const INLINE = new Set(["defer", "stream"]);
 const pad = (depth) => "  ".repeat(depth);
 // Small records with only simple values print on one line.
 const isFlat = (value) =>
@@ -270,7 +343,7 @@ const toTs = (value, key, depth) => {
     if (value.every((v) => typeof v !== "object")) return JSON.stringify(value);
     return `[\n${value.map((v) => `${pad(depth + 1)}${toTs(v, "", depth + 1)},`).join("\n")}\n${pad(depth)}]`;
   }
-  if (typeof value === "object" && isFlat(value)) {
+  if (typeof value === "object" && (isFlat(value) || INLINE.has(key))) {
     return `{ ${Object.entries(value).map(([k, v]) => `${k}: ${toTs(v, k, depth)}`).join(", ")} }`;
   }
   if (typeof value === "object") {
@@ -295,7 +368,7 @@ const toTla = (value, key, depth) => {
     if (value.every((v) => typeof v !== "object")) return `<<${value.map((v) => toTla(v, "", depth)).join(", ")}>>`;
     return `<<\n${value.map((v) => `${pad(depth + 1)}${toTla(v, "", depth + 1)}`).join(",\n")}\n${pad(depth)}>>`;
   }
-  if (typeof value === "object" && isFlat(value)) {
+  if (typeof value === "object" && (isFlat(value) || INLINE.has(key))) {
     return `[${Object.entries(value).map(([k, v]) => `${k} |-> ${toTla(v, k, depth)}`).join(", ")}]`;
   }
   if (typeof value === "object") {
@@ -316,13 +389,20 @@ const fixtures = readdirSync(fixturesDir)
 
 const note = "Generated by scripts/generate-fixtures.mjs from fixtures/*.graphql. Don't edit.";
 
+// The executor in specs/execution.ts ignores @defer and @stream, as the
+// proposal lets a service do, so to it a fixture that uses them is an
+// ordinary query that exercises nothing its other fixtures don't. It runs
+// the rest. The reference has every fixture: specs/IncrementalIgnored.tla
+// checks, on all of them, that ignoring the directives is September 2026.
+const executed = fixtures.filter((f) => !f.incremental);
+
 const ts = `// ${note}
 import type { Fixture, Fragment, TypeDef, TypeRef } from "./graphql";
 
-export type FixtureId = ${fixtures.map((f) => JSON.stringify(f.id)).join(" | ")};
+export type FixtureId = ${executed.map((f) => JSON.stringify(f.id)).join(" | ")};
 
 export const FIXTURES: Record<FixtureId, Fixture> = {
-${fixtures.map((f) => `  ${f.id}: ${toTs(f.data, "", 1)},`).join("\n")}
+${executed.map((f) => `  ${f.id}: ${toTs(f.data, "", 1)},`).join("\n")}
 };
 `;
 

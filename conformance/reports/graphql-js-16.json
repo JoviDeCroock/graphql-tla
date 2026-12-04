@@ -30,14 +30,14 @@
     "validate"
   ],
   "provenance": {
-    "kit": "d6288c77f311",
+    "kit": "5da0837604bb",
     "date": "2026-12-04",
     "strict": true,
     "random": 1500,
     "seed": 1,
     "exhaustive": true
   },
-  "checkerSelfTest": "passed (91 negative controls)",
+  "checkerSelfTest": "passed (142 negative controls)",
   "cases": {
     "submitted": 42304,
     "distinct": 6484,
@@ -1018,6 +1018,32 @@
       "status": "untested",
       "cases": 0,
       "failing": 0
+    },
+    {
+      "id": "incrementalDefer",
+      "title": "With @defer, deferred fragments come as an incremental stream the proposal graphql-spec#1110 allows",
+      "level": "INFO",
+      "requires": [
+        "incremental-defer"
+      ],
+      "spec": [],
+      "basis": "Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has @defer. It is a proposal, graphql-spec#1110, in which a service may answer a query that has the directive with an incremental stream: an initial result without the deferred fragments' fields, then results that add them, each under the id of a pending notice. A service may also ignore the directive, and then the response is one execution result, graded as any other. Incremental.tla says which streams the proposal allows for what the resolvers did (docs/incremental-delivery.md): each piece of data is what its fields complete to, and the pending notices, incremental results, completion notices and hasNext fit together. Every failure of the response in a fixture with @defer and no @stream counts here, as the clause it breaks, never against a spec section, and never fails the run. Protocol problems and the checks on calls (callsOnce, callsSelected, callsReachable, parentValue) keep their own checks.",
+      "status": "untested",
+      "cases": 0,
+      "failing": 0
+    },
+    {
+      "id": "incrementalStream",
+      "title": "With @stream, a list's later items come as an incremental stream the proposal graphql-spec#1110 allows",
+      "level": "INFO",
+      "requires": [
+        "incremental-stream"
+      ],
+      "spec": [],
+      "basis": "Not a GraphQL rule: no release has @stream. It is part of the proposal graphql-spec#1110, whose execution section doesn't specify it yet, so the reference reads it from the directive's definition and the response format: the list comes with at least initialCount items, the rest as incremental list results in order, an error that would null the list fails the stream instead, and the stream is completed. Every failure of the response in a fixture with @stream (with or without @defer) counts here, as the clause it breaks, never against a spec section, and never fails the run. A service may ignore the directive. Protocol problems and the checks on calls keep their own checks.",
+      "status": "untested",
+      "cases": 0,
+      "failing": 0
     }
   ],
   "findings": [
@@ -1255,6 +1281,126 @@
       "status": "pass",
       "cases": 1524,
       "failing": 0
+    },
+    {
+      "id": "defer",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferFragmentArguments",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs fragment-arguments, incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferIf_on",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferIf_off",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferLate",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferList",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferNested",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferOverlap",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferPaths",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferRevisit",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferSpreads",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalDefer, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "deferStream",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer, incremental-stream",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalStream, except protocol problems and the checks on resolver calls"
     },
     {
       "id": "directives_kept",
@@ -1763,6 +1909,66 @@
       "status": "pass",
       "cases": 1532,
       "failing": 0
+    },
+    {
+      "id": "stream",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-stream",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalStream, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "streamIf_on",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-stream",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalStream, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "streamIf_off",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-stream",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalStream, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "streamInDefer",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer, incremental-stream",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalStream, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "streamItems",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-defer, incremental-stream",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalStream, except protocol problems and the checks on resolver calls"
+    },
+    {
+      "id": "streamNonNull",
+      "spec": [],
+      "status": "skipped",
+      "reason": "needs incremental-stream",
+      "cases": 0,
+      "failing": 0,
+      "informational": 0,
+      "note": "outside the spec (the incremental delivery proposal, graphql-spec#1110): its failures are informational, under incrementalStream, except protocol problems and the checks on resolver calls"
     },
     {
       "id": "subscription",

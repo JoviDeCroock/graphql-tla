@@ -1,0 +1,25 @@
+# Outside every release: @defer (graphql-spec#1110) under a list. One
+# directive defers a fragment for each item, so each item has a pending
+# notice of its own, with the item's path. `title` is Non-Null: an error
+# there fails that item's fragment and leaves the others alone. The fixture
+# cites no section, and the kit reports its failures under the
+# informational incrementalDefer check.
+# maxListLength: 2
+
+type Query {
+  posts: [Post]
+}
+
+type Post {
+  id: ID!
+  title: String!
+}
+
+query {
+  posts {
+    id
+    ... on Post @defer(label: "Title") {
+      title
+    }
+  }
+}

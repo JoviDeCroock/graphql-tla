@@ -13,6 +13,8 @@
     "error-propagation-off",
     "fragment-arguments",
     "idle",
+    "incremental-defer",
+    "incremental-stream",
     "introspect",
     "invalid-results",
     "mutation",
@@ -32,8 +34,8 @@
     "validate"
   ],
   "provenance": {
-    "kit": "047373eef58a",
-    "date": "2026-11-28",
+    "kit": "bb03e102ca68",
+    "date": "2026-11-29",
     "strict": true,
     "vectors": 505,
     "graded": 501,
