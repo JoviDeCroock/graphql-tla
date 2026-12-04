@@ -32,19 +32,28 @@
     "validate"
   ],
   "provenance": {
-    "kit": "047373eef58a",
-    "date": "2026-11-28",
+    "kit": "30d0d1d676e4",
+    "date": "2026-12-04",
     "strict": true,
     "vectors": 3370,
     "graded": 3357,
     "skipped": {
       "unspecified": 13
+    },
+    "outside": {
+      "fragment-arguments": {
+        "vectors": 604,
+        "graded": 602,
+        "skipped": {
+          "unspecified": 2
+        }
+      }
     }
   },
-  "checkerSelfTest": "passed (15 negative controls)",
+  "checkerSelfTest": "passed (27 negative controls)",
   "cases": {
-    "submitted": 3357,
-    "distinct": 3357,
+    "submitted": 3959,
+    "distinct": 3959,
     "malformed": 0
   },
   "adapterProblems": 0,
@@ -679,6 +688,23 @@
       },
       "note": "invalid (their text): 1; invalid (their literal values or their text): 4",
       "basis": "FieldsInSetCanMerge: \"fieldA and fieldB must have identical sets of arguments\", without defining identical. The arguments can be compared by their literal values (the reference), by their text, or by their coerced values (defaults included)."
+    },
+    {
+      "id": "fragmentArguments",
+      "title": "With fragment arguments, a document is valid exactly when it breaks none of the proposal's validation rules (graphql-spec#1081)",
+      "level": "INFO",
+      "requires": [
+        "fragment-arguments"
+      ],
+      "spec": [],
+      "basis": "The proposal's changes to §5: SameArguments and SameVariableScope in Field Selection Merging and the check of two spreads of one fragment, Argument Names, Argument Uniqueness and Required Arguments for a spread's arguments, Values of Correct Type for them and for a fragment variable's default, Variable Uniqueness and Variables Are Input Types for a fragment's variables, and All Variable Uses Defined, All Variables Used and All Variable Usages Are Allowed with a fragment's variables in scope. Each vector is asked with \"fragmentArguments\": true, and its verdict is Validation.tla's. Vectors the proposal's text doesn't settle are asked and only counted, by the reading the answer follows. Not a GraphQL rule: no release (October 2021, September 2025, September 2026) has fragment arguments. They are a proposal, graphql-spec#1081, taken here at commit dfd8475; docs/fragment-arguments.md lists the readings the reference takes and the gaps in the proposal's text. Every wrong answer and every crash on one of these vectors counts here, never against a spec section, and never fails the run.",
+      "status": "fail",
+      "cases": 602,
+      "failing": 18,
+      "observed": {
+        "invalid (the arguments as written (the reference))": 2
+      },
+      "note": "invalid (the arguments as written (the reference)): 2"
     }
   ],
   "findings": [
@@ -740,6 +766,144 @@
           "errors": []
         },
         "expected": "invalid: AllVariableUsagesAreAllowed [\"cat\"]"
+      }
+    },
+    {
+      "checks": [
+        "fragmentArguments"
+      ],
+      "rules": [
+        "ArgumentUniqueness"
+      ],
+      "summary": "with fragment arguments, §5.4.2 Argument Uniqueness isn't enforced: accepts documents that break only this rule",
+      "cases": 9,
+      "fixtures": {
+        "argumentUniqueness": 9
+      },
+      "fixture": "argumentUniqueness",
+      "example": {
+        "input": "FA-ArgumentUniqueness-6: { ...F(x: 1, x: 1) } fragment F($x: Int) on Query { echo(int: $x) }",
+        "response": {
+          "valid": true,
+          "errors": []
+        },
+        "expected": "invalid: ArgumentUniqueness [\"x\"]"
+      }
+    },
+    {
+      "checks": [
+        "fragmentArguments"
+      ],
+      "rules": [
+        "VariableUniqueness"
+      ],
+      "summary": "with fragment arguments, §5.8.1 Variable Uniqueness isn't enforced: accepts documents that break only this rule",
+      "cases": 5,
+      "fixtures": {
+        "variableUniqueness": 5
+      },
+      "fixture": "variableUniqueness",
+      "example": {
+        "input": "FA-VariableUniqueness-2: { ...F } fragment F($x: Int, $x: Int) on Query { echo(int: $x) }",
+        "response": {
+          "valid": true,
+          "errors": []
+        },
+        "expected": "invalid: VariableUniqueness [\"x\"]"
+      }
+    },
+    {
+      "checks": [
+        "fragmentArguments"
+      ],
+      "hint": [
+        "AllVariableUsagesAreAllowed"
+      ],
+      "summary": "with fragment arguments, rejects documents the proposal's rules allow; their invalid siblings break §5.8.5 All Variable Usages Are Allowed",
+      "cases": 2,
+      "fixtures": {
+        "allVariableUsagesAreAllowed": 2
+      },
+      "fixture": "allVariableUsagesAreAllowed",
+      "problem": "Variable \"$v\" of type \"Int\" used in position expecting type \"Int!\".",
+      "example": {
+        "input": "FA-AllVariableUsagesAreAllowed-valid-19: query Q($v: Int) { ...F(x: $v) } fragment F($x: Int! = 1) on Query { need(req: $x) }",
+        "response": {
+          "valid": false,
+          "errors": [
+            {
+              "message": "Variable \"$v\" of type \"Int\" used in position expecting type \"Int!\".",
+              "locations": [
+                {
+                  "line": 1,
+                  "column": 9
+                },
+                {
+                  "line": 1,
+                  "column": 28
+                }
+              ]
+            }
+          ]
+        },
+        "expected": "valid"
+      }
+    },
+    {
+      "checks": [
+        "fragmentArguments"
+      ],
+      "rules": [
+        "AllVariablesUsed"
+      ],
+      "summary": "with fragment arguments, §5.8.4 All Variables Used isn't enforced: accepts documents that break only this rule",
+      "cases": 1,
+      "fixtures": {
+        "allVariablesUsed": 1
+      },
+      "fixture": "allVariablesUsed",
+      "example": {
+        "input": "FA-AllVariablesUsed-9: { ...F(c: true) } fragment F($c: Boolean) on Query @mark(if: $c) { echo }",
+        "response": {
+          "valid": true,
+          "errors": []
+        },
+        "expected": "invalid: AllVariablesUsed [\"F$c\"]"
+      }
+    },
+    {
+      "checks": [
+        "fragmentArguments"
+      ],
+      "hint": [
+        "DirectivesAreDefined",
+        "DirectivesAreInValidLocations",
+        "DirectivesAreUniquePerLocation"
+      ],
+      "summary": "with fragment arguments, rejects documents the proposal's rules allow; their invalid siblings break §5.7.1 Directives Are Defined, §5.7.2 Directives Are in Valid Locations, §5.7.3 Directives Are Unique per Location",
+      "cases": 1,
+      "fixtures": {
+        "directives": 1
+      },
+      "fixture": "directives",
+      "problem": "Directive \"@once\" may not be used on FRAGMENT_VARIABLE_DEFINITION.",
+      "example": {
+        "input": "FA-DirectivesAreUniquePerLocation-valid-1: { ...F(x: 1) } fragment F($x: Int @once) on Query { echo(int: $x) }",
+        "response": {
+          "valid": false,
+          "errors": [
+            {
+              "message": "Directive \"@once\" may not be used on FRAGMENT_VARIABLE_DEFINITION.",
+              "locations": [
+                {
+                  "line": 2,
+                  "column": 20
+                }
+              ]
+            }
+          ]
+        },
+        "expected": "valid"
       }
     }
   ],
