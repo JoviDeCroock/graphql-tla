@@ -30,7 +30,7 @@
     "validate"
   ],
   "provenance": {
-    "kit": "5da0837604bb",
+    "kit": "2a09a5c6a897",
     "date": "2026-12-04",
     "strict": true,
     "vectors": 3370,
@@ -39,7 +39,7 @@
       "unspecified": 13
     }
   },
-  "checkerSelfTest": "passed (39 negative controls)",
+  "checkerSelfTest": "passed (41 negative controls)",
   "cases": {
     "submitted": 3357,
     "distinct": 3357,

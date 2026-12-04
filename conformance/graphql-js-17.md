@@ -208,8 +208,8 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 - **Cases:** 3737 submitted, 3708 distinct, 0 malformed
 - **Vectors relying on rules after October 2021:** since September 2025, 2 of 130 vectors failing; new in September 2026, 0 of 31 vectors failing
 - **Adapter problems:** none
-- **Checker self-test:** passed (30 negative controls)
-- **Run:** kit 5da0837604bb, 2026-12-04, strict
+- **Checker self-test:** passed (32 negative controls)
+- **Run:** kit 2a09a5c6a897, 2026-12-04, strict
 
 ### Findings
 
@@ -355,8 +355,8 @@ expected: {"ok":true}
 - **Vectors:** 3357 of 3370 graded (not graded: 13 unspecified)
 - **Vectors relying on rules after October 2021:** since September 2025, 2 of 248 vectors failing; new in September 2026, 0 of 3 vectors failing
 - **Adapter problems:** none
-- **Checker self-test:** passed (39 negative controls)
-- **Run:** kit 5da0837604bb, 2026-12-04, strict
+- **Checker self-test:** passed (41 negative controls)
+- **Run:** kit 2a09a5c6a897, 2026-12-04, strict
 
 ### Findings
 
@@ -472,7 +472,7 @@ The shortest case, from `allVariablesUsed`:
 ```
 input:    FA-AllVariablesUsed-9: { ...F(c: true) } fragment F($c: Boolean) on Query @mark(if: $c) { echo }
 response: {"valid":true,"errors":[]}
-expected: invalid: AllVariablesUsed ["F$c"]
+expected: invalid: AllVariablesUsed ["fragment F$c"]
 ```
 
 <a id="validate-finding-8"></a>
@@ -589,8 +589,8 @@ expected: valid
 - **Cases:** 2301 submitted, 2301 distinct, 0 malformed
 - **Vectors relying on rules after October 2021:** since September 2025, 0 of 64 vectors failing; new in September 2026, 0 of 9 vectors failing
 - **Adapter problems:** none
-- **Checker self-test:** passed (38596 negative controls)
-- **Run:** kit 5da0837604bb, 2026-12-04, strict
+- **Checker self-test:** passed (38609 negative controls)
+- **Run:** kit 2a09a5c6a897, 2026-12-04, strict
 
 ### Findings
 
