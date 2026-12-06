@@ -1429,7 +1429,7 @@ Exercised by fixtures, without a check of their own: [§3.6.2](https://spec.grap
 
 ## Not checked by the kit yet
 
-24 sections of 165. The references in [`specs/`](../specs) cover most of them, but are checked against graphql-js only, by the differential scripts (see [What is checked](../README.md#what-is-checked)).
+24 sections of 165. The references in [`specs/`](../specs) cover most of them, but are checked against graphql-js only, by the differential scripts (see [What the references check](../docs/references.md)).
 
 - [§3.4](https://spec.graphql.org/September2026/#sec-Types) Types
 - [§3.4.1](https://spec.graphql.org/September2026/#sec-Wrapping-Types) Wrapping Types

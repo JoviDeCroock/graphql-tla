@@ -317,7 +317,7 @@ const matrix = () => {
   lines.push(
     "## Not checked by the kit yet",
     "",
-    `${plural(uncited.length, "section")} of ${sections.sections.length}. The references in [\`specs/\`](../specs) cover most of them, but are checked against graphql-js only, by the differential scripts (see [What is checked](../README.md#what-is-checked)).`,
+    `${plural(uncited.length, "section")} of ${sections.sections.length}. The references in [\`specs/\`](../specs) cover most of them, but are checked against graphql-js only, by the differential scripts (see [What the references check](../docs/references.md)).`,
     "",
     ...uncited.map((s) => `- ${link(s)} ${s.title}`),
     "",
