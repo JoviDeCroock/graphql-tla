@@ -38,7 +38,9 @@ A good mutant is a bug someone could plausibly write. It is not a negation of th
 
 ## tla-ts's TypeScript
 
-See [tla-ts's guide](https://github.com/aidenybai/tla-ts/blob/main/docs/typescript.md). These points come up in practice:
+`scripts/check.mjs` compiles the specs with tla-ts 0.0.10, installed as `tla-ts-compiler`. It is the last release that turns a spec into a TLA+ module of its own, which the hand-written modules extend. From 0.0.11 on, tla-ts runs a TypeScript file as a JavaScript program, and its tags differ. The checker is the current tla-ts.
+
+See [tla-ts 0.0.10's guide](https://github.com/aidenybai/tla-ts/blob/tla-ts%400.0.10/docs/typescript.md). These points come up in practice:
 
 - **Comments:** write header comments as `/* … */`. tla-ts reads JSDoc tags, so a `/** … */` comment that mentions `@defer` or `@stream` fails with "Unknown tag".
 - **Record keys** must be TLA+ identifiers: `userId`, not `"user.id"`.
@@ -54,5 +56,6 @@ See [tla-ts's guide](https://github.com/aidenybai/tla-ts/blob/main/docs/typescri
 
 ## tla-ts's TLA+ checker
 
+- **`UNION` beside `\cup`, `\cap` or `\`:** parenthesize it, as in `(UNION {…}) \cup T`. They share a precedence level, so SANY reports a precedence conflict for `UNION {…} \cup T`, and so does tla-ts from 0.0.11 on. `S \cup UNION {…}` is fine when nothing follows it.
 - **Mutual recursion:** declare every operator in a recursive cycle in one `RECURSIVE` line, including ones that don't call themselves (`CompleteFields` in `Reference.tla`).
 - **Recursive operators under `[]`:** a temporal property `[](P(vars))` whose `P` reaches a `RECURSIVE` operator overflows the checker's stack while it works out the formula's level. State it as an action property instead, `[][P(vars')]_vars`, which says the same of every state after the first; `RootFieldsAreSerial` in `ExecutionConformance.tla` does this.
