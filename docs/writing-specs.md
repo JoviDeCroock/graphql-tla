@@ -38,7 +38,9 @@ A good mutant is a bug someone could plausibly write. It is not a negation of th
 
 ## tla-ts's TypeScript
 
-See [tla-ts's guide](https://github.com/aidenybai/tla-ts/blob/main/docs/typescript.md). These points come up in practice:
+`scripts/check.mjs` compiles the specs with tla-ts 0.0.10, installed as `tla-ts-compiler`. It is the last release that turns a spec into a TLA+ module of its own, which the hand-written modules extend. From 0.0.11 on, tla-ts runs a TypeScript file as a JavaScript program, and its tags differ. The checker is the current tla-ts. In a checkout, `npx tla` runs that checker; `npx tla-ts` runs 0.0.10's, which comes with the alias.
+
+See [tla-ts 0.0.10's guide](https://github.com/aidenybai/tla-ts/blob/tla-ts%400.0.10/docs/typescript.md). These points come up in practice:
 
 - **Comments:** write header comments as `/* … */`. tla-ts reads JSDoc tags, so a `/** … */` comment that mentions `@defer` or `@stream` fails with "Unknown tag".
 - **Record keys** must be TLA+ identifiers: `userId`, not `"user.id"`.
@@ -54,5 +56,6 @@ See [tla-ts's guide](https://github.com/aidenybai/tla-ts/blob/main/docs/typescri
 
 ## tla-ts's TLA+ checker
 
+- **`UNION`, `SUBSET` or `DOMAIN` before an infix operator:** parenthesize the application, as in `(UNION {…}) \cup T`. From 0.0.11 on, tla-ts gives `UNION` and `SUBSET` the documented precedence 8–8 and `DOMAIN` 9–9, so `UNION {…} \cup T` is a precedence conflict. SANY, TLC's parser, gives all three 10–13 and reads it as `(UNION {…}) \cup T`, as tla-ts 0.0.10 did. The two disagree without an error on `SUBSET 1..2`: tla-ts reads `SUBSET (1..2)`, and SANY reads `(SUBSET 1)..2`. With the parentheses, both read the same. `S \cup UNION {…}` is fine when nothing follows it.
 - **Mutual recursion:** declare every operator in a recursive cycle in one `RECURSIVE` line, including ones that don't call themselves (`CompleteFields` in `Reference.tla`).
-- **Recursive operators under `[]`:** a temporal property `[](P(vars))` whose `P` reaches a `RECURSIVE` operator overflows the checker's stack while it works out the formula's level. State it as an action property instead, `[][P(vars')]_vars`, which says the same of every state after the first; `RootFieldsAreSerial` in `ExecutionConformance.tla` does this.
+- **Recursive operators under `[]`:** tla-ts 0.0.10 overflowed its stack on a temporal property `[](P(vars))` whose `P` reaches a `RECURSIVE` operator, while it worked out the formula's level. 0.0.22 checks it. `RootFieldsAreSerial` in `ExecutionConformance.tla` dates from 0.0.10, so it is an action property, `[][P(vars')]_vars`, which says the same of every state after the first.

@@ -149,8 +149,8 @@ ArgTypeNames(args) == {args[k].type.name : k \in DOMAIN args}
 \* aren't counted: whether they make String and Boolean referenced is one
 \* of the questions that leave an unreferenced built-in scalar unspecified.
 ReferencedTypeNames(S) ==
-  UNION {UNION {{T.fields[k].type.name} \cup ArgTypeNames(T.fields[k].args) : k \in DOMAIN T.fields}
-           \cup ArgTypeNames(T.inputFields) : T \in TS!Range(S.types)}
+  (UNION {(UNION {{T.fields[k].type.name} \cup ArgTypeNames(T.fields[k].args) : k \in DOMAIN T.fields})
+           \cup ArgTypeNames(T.inputFields) : T \in TS!Range(S.types)})
   \cup UNION {ArgTypeNames(S.directives[k].args) : k \in DOMAIN S.directives}
 
 DefinesType(S, name) == \E i \in DOMAIN S.types : S.types[i].name = name
@@ -317,11 +317,11 @@ DirectiveNames(S) == {n \in TS!Range(TS!NamesOf(S.directives)) \cup DOMAIN Built
 Elements(S) ==
   {Element("type", <<S.types[i].name>>) : i \in DOMAIN S.types}
   \cup {Element("type", <<n>>) : n \in TS!BuiltinScalarNames \cap ReferencedTypeNames(S)}
-  \cup UNION {{Element("field", <<T.name, T.fields[k].name>>) : k \in DOMAIN T.fields} : T \in ObjectLike(S)}
-  \cup UNION {UNION {{Element("argument", <<T.name, T.fields[k].name, T.fields[k].args[j].name>>) : j \in DOMAIN T.fields[k].args}
-                     : k \in DOMAIN T.fields} : T \in ObjectLike(S)}
-  \cup UNION {{Element("inputField", <<T.name, T.inputFields[k].name>>) : k \in DOMAIN T.inputFields} : T \in TS!Range(S.types)}
-  \cup UNION {{Element("enumValue", <<T.name, T.values[k].name>>) : k \in DOMAIN T.values} : T \in TS!Range(S.types)}
+  \cup (UNION {{Element("field", <<T.name, T.fields[k].name>>) : k \in DOMAIN T.fields} : T \in ObjectLike(S)})
+  \cup (UNION {UNION {{Element("argument", <<T.name, T.fields[k].name, T.fields[k].args[j].name>>) : j \in DOMAIN T.fields[k].args}
+                     : k \in DOMAIN T.fields} : T \in ObjectLike(S)})
+  \cup (UNION {{Element("inputField", <<T.name, T.inputFields[k].name>>) : k \in DOMAIN T.inputFields} : T \in TS!Range(S.types)})
+  \cup (UNION {{Element("enumValue", <<T.name, T.values[k].name>>) : k \in DOMAIN T.values} : T \in TS!Range(S.types)})
   \cup {Element("directive", <<n>>) : n \in DirectiveNames(S)}
   \cup UNION {{Element("directiveArgument", <<n, a>>) : a \in DirectiveArgNames(S, n)} : n \in DirectiveNames(S)}
 
