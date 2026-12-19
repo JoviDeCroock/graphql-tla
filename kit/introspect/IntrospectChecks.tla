@@ -308,7 +308,7 @@ InputKinds == {"SCALAR", "ENUM", "INPUT_OBJECT"}
 \* implementations (its possibleTypes).
 RefersTo(FS, T) ==
   {T.fields[k].type.name : k \in DOMAIN T.fields}
-  \cup UNION {ArgTypeNames(T.fields[k].args) : k \in DOMAIN T.fields}
+  \cup (UNION {ArgTypeNames(T.fields[k].args) : k \in DOMAIN T.fields})
   \cup ArgTypeNames(T.inputFields)
   \cup Range(T.interfaces) \cup Range(T.members)
   \cup (IF T.kind = "INTERFACE" THEN Implementations(FS, T.name) ELSE {})
@@ -317,7 +317,7 @@ RECURSIVE ReachedFrom(_, _, _)
 ReachedFrom(FS, seen, frontier) ==
   IF frontier = {} THEN seen
   ELSE LET all == seen \cup frontier IN
-       ReachedFrom(FS, all, UNION {RefersTo(FS, TypeNamed(FS, n)) : n \in frontier} \ all)
+       ReachedFrom(FS, all, (UNION {RefersTo(FS, TypeNamed(FS, n)) : n \in frontier}) \ all)
 
 \* The types a client can reach from the root operation types and the
 \* directives' arguments. §4.2.1 says types "must return the set of all
@@ -364,8 +364,8 @@ Problems(S0, B, extraTypes, inc, actual) ==
             [] x \in an -> "added:types"
             [] unreferenced(x) -> "unreferencedTypes"
             [] OTHER -> "types", x) : x \in diff}
-  \cup UNION {TypeProblems(FS, TypeNamed(FS, x), ByName(expected.types, <<x>>), ByName(actual.types, <<x>>)) :
-                x \in (en \cap an) \ badTypes}
+  \cup (UNION {TypeProblems(FS, TypeNamed(FS, x), ByName(expected.types, <<x>>), ByName(actual.types, <<x>>)) :
+                x \in (en \cap an) \ badTypes})
   \cup {P("serviceTypes", x) : x \in badTypes}
   \cup membership
   \cup (IF membership # {} THEN {}

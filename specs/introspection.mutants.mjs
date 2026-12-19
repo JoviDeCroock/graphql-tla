@@ -21,7 +21,7 @@ const mutants = [
   },
   {
     name: "a scalar only referenced by an argument doesn't count as referenced",
-    find: "         \\cup UNION {ArgTypeNames(T.fields[k].args) : k \\in DOMAIN T.fields}\n",
+    find: "         \\cup (UNION {ArgTypeNames(T.fields[k].args) : k \\in DOMAIN T.fields})\n",
     replace: "",
     property: "TypesAreTheNamedTypes",
   },

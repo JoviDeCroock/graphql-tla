@@ -1222,7 +1222,7 @@ ReachesOutputType(S, type, v) ==
                 HasEntry(v, f.name) /\\ ReachesOutputType(S, f.type, Entry(v, f.name).value)
          [] OTHER -> FALSE
 AllInputValues(S) ==
-  UNION {Range(T.inputFields) \\cup UNION {Range(T.fields[k].args) : k \\in DOMAIN T.fields} : T \\in Range(S.types)}
+  (UNION {Range(T.inputFields) \\cup UNION {Range(T.fields[k].args) : k \\in DOMAIN T.fields} : T \\in Range(S.types)})
   \\cup UNION {Range(S.directives[i].args) : i \\in DOMAIN S.directives}
 OutputTypedDefault(S) ==
   \\E v \\in AllInputValues(S) : v.default # <<>> /\\ ReachesOutputType(S, v.type, v.default[1])
@@ -1317,7 +1317,7 @@ DefaultEdges16(S, name) ==
 RECURSIVE DefaultReach16(_, _, _)
 DefaultReach16(S, frontier, seen) ==
   IF frontier = {} THEN seen
-  ELSE LET next == UNION {DefaultEdges16(S, n) : n \\in frontier} \\ seen IN
+  ELSE LET next == (UNION {DefaultEdges16(S, n) : n \\in frontier}) \\ seen IN
        DefaultReach16(S, next, seen \\cup next)
 DefaultTypeCycle16(S) ==
   \\E T \\in InputObjects(S) :
