@@ -191,6 +191,12 @@ const mutants = [
     property: "ExecutionPlansHold",
   },
   {
+    name: "a fragment can't fail before the object its data goes in has come",
+    find: "                         : path \\in ObjectPaths(final, <<>>)}",
+    replace: "                         : path \\in ObjectPaths(data, <<>>)}",
+    property: "ExecutionPlansHold",
+  },
+  {
     name: "a fragment may be completed before its data, if another fragment that shares it brings it later",
     find: "         GroupKeys(last, path, unit) \\subseteq KeysOf(JsonAt(now, path))",
     replace: "         GroupKeys(last, path, unit) \\subseteq KeysOf(JsonAt(final, path))",

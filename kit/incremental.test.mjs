@@ -75,3 +75,19 @@ test("a replay may not differ in what its ids refer to, where a result arrived, 
   other.response.pending[1].path = ["you"];
   assert.notEqual(replayView(other), first);
 });
+
+test("a replay may write the entries of a notice in another order, but not the data's", () => {
+  const notice = (entries) => {
+    const run = runWith(["0", "1"]);
+    run.response.pending[0] = Object.fromEntries(entries);
+    return replayView(run);
+  };
+  const entries = [["id", "0"], ["path", ["me"]], ["label", "Profile"]];
+  assert.equal(notice(entries.toReversed()), notice(entries));
+  const data = (entries) => {
+    const run = runWith(["0", "1"]);
+    run.incremental.updates[0].response.incremental[0].data = Object.fromEntries(entries);
+    return replayView(run);
+  };
+  assert.notEqual(data([["x", 1], ["y", 2]]), data([["y", 2], ["x", 1]]));
+});

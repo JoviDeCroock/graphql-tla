@@ -60,6 +60,13 @@ const breakResponse = (r) =>
       : fault === "wrong-leaf"
         ? JSON.parse(JSON.stringify(r).replace(/"v"/, '"w"'))
         : r;
+// The same for a later result of an incremental stream, whose data and
+// errors are in its entries.
+const breakUpdate = (r) => {
+  const each = (list) => list?.map((e) => ("data" in e || "items" in e || "errors" in e ? breakEntry(e) : e));
+  return { ...r, ...(r.incremental ? { incremental: each(r.incremental) } : {}), ...(r.completed ? { completed: each(r.completed) } : {}) };
+};
+const breakEntry = (e) => ("data" in e ? breakResponse(e) : fault === "reverse-keys" ? ("items" in e ? { ...e, items: reverse(e.items) } : e) : breakResponse(e));
 const send = (message) => process.stdout.write(stringifyLine(message));
 const flush = () => new Promise((done) => setImmediate(done));
 
@@ -298,7 +305,7 @@ const start = (message) => {
       try {
         for await (const update of response.subsequentResults) {
           if (execution.ended) return;
-          send({ type: "update", id, response: JSON.parse(JSON.stringify(update)) });
+          send({ type: "update", id, response: breakUpdate(JSON.parse(JSON.stringify(update))) });
         }
       } catch (error) {
         if (!execution.ended) send({ type: "stream-error", id, message: String(error?.message ?? error) });

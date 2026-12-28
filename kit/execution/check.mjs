@@ -328,6 +328,10 @@ export const DATA_CLAUSES = new Set([
   "pendingCompleted",
   "hasNext",
 ]);
+// completedMatches reads error paths only for a completion notice that has
+// errors, so it counts too for a stream none of whose notices has.
+const countsWithoutPaths = (c, clause) =>
+  DATA_CLAUSES.has(clause) || (clause === "completedMatches" && Boolean(c.payloads) && !c.payloads.some((p) => p.completed.some((n) => n.failed)));
 
 // ---------------------------------------------------------------------------
 // Incremental streams (the incremental delivery proposal, graphql-spec#1110)
@@ -415,11 +419,25 @@ const incrementalFormat = (results, add) => {
 // position that is missing, outside the trace or before an earlier
 // result's would grade the stream against outcomes it didn't have.
 const ENDINGS = ["done", "error", "stalled"];
+// Evaluating a stream recurses over its results and the entries in them, so
+// the checker's stack bounds how many it can be given (it holds 200, not
+// 400). A fixture's stream has a handful.
+const MAX_ENTRIES = 100;
+const entriesIn = (r) => ["pending", "incremental", "completed"].reduce((n, key) => n + (Array.isArray(r?.[key]) ? r[key].length : 0), 0);
+// A result that only says the stream goes on: nothing but hasNext, true.
+const saysNothing = (r) => isMap(r) && r.hasNext === true && Object.keys(r).every((key) => key === "hasNext" || key === "extensions");
+const isKeyPath = (path) => Array.isArray(path) && path.length > 0;
 const recordProblem = (c) => {
   const record = c.incremental;
   if (!isMap(record)) return "the case's incremental entry isn't a map";
   if (c.stream !== undefined) return "the case is both a subscription's stream and an incremental stream";
-  if (!Array.isArray(record.updates) || !record.updates.every(isMap)) return "the case's incremental entry has no list of updates";
+  if (!Array.isArray(record.updates) || !record.updates.every((u) => isMap(u) && "response" in u)) return "the case's incremental entry has no list of updates, each with its response";
+  if (record.updates.some((u) => u.duplicateKeys !== undefined && !(Array.isArray(u.duplicateKeys) && u.duplicateKeys.every(isKeyPath)))) {
+    return "an update of the case's incremental stream has duplicateKeys that aren't a list of paths";
+  }
+  // A result with no entry counts as one, unless it says nothing.
+  const entries = [c.response, ...record.updates.map((u) => u.response)].reduce((n, r) => n + (saysNothing(r) ? 0 : Math.max(1, entriesIn(r))), 0);
+  if (entries > MAX_ENTRIES) return `the case's incremental stream has ${entries} notices and incremental results, more than the ${MAX_ENTRIES} the kit can check`;
   if (!ENDINGS.includes(record.ended)) return `the case's incremental stream has ended ${JSON.stringify(record.ended)}, not one of ${ENDINGS.join(", ")}`;
   let from = 0;
   for (const at of [record.at, ...record.updates.map((u) => u.at)]) {
@@ -493,7 +511,10 @@ const incrementalView = (c, add) => {
         return ids.get(id);
       };
       const paths = (list) => (usable ? (list ?? []).map((e) => e.path.map(String)) : []);
-      return sent.map(({ at: index, response: r }, k) => ({
+      // A result that says nothing breaks no clause and changes no other's
+      // reading, unless it is the last, whose hasNext must be false.
+      const read = sent.filter(({ response: r }, k) => k === 0 || k === sent.length - 1 || !saysNothing(r));
+      return read.map(({ at: index, response: r }, k) => ({
         hasData: k === 0,
         data: k === 0 ? (r.data ?? null) : null,
         errors: k === 0 ? paths(r.errors) : [],
@@ -540,7 +561,7 @@ const referenceCase = (c, data, errorPaths, outcomes = new Map(), typenames = ne
 // A malformed case can still be checked against the reference when its
 // problems leave the trace and data usable: then it also has `case`, and
 // `clauses` is "all", or "data" when its error paths are unusable and only
-// DATA_CLAUSES count. So one problem doesn't hide a failure of the
+// the clauses that read none count (countsWithoutPaths). So one problem doesn't hide a failure of the
 // reference: an Int fraction truncated to 1 doesn't hide a dropped error
 // elsewhere in the case, and errors without a path don't hide data nulled
 // past a nullable position. A position whose resolver returned a value its
@@ -1171,7 +1192,7 @@ const split = (collected, verdicts) => ({
   results: verdicts.slice(0, collected.cases.length),
   partialResults: collected.partials.map((p, i) => {
     const r = verdicts[collected.cases.length + i];
-    return { ...r, failures: r.failures.filter((f) => p.clauses === "all" || DATA_CLAUSES.has(f)) };
+    return { ...r, failures: r.failures.filter((f) => p.clauses === "all" || countsWithoutPaths(p.case, f)) };
   }),
 });
 
@@ -1546,13 +1567,16 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
   // only through it.
   for (const raw of rawCases) {
     const fixture = byId.get(raw.fixture);
+    const m = malformedOf.get(raw);
     for (const check of CHECKS) {
       if (check.reference || isOutsideCheck(check.id)) continue;
       if (gradedAs(fixture, check.id) !== check.id) continue;
       if (check.subscriptionOnly && fixture?.operationType !== "subscription") continue;
       // A stream's lifecycle case has only the lifecycle checks; every other
-      // case has none of them.
-      if (Boolean(check.streamOnly) !== ("stream" in raw)) continue;
+      // case has none of them. One that can't be read as either breaks the
+      // protocol, and is a case of that check.
+      const unreadable = check.id === "protocol" && Boolean(m?.ids.includes("protocol"));
+      if (Boolean(check.streamOnly) !== ("stream" in raw) && !unreadable) continue;
       if (check.mutationOnly && fixture?.operationType !== "mutation") continue;
       if (APPLIES[check.id] && !APPLIES[check.id](raw, fixture)) continue;
       stats.get(check.id).cases++;
@@ -1562,7 +1586,6 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
       stats.get(outside.check).cases++;
       if (brokeOutside(raw, fixture)) stats.get(outside.check).failing.add(raw);
     }
-    const m = malformedOf.get(raw);
     if (!m) continue;
     for (const i of countedProblems(fixture, m.ids)) {
       const id = gradedAs(fixture, m.ids[i]);
@@ -1620,7 +1643,7 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
   };
   cases.forEach((c, i) => graded(c, results[i].failures, results[i].expected, () => true));
   partials.forEach((p, i) =>
-    graded(p, partialResults[i].failures, partialResults[i].expected, (id) => p.clauses === "all" || DATA_CLAUSES.has(id)),
+    graded(p, partialResults[i].failures, partialResults[i].expected, (id) => p.clauses === "all" || countsWithoutPaths(p.case, id)),
   );
 
   const ran = new Set(rawCases.map((c) => c.fixture));

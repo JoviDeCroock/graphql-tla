@@ -710,7 +710,10 @@ FragmentIsDelivered(last, final, now, notice) ==
 \* execution errors." So a group the fragment is in failed, or the next
 \* item of the list or one after it did, the errors were raised in what
 \* failed, and one of them is a cause. Not necessarily every one:
-\* Reference.tla's nullsExplained is as strict about a null.
+\* Reference.tla's nullsExplained is as strict about a null. The group may
+\* be at an object the client gets later: no data of a failed fragment is
+\* sent, so nothing has to wait for the object. What failed must have
+\* settled by the notice (`x`).
 CompletionHolds(x, data, last, final, notice, completion, isStream) ==
   IF isStream
   THEN
@@ -726,7 +729,7 @@ CompletionHolds(x, data, last, final, notice, completion, isStream) ==
     LET fragment == Deferred(notice.label, notice.path)
         groups == UNION {{[path |-> path, unit |-> unit]
                           : unit \in {u \in GroupsAt(x, path) : fragment \in FragmentsOf(u)}}
-                         : path \in ObjectPaths(data, <<>>)}
+                         : path \in ObjectPaths(final, <<>>)}
         failures == {r \in {GroupResult(x, g.path, g.unit) : g \in groups} : r.kind = "error"}
     IN IF completion.failed
        THEN /\ \E r \in failures : \E i \in DOMAIN completion.errors : completion.errors[i] \in r.cause

@@ -160,6 +160,11 @@ M6 == <<SharedInitial, Update(<<>>, <<>>, <<Done("1")>>, 2), Update(<<>>, <<Hand
         Last(Update(<<>>, <<SharedBio>>, <<Done("2")>>, 5))>>
 M7 == <<SharedInitial, Update(<<>>, <<Handle>>, <<Done("0"), Done("1")>>, 4), Last(Update(<<>>, <<SharedBio>>, <<Done("2")>>, 5))>>
 M8 == <<SharedInitial, Update(<<>>, <<Handle, SharedBio>>, <<Done("0"), Done("2")>>, 5), Last(Update(<<>>, <<>>, <<Done("1")>>, 5))>>
+\* An error of the Non-Null `bio` fails the group, and so both.
+SharedFails == SubSeq(LateSettles, 1, 4) \o <<S(MP \o <<"bio">>, Out("error"))>>
+BioFailed(id) == Failed(id, <<MP \o <<"bio">>>>)
+M9(after) == <<SharedInitial, Update(<<>>, <<>>, <<BioFailed("1"), BioFailed("2")>>, after), Last(Update(<<>>, <<Handle>>, <<Done("0")>>, 5))>>
+M10 == <<SharedInitial, Last(Update(<<>>, <<Handle>>, <<Done("0"), Done("1"), BioFailed("2")>>, 5))>>
 ProfileNull == <<S(Me, Object("User")), S(MP, Out("null")), S(<<"me", "name">>, Out("leaf"))>>
 B7 == <<Initial(MeObj(<<E("profile", Null)>>), <<Notice("0", Me, "Outer")>>, 2),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0")>>, 3))>>
@@ -399,6 +404,9 @@ ExecutionPlansHold == ~done =>
   /\ Fails("deferLateShared", LateSettles, M6) = {"completedMatches"} \* M6 completedMatches: Bio completed before that object came, and Shared brings bio later
   /\ Fails("deferLateShared", LateSettles, M7) = {"completedMatches"} \* M7 completedMatches: Bio completed with the object, before bio
   /\ Fails("deferLateShared", LateSettles, M8) = {} \* M8 Bio completed after its data came under Shared
+  /\ Fails("deferLateShared", SharedFails, M9(5)) = {} \* M9 a failure told before the object it is under has come
+  /\ Fails("deferLateShared", SharedFails, M9(4)) = {"completedMatches"} \* M9 completedMatches: told before bio settled
+  /\ Fails("deferLateShared", SharedFails, M10) = {"completedMatches"} \* M10 completedMatches: of two fragments that share a failed group, one completed without errors
   /\ Fails("deferPaths", PathsSettles, D1) = {} \* D1 longest path
   /\ Fails("deferPaths", PathsSettles, D2) = {"incrementalOwner"} \* D2 incrementalOwner (shorter path)
   /\ Fails("deferSpreads", SpreadsSettles, K1) = {} \* K1 spreads

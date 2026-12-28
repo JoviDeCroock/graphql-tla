@@ -281,7 +281,7 @@ const pathsCase = (entry) => {
 // `deferLateShared`, `Shared` is a third fragment, with the same `bio`.
 // Each update is [how many events of the trace came before it, the result].
 const LATE_LABELS = ["Handle", "Bio", "Shared"];
-const lateCase = (fixture, updates) => {
+const lateCase = (fixture, updates, bio = LEAF) => {
   const trace = [
     call(["me"], "User"),
     settle(["me"], OBJECT("User")),
@@ -290,9 +290,9 @@ const lateCase = (fixture, updates) => {
     call(["me", "profile"], "Profile"),
     settle(["me", "profile"], OBJECT("Profile")),
     call(["me", "profile", "handle"], "String"),
-    call(["me", "profile", "bio"], "String"),
+    call(["me", "profile", "bio"], fixture === "deferLateShared" ? "String!" : "String"),
     settle(["me", "profile", "handle"], LEAF),
-    settle(["me", "profile", "bio"], LEAF),
+    settle(["me", "profile", "bio"], bio),
   ];
   return incremental(
     fixture,
@@ -321,6 +321,9 @@ const RECORD_CONTROLS = [
   ["has an update after the trace ends", (r) => ({ ...r, updates: r.updates.map((u) => ({ ...u, at: 99 })) })],
   ["has an update before the initial result", (r) => ({ ...r, updates: r.updates.map((u) => ({ ...u, at: r.at - 1 })) })],
   ["doesn't say how it ended", ({ ended: _, ...r }) => r],
+  ["has an update without its response", (r) => ({ ...r, updates: r.updates.map(({ response: _, ...u }) => u) })],
+  ["has an update whose repeated keys aren't a list", (r) => ({ ...r, updates: r.updates.map((u) => ({ ...u, duplicateKeys: {} })) })],
+  ["has more notices than the kit can check", (r) => ({ ...r, updates: [...Array(1000).fill({ at: r.at, response: { hasNext: true, incremental: [{ id: "0", data: {} }] } }), ...r.updates] })],
 ];
 
 // { fixtures, bases: [{ case, quiet? }], controls: [{ name, clause, check, case }] }
@@ -433,6 +436,9 @@ export const protocolControls = (corpus, fixtures) => {
       malformed(`carries a record of an incremental stream that ${name}`, "protocol", { ...DEFER_OK, incremental: typeof record === "function" ? record(DEFER_OK.incremental) : record });
     }
     malformed("carries a subscription's stream and an incremental stream in one case", "protocol", { ...DEFER_OK, stream: { scenario: "", log: [] } });
+    // Results that only say the stream goes on, more than the checker could
+    // evaluate one by one, break nothing.
+    bases.push({ case: { ...DEFER_OK, incremental: { ...DEFER_OK.incremental, updates: [...Array(900).fill({ at: DEFER_OK.incremental.at, response: { hasNext: true } }), ...DEFER_OK.incremental.updates] } } });
     // Two ids TLA+ has no way to write apart: a control character, and the
     // escape that spells it.
     const reId = (list, id) => list?.map((e) => ({ ...e, id }));
@@ -466,6 +472,16 @@ export const protocolControls = (corpus, fixtures) => {
         handled,
         [10, { hasNext: false, incremental: [SHARED_ENTRY], completed: [{ id: "2" }] }],
       ]),
+    });
+    // `bio` is Non-Null: its error fails both fragments, which may be told
+    // before `Handle` brings the object it is in, but not of one alone.
+    const errors = [raised(["me", "profile", "bio"])];
+    const handledLast = [10, { hasNext: false, incremental: [HANDLE_ENTRY], completed: [{ id: "0" }] }];
+    bases.push({ case: lateCase("deferLateShared", [[10, { hasNext: true, completed: [{ id: "1", errors }, { id: "2", errors }] }], handledLast], FAILS) });
+    controls.push({
+      name: "completes a fragment without errors, though another that shares its failed data reports them",
+      clause: "completedMatches",
+      case: lateCase("deferLateShared", [[10, { hasNext: true, completed: [{ id: "1", errors }] }], [10, { ...handledLast[1], completed: [{ id: "0" }, { id: "2" }] }]], FAILS),
     });
   }
   if (byId.has("deferLate")) {

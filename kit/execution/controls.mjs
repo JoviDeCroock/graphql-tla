@@ -740,6 +740,20 @@ export const REPORT_CONTROLS = [
     },
   },
   {
+    name: "an error without a path doesn't hide a deferred fragment completed without its data",
+    strict: true,
+    bases: [(c, fixture) => withDefer(fixture) && !hasErrors(c) && Boolean(c.incremental?.updates.some((u) => Array.isArray(u.response?.incremental)))],
+    make: ([c]) => [
+      {
+        ...c,
+        response: { ...c.response, errors: [{ message: "no path" }] },
+        incremental: { ...c.incremental, updates: c.incremental.updates.map((u) => ({ ...u, response: (({ incremental: _, ...rest }) => rest)(u.response) })) },
+      },
+    ],
+    expect: (report) =>
+      report.findings.some((f) => f.checks.includes("incrementalDefer") && f.summary.includes("completedMatches")) ? "" : "no finding names completedMatches",
+  },
+  {
     name: "a dropped error in a fragment arguments fixture is counted, also in a case with a call it doesn't select",
     strict: true,
     bases: [(c, fixture) => withFragmentArguments(fixture) && hasErrors(c) && c.trace.some((e) => e.call?.length === 1)],
@@ -795,6 +809,15 @@ export const REPORT_CONTROLS = [
       if (info.failing !== 0 || info.cases !== 1) problems.push(`fragmentArguments fails on ${info.failing} of ${info.cases} cases, not 0 of 1`);
       if (check(report, "errorLocationsPresent").failing !== 0) problems.push("errorLocationsPresent fails");
       return problems.join("; ");
+    },
+  },
+  {
+    name: "a case that is both a subscription's stream and an incremental one is a case of the protocol check",
+    bases: [(c) => c.incremental !== undefined],
+    make: ([c]) => [{ ...c, stream: { scenario: "", log: [] } }],
+    expect: (report) => {
+      const { cases, failing } = check(report, "protocol");
+      return cases === 1 && failing === 1 ? "" : `protocol fails on ${failing} of ${cases} cases, not 1 of 1`;
     },
   },
 ];

@@ -18,7 +18,13 @@ export const replayView = (run) => {
     if (!ids.has(id)) ids.set(id, ids.size);
     return ids.get(id);
   };
-  const entry = ({ id, errors, extensions: _, ...rest } = {}) => [idOf(id), rest, errors === undefined ? null : errorPaths(errors)];
+  // The entries of a notice or result are an unordered map; the data in it
+  // isn't ("keyOrder"), and keeps its order.
+  const entry = ({ id, errors, extensions: _, ...rest } = {}) => [
+    idOf(id),
+    Object.entries(rest).sort(([a], [b]) => (a < b ? -1 : 1)),
+    errors === undefined ? null : errorPaths(errors),
+  ];
   const notices = (result) => ["pending", "incremental", "completed"].map((key) => listOf(result?.[key]).map((e) => entry(e ?? undefined)));
   return JSON.stringify([
     run.trace,
