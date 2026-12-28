@@ -4,9 +4,9 @@
 # data comes once, under either id, after `Handle` brings `profile`. So
 # `Bio` isn't complete until `bio` is with the client, also when `Shared`'s
 # id brings it. `bio` is Non-Null, so an error there fails them both, which
-# may be told before `profile` is there. The fixture cites no section, and
-# the kit reports its failures under the informational incrementalDefer
-# check.
+# may be told before `profile` is there, or though it never is: `handle` is
+# Non-Null too, and nulls it. The fixture cites no section, and the kit
+# reports its failures under the informational incrementalDefer check.
 # maxListLength: 0
 
 type Query {
@@ -19,7 +19,7 @@ type User {
 }
 
 type Profile {
-  handle: String
+  handle: String!
   bio: String!
 }
 

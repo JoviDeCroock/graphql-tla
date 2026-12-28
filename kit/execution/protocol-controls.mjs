@@ -282,6 +282,7 @@ const pathsCase = (entry) => {
 // Each update is [how many events of the trace came before it, the result].
 const LATE_LABELS = ["Handle", "Bio", "Shared"];
 const lateCase = (fixture, updates, bio = LEAF) => {
+  const leaf = fixture === "deferLateShared" ? "String!" : "String";
   const trace = [
     call(["me"], "User"),
     settle(["me"], OBJECT("User")),
@@ -289,8 +290,8 @@ const lateCase = (fixture, updates, bio = LEAF) => {
     settle(["me", "id"], LEAF),
     call(["me", "profile"], "Profile"),
     settle(["me", "profile"], OBJECT("Profile")),
-    call(["me", "profile", "handle"], "String"),
-    call(["me", "profile", "bio"], fixture === "deferLateShared" ? "String!" : "String"),
+    call(["me", "profile", "handle"], leaf),
+    call(["me", "profile", "bio"], leaf),
     settle(["me", "profile", "handle"], LEAF),
     settle(["me", "profile", "bio"], bio),
   ];

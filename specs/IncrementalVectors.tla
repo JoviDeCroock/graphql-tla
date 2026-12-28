@@ -165,6 +165,11 @@ SharedFails == SubSeq(LateSettles, 1, 4) \o <<S(MP \o <<"bio">>, Out("error"))>>
 BioFailed(id) == Failed(id, <<MP \o <<"bio">>>>)
 M9(after) == <<SharedInitial, Update(<<>>, <<>>, <<BioFailed("1"), BioFailed("2")>>, after), Last(Update(<<>>, <<Handle>>, <<Done("0")>>, 5))>>
 M10 == <<SharedInitial, Last(Update(<<>>, <<Handle>>, <<Done("0"), Done("1"), BioFailed("2")>>, 5))>>
+\* An error of the Non-Null `handle` nulls `profile`, after `bio` failed.
+BothFail == SubSeq(LateSettles, 1, 3) \o <<S(MP \o <<"bio">>, Out("error")), S(MP \o <<"handle">>, Out("error"))>>
+HandleNulled == IncE("0", <<>>, Obj(<<E("profile", Null)>>), <<MP \o <<"handle">>>>)
+M11 == <<SharedInitial, Update(<<>>, <<>>, <<BioFailed("1"), BioFailed("2")>>, 4), Last(Update(<<>>, <<HandleNulled>>, <<Done("0")>>, 5))>>
+M12 == <<SharedInitial, Last(Update(<<>>, <<HandleNulled>>, <<Done("0"), BioFailed("1"), BioFailed("2")>>, 5))>>
 ProfileNull == <<S(Me, Object("User")), S(MP, Out("null")), S(<<"me", "name">>, Out("leaf"))>>
 B7 == <<Initial(MeObj(<<E("profile", Null)>>), <<Notice("0", Me, "Outer")>>, 2),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0")>>, 3))>>
@@ -407,6 +412,8 @@ ExecutionPlansHold == ~done =>
   /\ Fails("deferLateShared", SharedFails, M9(5)) = {} \* M9 a failure told before the object it is under has come
   /\ Fails("deferLateShared", SharedFails, M9(4)) = {"completedMatches"} \* M9 completedMatches: told before bio settled
   /\ Fails("deferLateShared", SharedFails, M10) = {"completedMatches"} \* M10 completedMatches: of two fragments that share a failed group, one completed without errors
+  /\ Fails("deferLateShared", BothFail, M11) = {} \* M11 a failure told before the object it is under was nulled
+  /\ Fails("deferLateShared", BothFail, M12) = {} \* M12 both in one result
   /\ Fails("deferPaths", PathsSettles, D1) = {} \* D1 longest path
   /\ Fails("deferPaths", PathsSettles, D2) = {"incrementalOwner"} \* D2 incrementalOwner (shorter path)
   /\ Fails("deferSpreads", SpreadsSettles, K1) = {} \* K1 spreads

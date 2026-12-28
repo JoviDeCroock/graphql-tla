@@ -72,7 +72,7 @@ On graphql-js 17 the kit tries every combination of resolver outcomes in two set
 
 `Incremental.tla` states the proposal over the fixtures, as `Reference.tla` states September 2026. The proposal lets a service ignore any `@defer` or `@stream` and doesn't say when results are sent, so the module doesn't compute a stream. It says whether one is allowed: it reads what the service acted on off the stream's pending notices, works out what the initial result, each execution group and each streamed item must then be, and checks every result against that, with the resolvers that had settled when it was sent. `StreamClauses` has 16 named clauses.
 
-`IncrementalVectors.tla` holds 108 streams with the exact clauses each breaks, the proposal's two examples among them. The kit grades an implementation's streams with the same clauses ([conformance.md](conformance.md#incremental-delivery)), and [incremental-delivery.md](incremental-delivery.md) lists the readings and the gaps in the proposal's text.
+`IncrementalVectors.tla` holds 110 streams with the exact clauses each breaks, the proposal's two examples among them. The kit grades an implementation's streams with the same clauses ([conformance.md](conformance.md#incremental-delivery)), and [incremental-delivery.md](incremental-delivery.md) lists the readings and the gaps in the proposal's text.
 
 The executor in `specs/execution.ts` ignores both directives, which a service may do, so it doesn't run the 19 fixtures that use them. `IncrementalIgnored.tla` checks what that rests on, for all 51 fixtures and every set of outcomes their resolvers may have produced (10,295 of them): with neither directive acted on, `Incremental.tla` completes to exactly `Reference!ExecuteQuery`.
 
@@ -173,7 +173,7 @@ Incremental delivery, following RFC graphql-spec#1110 and graphql-js 17.1.0, for
 
 ## Mutants
 
-A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 506 over 146 properties, such as:
+A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 507 over 146 properties, such as:
 
 - nulling a failing Non-Null field instead of its parent;
 - filtering errors against the final null set, which drops a mutation's earlier errors;

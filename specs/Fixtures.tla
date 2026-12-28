@@ -1596,7 +1596,7 @@ Fixtures == [
         ("Profile" :> [
           kind |-> "object",
           fields |-> (
-            ("handle" :> [name |-> "String", wrappers |-> <<>>]) @@
+            ("handle" :> [name |-> "String", wrappers |-> <<"nonNull">>]) @@
             ("bio" :> [name |-> "String", wrappers |-> <<"nonNull">>])
           ),
           possibleTypes |-> {"Profile"}

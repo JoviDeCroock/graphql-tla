@@ -192,8 +192,14 @@ const mutants = [
   },
   {
     name: "a fragment can't fail before the object its data goes in has come",
-    find: "                         : path \\in ObjectPaths(final, <<>>)}",
+    find: "                         : path \\in {<<>>} \\cup DOMAIN x.O}",
     replace: "                         : path \\in ObjectPaths(data, <<>>)}",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a fragment can't fail at an object the client never gets",
+    find: "                         : path \\in {<<>>} \\cup DOMAIN x.O}",
+    replace: "                         : path \\in ObjectPaths(final, <<>>)}",
     property: "ExecutionPlansHold",
   },
   {
