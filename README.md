@@ -7,6 +7,7 @@
 - **[A conformance sheet](conformance/README.md)** recording what eleven implementations pass and break.
 - **Models of behaviour over time:** mutations, subscriptions, `@defer` and `@stream`.
 - **The fragment arguments proposal** ([graphql-spec#1081](https://github.com/graphql/graphql-spec/pull/1081)), stated beside the spec and graded informationally ([docs](docs/fragment-arguments.md)).
+- **The incremental delivery proposal** ([graphql-spec#1110](https://github.com/graphql/graphql-spec/pull/1110)), `@defer` and `@stream`, stated and graded the same way ([docs](docs/incremental-delivery.md)).
 
 Execution is where an executable reference earns its keep. One query has many correct responses: resolvers settle in any order, siblings may be cancelled, errors under an already-nulled position may be dropped. `Reference.tla` accepts exactly that set, so no golden file has to pick one.
 
@@ -28,7 +29,7 @@ The kit has seven areas, each checking one part of the spec against its referenc
 
 | Area | Spec | Reference | Vectors |
 | --- | --- | --- | --- |
-| [`execution`](docs/conformance.md) | §6, §7, §3 result coercion | `Reference.tla` | 32 fixtures, every outcome and schedule |
+| [`execution`](docs/conformance.md) | §6, §7, §3 result coercion | `Reference.tla`, `Incremental.tla` | 51 fixtures, 19 of them for `@defer` and `@stream`, every outcome and schedule |
 | [`parse`](docs/kit/parse.md) | §2, §3 grammar | `Lexer.tla`, `Parser.tla` | 2,847 sources |
 | [`validate`](docs/kit/validate.md) | §5 | `Validation.tla` | 3,370 documents |
 | [`coerce`](docs/kit/coerce.md) | §3.5, §3.9–§3.12, §6.1, §7.1 | `Coercion.tla` | 2,246 requests |
@@ -58,6 +59,7 @@ fixtures/*.graphql ──generate──▶ specs/lib/fixtures.ts ──▶ specs
 | Part | Files | What it is |
 | --- | --- | --- |
 | Execution reference | [`Reference.tla`](specs/Reference.tla) | Which responses the spec allows, given what each resolver did. |
+| Incremental delivery | [`Incremental.tla`](specs/Incremental.tla) | Which incremental streams the `@defer` and `@stream` proposal allows. |
 | Contract | [`GraphQLResponse.tla`](specs/GraphQLResponse.tla) | What an observer sees: one response, valid, final and eventually sent. |
 | Executor | [`execution.ts`](specs/execution.ts) | A step-by-step executor where each resolver settles in any order, to any outcome. |
 | Refinement | [`ExecutionConformance.tla`](specs/ExecutionConformance.tla) | The executor refines the contract on every fixture, variant and schedule. |

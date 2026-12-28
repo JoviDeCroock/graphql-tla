@@ -1,0 +1,35 @@
+# Outside every release, twice: @defer (graphql-spec#1110) whose `if` is a
+# fragment variable (the fragment arguments proposal, graphql-spec#1081).
+# The value comes from the spread, so one directive is on under `me` and
+# off under `viewer`: only `me` gets a pending notice. Neither proposal
+# mentions the other; this reads the `if` in the scope the directive is
+# written in, as @skip and @include are read. The fixture cites no section,
+# and the kit reports its failures under the informational
+# incrementalDefer check.
+# maxListLength: 0
+
+type Query {
+  me: User
+  viewer: User
+}
+
+type User {
+  id: ID!
+  name: String
+}
+
+query {
+  me {
+    ...Details(later: true)
+  }
+  viewer {
+    ...Details(later: false)
+  }
+}
+
+fragment Details($later: Boolean!) on User {
+  id
+  ... @defer(if: $later, label: "Name") {
+    name
+  }
+}

@@ -21,6 +21,12 @@
 (* cases for them. Where a rule's text differs, the comment quotes the     *)
 (* proposal's.                                                             *)
 (*                                                                         *)
+(* The incremental delivery proposal (@defer and @stream, graphql-spec's   *)
+(* incremental-integration branch at 506e6b2101cc) has a section of its    *)
+(* own below. Its rules apply only where it is switched on (RulesWith,     *)
+(* CheckWith, IsValidWith): Rules, Check and IsValid are September 2026's, *)
+(* in which a schema may name its own directives `defer` and `stream`.     *)
+(*                                                                         *)
 (* scripts/differential-validation.mjs checks graphql-js 16 and 17         *)
 (* against these operators. The test vectors at the end are the spec's own *)
 (* examples, checked by Validation.cfg.                                    *)
@@ -1379,6 +1385,401 @@ KitCheckRule(rule, S, D) ==
     [] OTHER -> CheckRule(rule, S, D)
 
 -----------------------------------------------------------------------------
+(* Incremental delivery: @defer and @stream, a proposal *)
+
+\* graphql-spec#1110, as Sections 3 and 5 stand on graphql-spec's
+\* incremental-integration branch at 506e6b2101cc. No release has it.
+\*
+\* In September 2026 `defer` and `stream` are names like any other: a schema
+\* may define directives of its own with them, and nothing here applies to
+\* those. So the proposal is switched on by name, as Parser.tla's
+\* ParseExecutableWith does: RulesWith, CheckWith and IsValidWith below take
+\* a set of proposals, and with none they are Rules, Check and IsValid. No
+\* operator above this line is changed, and none reads a proposal.
+\*
+\* With the proposal on, the rules find the two directives by name, as its
+\* text does ("has a directive named `stream`", "the `@defer` directive").
+\* Whether the schema provides them is its own business, and
+\* §5.7.1 Directives Are Defined's: "operations including `@defer` or
+\* `@stream` directives can only be executed by a GraphQL service that
+\* supports them."
+IncrementalDelivery == "incrementalDelivery"
+Proposals == {IncrementalDelivery}
+
+\* §3.13: "GraphQL implementations may provide the `@defer` and/or `@stream`
+\* directives. If either or both of these directives are provided, they must
+\* conform to the requirements defined in this specification."
+\*   "directive @defer(if: Boolean! = true, label: String)
+\*      on FRAGMENT_SPREAD | INLINE_FRAGMENT"
+\*   "directive @stream(if: Boolean! = true, label: String,
+\*      initialCount: Int! = 0) on FIELD"
+DeferDirective ==
+  [locations |-> {"FRAGMENT_SPREAD", "INLINE_FRAGMENT"},
+   args |-> ("if" :> [type |-> MetaRef("Boolean", <<"nonNull">>), hasDefault |-> TRUE])
+              @@ ("label" :> [type |-> MetaRef("String", <<>>), hasDefault |-> FALSE]),
+   repeatable |-> FALSE]
+StreamDirective ==
+  [locations |-> {"FIELD"},
+   args |-> ("if" :> [type |-> MetaRef("Boolean", <<"nonNull">>), hasDefault |-> TRUE])
+              @@ ("label" :> [type |-> MetaRef("String", <<>>), hasDefault |-> FALSE])
+              @@ ("initialCount" :> [type |-> MetaRef("Int", <<"nonNull">>), hasDefault |-> TRUE]),
+   repeatable |-> FALSE]
+
+\* A schema whose service provides both, with the Int scalar @stream's
+\* initialCount needs. The proposal's definitions come first: a directive
+\* the schema itself names `defer` or `stream` is replaced, since one that
+\* is provided "must conform".
+WithIncrementalDelivery(S) ==
+  [types |-> S.types @@ ("Int" :> MetaDef("scalar", <<>>, {})),
+   directives |-> ("defer" :> DeferDirective) @@ ("stream" :> StreamDirective) @@ S.directives,
+   roots |-> S.roots]
+
+\* "selection provides the `@defer` directive", for any directive name.
+Provides(selection, name) == \E j \in DOMAIN selection.directives : selection.directives[j].name = name
+DirectivesNamed(selection, names) ==
+  {selection.directives[j] : j \in {k \in DOMAIN selection.directives : selection.directives[k].name \in names}}
+
+\* The value of a directive's argument, NoValue when it has none. (The
+\* first, when several have the name; §5.4.2 rejects that.)
+ArgumentNamed(directive, name) ==
+  LET at == {j \in DOMAIN directive.arguments : directive.arguments[j].name = name} IN
+  IF at = {} THEN NoValue ELSE directive.arguments[CHOOSE j \in at : \A k \in at : j <= k].value
+\* "the boolean value {true}" or "{false}".
+IsBoolean(value, text) == value.kind = "boolean" /\ value.value = text
+
+\* HasNoOverlappingStreams(fieldA, fieldB):
+\* "- If neither {fieldA} nor {fieldB} has a directive named `stream`.
+\*    - Return {true}.
+\*  - Return {false}."
+\* So a streamed field merges with no other selection of its response name,
+\* not even one written the same.
+HasNoOverlappingStreams(a, b) == ~Provides(a.selection, "stream") /\ ~Provides(b.selection, "stream")
+
+\* "the parent types of {fieldA} and {fieldB} are equal or ... either is not
+\* an Object Type", as MembersCanMerge has it.
+MayBothApply(S, a, b) == a.parent = b.parent \/ Kind(S, a.parent) # "object" \/ Kind(S, b.parent) # "object"
+
+\* The fields FieldsInSetCanMerge visits in `set`, "including visiting
+\* fragments and inline fragments", as MembersIn collects them, but each
+\* with where it is written: `at` is the definition's index in the document
+\* and the selection's index in each selection set down to it. Two
+\* selections written alike are "distinct members", and one of them
+\* streamed is an overlap; MembersIn has them as one member, which no line
+\* of September 2026's can tell from two. A field reached through two
+\* spreads of its fragment is written once, and is one member.
+FragmentIndex(D, name) ==
+  CHOOSE i \in FragmentIndices(D) : D[i].name = name /\ \A j \in FragmentIndices(D) : D[j].name = name => j <= i
+RECURSIVE StreamFieldsIn(_, _, _, _, _, _)
+StreamFieldsIn(S, D, set, parent, visited, at) ==
+  UNION {LET selection == set[i]
+             here == at \o "." \o ToString(i)
+         IN IF selection.kind = "field"
+            THEN {[key |-> ResponseKey(selection), selection |-> selection, parent |-> parent, at |-> here]}
+            ELSE IF selection.kind = "inlineFragment"
+            THEN StreamFieldsIn(S, D, selection.selectionSet, InnerScope(S, selection, parent), visited, here)
+            ELSE IF selection.name \in visited \/ ~HasFragment(D, selection.name) THEN {}
+            ELSE StreamFieldsIn(S, D, Fragment(D, selection.name).selectionSet,
+                                Fragment(D, selection.name).typeCondition,
+                                visited \cup {selection.name}, ToString(FragmentIndex(D, selection.name)))
+         : i \in DOMAIN set}
+
+\* The same for a collected field's selection set.
+StreamSubfieldsOf(S, D, field) ==
+  StreamFieldsIn(S, D, field.selection.selectionSet,
+                 FieldType(S, field.parent, field.selection.name).name, {}, field.at)
+
+\* What the proposal adds to FieldsInSetCanMerge(set):
+\* "Given each pair of distinct members {fieldA} and {fieldB} in
+\*  {fieldsForName}:
+\*   - {SameResponseShape(fieldA, fieldB)} must be true.
+\*   - {HasNoOverlappingStreams(fieldA, fieldB)} must be true.
+\*   - If the parent types of {fieldA} and {fieldB} are equal or if either
+\*     is not an Object Type:
+\*     - ...
+\*     - {FieldsInSetCanMerge(mergedSet)} must be true."
+\* MembersCanMerge states every other line and is September 2026's, so the
+\* added line is stated here on its own, for the pairs MembersCanMerge
+\* compares: the fields of one response name in `fields`, and in each
+\* mergedSet it goes on to. The line stands outside the "If", so it holds
+\* whatever the parent types are: two fields on different object types may
+\* not differ in @stream. But their sub-selections are never a mergedSet of
+\* FieldsInSetCanMerge, so streams below them are not compared.
+RECURSIVE StreamsCanMerge(_, _, _, _)
+StreamsCanMerge(S, D, fields, fuel) ==
+  \A a, b \in fields :
+    (a # b /\ a.key = b.key) =>
+      /\ HasNoOverlappingStreams(a, b)
+      /\ MayBothApply(S, a, b) =>
+           (fuel > 0 => StreamsCanMerge(S, D, StreamSubfieldsOf(S, D, a) \cup StreamSubfieldsOf(S, D, b), fuel - 1))
+
+\* Every selection set in `set` and below it, with its type and where it is
+\* written.
+RECURSIVE PlacedSetsIn(_, _, _, _)
+PlacedSetsIn(S, set, parent, at) ==
+  {[set |-> set, parent |-> parent, at |-> at]}
+    \cup UNION {PlacedSetsIn(S, set[i].selectionSet, InnerScope(S, set[i], parent), at \o "." \o ToString(i))
+                : i \in DOMAIN set}
+
+\* "Let {set} be any selection set defined in the GraphQL document.
+\* {FieldsInSetCanMerge(set)} must be true."
+OverlappingStreams(S, D) ==
+  LET sets == UNION {PlacedSetsIn(S, D[i].selectionSet, ScopeOf(S, D[i]), ToString(i)) : i \in ExecutableIndices(D)}
+  IN IF \A s \in sets : StreamsCanMerge(S, D, StreamFieldsIn(S, D, s.set, s.parent, {}, s.at), MergeFuel)
+     THEN {} ELSE {"conflict"}
+
+\* §5.3.2 Field Selection Merging with the proposal.
+FieldSelectionMergingWithStreams(S, D) == FieldSelectionMerging(S, D) \cup OverlappingStreams(S, D)
+
+\* ForbidDeferStream(selectionSet, visitedFragments), over selectionSet[i..],
+\* threading [visited, found] through the walk; found holds the names of the
+\* directives some selection provides and "must not provide".
+\* "- For each {selection} in {selectionSet}:
+\*    - If {selection} is a {Field}:
+\*      - {selection} must not provide the `@stream` directive.
+\*    - If {selection} is a {FragmentSpread}:
+\*      - Let {fragmentSpreadName} be the name of {selection}.
+\*      - {selection} must not provide the `@defer` directive.
+\*      - If {fragmentSpreadName} is in {visitedFragments}, continue with
+\*        the next {selection} in {selectionSet}.
+\*      - Add {fragmentSpreadName} to {visitedFragments}.
+\*      - Let {fragment} be the Fragment in the current Document whose name
+\*        is {fragmentSpreadName}.
+\*      - If no such {fragment} exists, continue with the next {selection}
+\*        in {selectionSet}.
+\*      - Let {fragmentSelectionSet} be the selection set of {selection}.
+\*      - {ForbidDeferStream(fragmentSelectionSet, visitedFragments)}.
+\*    - If {selection} is a {InlineFragment}:
+\*      - {selection} must not provide the `@defer` directive.
+\*      - Let {fragmentSelectionSet} be the selection set of {selection}.
+\*      - {ForbidDeferStream(fragmentSelectionSet, visitedFragments)}."
+\* A spread has no selection set: "the selection set of {selection}" is read
+\* as the fragment's. A field's selection set isn't entered, and neither a
+\* type condition nor an `if` argument is looked at: `... @defer(if: false)`
+\* at the root is forbidden too.
+\*
+\* The full proposal (graphql-spec#1110 at 045e19363c2b) has the spread's
+\* "must not provide" after the visitedFragments check, so that there
+\* `...F ...F @defer` passes and `...F @defer ...F` doesn't. This follows the
+\* integration branch, where the order of the two spreads doesn't matter.
+RECURSIVE ForbidDeferStreamFrom(_, _, _, _)
+ForbidDeferStreamFrom(D, set, i, acc) ==
+  IF i > Len(set) THEN acc
+  ELSE
+    LET selection == set[i]
+        forbidden == IF selection.kind = "field" THEN "stream" ELSE "defer"
+        checked == IF Provides(selection, forbidden) THEN [acc EXCEPT !.found = @ \cup {forbidden}] ELSE acc
+        next ==
+          IF selection.kind = "field" THEN checked
+          ELSE IF selection.kind = "inlineFragment" THEN ForbidDeferStreamFrom(D, selection.selectionSet, 1, checked)
+          ELSE IF selection.name \in checked.visited THEN checked
+          ELSE
+            LET visited == [checked EXCEPT !.visited = @ \cup {selection.name}] IN
+            IF ~HasFragment(D, selection.name) THEN visited
+            ELSE ForbidDeferStreamFrom(D, Fragment(D, selection.name).selectionSet, 1, visited)
+    IN ForbidDeferStreamFrom(D, set, i + 1, next)
+
+\* Defer And Stream Directives Are Used On Valid Root Field: "For each
+\* operation definition {operation} in the document: If the operation type
+\* is not subscription or mutation: Continue to the next operation
+\* definition. Let {selectionSet} be the top level selection set on
+\* {operation}. {ForbidDeferStream(selectionSet)}." Each operation starts
+\* with its own visitedFragments ("If {visitedFragments} is not provided,
+\* initialize it to the empty set"). Subjects are "defer@mutation",
+\* "stream@subscription" and so on.
+DeferAndStreamDirectivesAreUsedOnValidRootField(S, D) ==
+  UNION {{name \o "@" \o D[o].operation
+          : name \in ForbidDeferStreamFrom(D, D[o].selectionSet, 1, [visited |-> {}, found |-> {}]).found}
+         : o \in {j \in OperationIndices(D) : D[j].operation \in {"subscription", "mutation"}}}
+
+\* "If {selection} provides the `@skip` directive, and the `if` argument on
+\* that directive is not the boolean value {false}: Continue to the next
+\* {selection} in {selectionSet}. If {selection} provides the `@include`
+\* directive, and the `if` argument on that directive is not the boolean
+\* value {true}: Continue to the next {selection} in {selectionSet}." A
+\* selection that may be left out is passed over, with everything in it. An
+\* `if` that isn't there "is not the boolean value" either.
+MayBeSkipped(selection) ==
+  \/ \E d \in DirectivesNamed(selection, {"skip"}) : ~IsBoolean(ArgumentNamed(d, "if"), "false")
+  \/ \E d \in DirectivesNamed(selection, {"include"}) : ~IsBoolean(ArgumentNamed(d, "if"), "true")
+
+\* "For each `@defer` or `@stream` {directive} on {selection}:
+\*   - Let {if} be the argument named `if` on {directive}.
+\*   - {if} must be defined.
+\*   - Let {argumentValue} be the value passed to {if}.
+\*   - {argumentValue} must not be the boolean value {false}."
+\* `unconditional` is the boolean value the last line names.
+\*
+\* As written that value is {false}, which forbids `@defer(if: false)` in a
+\* subscription and allows `@defer(if: true)`: the opposite of the rule's
+\* name and of its explanatory text, "If these directives appear in a
+\* subscription operation they must be disabled using an `if` argument.
+\* This rule will not permit any defer or stream directives on a
+\* subscription operation that cannot be disabled using an `if` argument."
+\* The rule below reads the line as "must not be the boolean value {true}":
+\* the directive is allowed when its `if` is false or a variable (or any
+\* other value, which §5.6.1 rejects). The reading as written is kept
+\* beside it, as ...AsWritten.
+CanBeDisabled(directive, unconditional) ==
+  LET argumentValue == ArgumentNamed(directive, "if") IN
+  argumentValue # NoValue /\ ~IsBoolean(argumentValue, unconditional)
+
+\* ForbidUnconditionalDeferStream(selectionSet, visitedFragments), over
+\* selectionSet[i..], threading [visited, found] through the walk; found
+\* holds the names of the directives that break it.
+\* "- If {selection} is a {FragmentSpread}:
+\*    - Let {fragmentSpreadName} be the name of {selection}.
+\*    - If {fragmentSpreadName} is in {visitedFragments}, continue with the
+\*      next {selection} in {selectionSet}.
+\*    - Add {fragmentSpreadName} to {visitedFragments}.
+\*    - Let {fragment} be the Fragment in the current Document whose name is
+\*      {fragmentSpreadName}.
+\*    - If no such {fragment} exists, continue with the next {selection} in
+\*      {selectionSet}.
+\*    - Let {fragmentSelectionSet} be the selection set of {selection}.
+\*    - {ForbidUnconditionalDeferStream(fragmentSelectionSet,
+\*      visitedFragments)}.
+\*  - Otherwise:
+\*    - Let {nestedSelectionSet} be the selection set of {selection}.
+\*    - If {nestedSelectionSet} exists:
+\*      - {ForbidUnconditionalDeferStream(nestedSelectionSet,
+\*        visitedFragments)}."
+\* Here too "the selection set of {selection}" is the fragment's. A spread
+\* that is passed over isn't added to visitedFragments, and a spread's own
+\* directives are checked before visitedFragments is.
+RECURSIVE ForbidUnconditionalDeferStreamFrom(_, _, _, _, _)
+ForbidUnconditionalDeferStreamFrom(D, set, i, acc, unconditional) ==
+  IF i > Len(set) THEN acc
+  ELSE
+    LET selection == set[i]
+        broken == {d.name : d \in {x \in DirectivesNamed(selection, {"defer", "stream"}) :
+                                     ~CanBeDisabled(x, unconditional)}}
+        checked == [acc EXCEPT !.found = @ \cup broken]
+        next ==
+          IF MayBeSkipped(selection) THEN acc
+          ELSE IF selection.kind # "fragmentSpread"
+          THEN ForbidUnconditionalDeferStreamFrom(D, selection.selectionSet, 1, checked, unconditional)
+          ELSE IF selection.name \in checked.visited THEN checked
+          ELSE
+            LET visited == [checked EXCEPT !.visited = @ \cup {selection.name}] IN
+            IF ~HasFragment(D, selection.name) THEN visited
+            ELSE ForbidUnconditionalDeferStreamFrom(D, Fragment(D, selection.name).selectionSet, 1, visited,
+                                                    unconditional)
+    IN ForbidUnconditionalDeferStreamFrom(D, set, i + 1, next, unconditional)
+
+\* "- Initialize {visitedFragments} to the empty set.
+\*  - For each {operation} in a document:
+\*    - If {operation} is not a subscription operation:
+\*      - Continue to the next operation definition.
+\*    - Let {operationSelection} be the top level selection set on
+\*      {operation}.
+\*    - {ForbidUnconditionalDeferStream(operationSelection,
+\*      visitedFragments)}."
+\* over D[o..]. One visitedFragments serves every subscription in the
+\* document: a fragment is walked once, whichever operation reaches it
+\* first, and what is found in it doesn't depend on which.
+RECURSIVE UnconditionalDeferStreamFrom(_, _, _, _)
+UnconditionalDeferStreamFrom(D, o, acc, unconditional) ==
+  IF o > Len(D) THEN acc
+  ELSE IF D[o].kind = "operation" /\ D[o].operation = "subscription"
+  THEN UnconditionalDeferStreamFrom(
+         D, o + 1, ForbidUnconditionalDeferStreamFrom(D, D[o].selectionSet, 1, acc, unconditional), unconditional)
+  ELSE UnconditionalDeferStreamFrom(D, o + 1, acc, unconditional)
+UnconditionalDeferStream(D, unconditional) ==
+  UnconditionalDeferStreamFrom(D, 1, [visited |-> {}, found |-> {}], unconditional).found
+
+\* Defer And Stream Directives Are Used In Valid Operations. Subjects are
+\* "defer" and "stream".
+DeferAndStreamDirectivesAreUsedInValidOperations(S, D) == UnconditionalDeferStream(D, "true")
+\* The same with "{argumentValue} must not be the boolean value {false}", as
+\* the formal text has it. Not one of the proposal's rules below.
+DeferAndStreamDirectivesAreUsedInValidOperationsAsWritten(S, D) == UnconditionalDeferStream(D, "false")
+
+\* Every directive in the document, one entry for each time one is written,
+\* in document order. (AllDirectives is a set, in which two directives
+\* written alike at one kind of location are one member.)
+RECURSIVE SelectionDirectivesFrom(_, _)
+SelectionDirectivesFrom(set, i) ==
+  IF i > Len(set) THEN <<>>
+  ELSE set[i].directives \o SelectionDirectivesFrom(set[i].selectionSet, 1) \o SelectionDirectivesFrom(set, i + 1)
+RECURSIVE VariableDirectivesFrom(_, _)
+VariableDirectivesFrom(variables, i) ==
+  IF i > Len(variables) THEN <<>> ELSE variables[i].directives \o VariableDirectivesFrom(variables, i + 1)
+RECURSIVE DocumentDirectivesFrom(_, _)
+DocumentDirectivesFrom(D, i) ==
+  IF i > Len(D) THEN <<>>
+  ELSE (IF D[i].kind \in {"operation", "fragment"}
+        THEN VariableDirectivesFrom(D[i].variables, 1) \o D[i].directives
+               \o SelectionDirectivesFrom(D[i].selectionSet, 1)
+        ELSE <<>>)
+         \o DocumentDirectivesFrom(D, i + 1)
+
+\* Defer And Stream Directive Labels Are Unique:
+\* "- Let {labelValues} be an empty set.
+\*  - For every `@defer` and `@stream` {directive} in the document:
+\*    - Let {label} be the value of {directive}'s `label` argument.
+\*    - If {label} does not exist or is {null}:
+\*      - Continue to the next {directive}.
+\*    - {label} must not be a variable.
+\*    - {label} must not be present in {labelValues}.
+\*    - Add {label} to {labelValues}."
+\* "in the document": wherever the directive is written, whatever its `if`,
+\* and across operations, of which a request executes one. A label is a
+\* value, compared as ValueOf compares arguments; a variable is added to
+\* labelValues like any other, so two `label: $l` break both lines. Subjects
+\* are "@defer(label:)" and "@stream(label:)" for a variable, and "unique".
+DeferAndStreamDirectiveLabelsAreUnique(S, D) ==
+  LET directives == DocumentDirectivesFrom(D, 1)
+      label(i) == ArgumentNamed(directives[i], "label")
+      labelled == {i \in DOMAIN directives :
+                     directives[i].name \in {"defer", "stream"} /\ label(i).kind \notin {"none", "null"}}
+  IN {"@" \o directives[i].name \o "(label:)" : i \in {j \in labelled : label(j).kind = "variable"}}
+       \cup (IF \E i, j \in labelled : i < j /\ ValueOf(label(i)) = ValueOf(label(j)) THEN {"unique"} ELSE {})
+
+\* Stream Directives Are Used On List Fields: "For every `@stream`
+\* {directive} in the document: Let {adjacent} be the AST node {directive}
+\* affects. Let {nullableFieldType} be the unwrapped nullable type of
+\* {adjacent}. {nullableFieldType} must be a List type." The type of
+\* {adjacent} is read as the return type of the field it is: a `@stream` on
+\* anything else has no type (§5.7.2 rejects it), and neither has a field
+\* that isn't defined (§5.3.1). Subjects are "Type.field".
+StreamDirectivesAreUsedOnListFields(S, D) ==
+  {s.parent \o "." \o s.selection.name
+   : s \in {x \in AllFields(S, D) :
+              /\ Provides(x.selection, "stream")
+              /\ HasField(S, x.parent, x.selection.name)
+              /\ ~IsList(Nullable(FieldType(S, x.parent, x.selection.name)))}}
+
+\* The proposal's rules, numbered as the integration branch orders them
+\* under §5.7 Directives. No release numbers them.
+IncrementalDeliverySections ==
+  ("DeferAndStreamDirectivesAreUsedOnValidRootField" :> "5.7.4")
+    @@ ("DeferAndStreamDirectivesAreUsedInValidOperations" :> "5.7.5")
+    @@ ("DeferAndStreamDirectiveLabelsAreUnique" :> "5.7.6")
+    @@ ("StreamDirectivesAreUsedOnListFields" :> "5.7.7")
+IncrementalDeliveryRules == DOMAIN IncrementalDeliverySections
+
+\* The rules with a set of proposals: September 2026's, and with
+\* IncrementalDelivery the four above and Field Selection Merging's
+\* HasNoOverlappingStreams.
+RulesWith(proposals) == Rules \cup (IF IncrementalDelivery \in proposals THEN IncrementalDeliveryRules ELSE {})
+
+CheckRuleWith(rule, S, D, proposals) ==
+  IF IncrementalDelivery \notin proposals THEN CheckRule(rule, S, D)
+  ELSE CASE rule = "FieldSelectionMerging" -> FieldSelectionMergingWithStreams(S, D)
+         [] rule = "DeferAndStreamDirectivesAreUsedOnValidRootField" ->
+              DeferAndStreamDirectivesAreUsedOnValidRootField(S, D)
+         [] rule = "DeferAndStreamDirectivesAreUsedInValidOperations" ->
+              DeferAndStreamDirectivesAreUsedInValidOperations(S, D)
+         [] rule = "DeferAndStreamDirectiveLabelsAreUnique" -> DeferAndStreamDirectiveLabelsAreUnique(S, D)
+         [] rule = "StreamDirectivesAreUsedOnListFields" -> StreamDirectivesAreUsedOnListFields(S, D)
+         [] OTHER -> CheckRule(rule, S, D)
+
+\* Check and IsValid with a set of proposals.
+CheckWith(rule, S, D, proposals) == CheckRuleWith(rule, WithIntrospection(S), D, proposals)
+IsValidWith(S, D, proposals) ==
+  LET Full == WithIntrospection(S) IN \A rule \in RulesWith(proposals) : CheckRuleWith(rule, Full, D, proposals) = {}
+
+-----------------------------------------------------------------------------
 (* Test vectors: the spec's examples *)
 
 (* Constructors for writing schemas and documents by hand. *)
@@ -2258,6 +2659,402 @@ RangeVectors == <<
   Added("ValuesOfCorrectType", Examples, FloatArg(FloatV(OverflowDigits \o ".0")), FALSE)
 >>
 
+\* Incremental delivery (graphql-spec's incremental-integration branch at
+\* 506e6b2101cc): the proposal's own examples (V), and documents this module
+\* adds beside them (Added), each checked with the proposal on. Kept out of
+\* Vectors, which holds September 2026's examples.
+\*
+\* The example schema with the two directives, and with what the proposal's
+\* examples select and it lacks: `pets` at the query root (the label
+\* examples) and `mutationField`. The other fields are for the documents
+\* added here: lists of each shape, a list with an argument, lists on two
+\* object types of one interface, and a list below a subscription's field.
+IncrementalExamples ==
+  WithIncrementalDelivery(
+    [types |->
+       ("Query" :> ObjectDef(
+          ("pets" :> Out(L(T("Pet")))) @@ ("allPets" :> Out(NN(L(NN(T("Pet"))))))
+            @@ ("matrix" :> Out(L(L(T("Int")))))
+            @@ ("findPets" :> OutArgs(L(T("Pet")), "first" :> In(T("Int"))))
+            @@ Examples.types["Query"].fields))
+         @@ ("Mutation" :> ObjectDef(("mutationField" :> Out(StringT)) @@ Examples.types["Mutation"].fields))
+         @@ ("Message" :> ObjectDef(("readers" :> Out(L(T("Human")))) @@ Examples.types["Message"].fields))
+         @@ ("Dog" :> ObjectDef(("friends" :> Out(L(T("Pet")))) @@ Examples.types["Dog"].fields))
+         @@ ("Cat" :> ObjectDef(
+               ("friends" :> Out(L(T("Pet")))) @@ ("owner" :> Out(T("Human"))) @@ Examples.types["Cat"].fields))
+         @@ Examples.types,
+     directives |-> Examples.directives,
+     roots |-> Examples.roots])
+
+\* "query { field @stream(initialCount: 0) }", which "will only pass
+\* validation if `field` contains a List type in the associated schema".
+FieldOf(type) ==
+  WithIncrementalDelivery(
+    [types |-> ("String" :> ScalarDef) @@ ("Query" :> ObjectDef("field" :> Out(type))),
+     directives |-> Examples.directives,
+     roots |-> [query |-> "Query", mutation |-> "", subscription |-> ""]])
+
+\* A schema of September 2026's that names two directives of its own `defer`
+\* and `stream`, neither defined as the proposal's.
+OwnDirectives ==
+  [IncrementalExamples EXCEPT !.directives =
+     ("defer" :> [locations |-> {"FIELD", "INLINE_FRAGMENT"}, args |-> "seconds" :> In(T("Int")), repeatable |-> TRUE])
+       @@ ("stream" :> [locations |-> {"FIELD"}, args |-> <<>>, repeatable |-> FALSE])
+       @@ Examples.directives]
+
+Defer(args) == Dir("defer", args)
+Stream(args) == Dir("stream", args)
+IfIs(value) == A("if", value)
+Labelled(value) == A("label", value)
+Count(text) == A("initialCount", IntV(text))
+\* `... @defer(args) { set }` and `...name @defer(args)`
+Deferred(args, set) == WithDirs(On("", set), <<Defer(args)>>)
+DeferredSpread(name, args) == WithDirs(Spread(name), <<Defer(args)>>)
+Streamed(args, field) == WithDirs(field, <<Stream(args)>>)
+Guarded(selection, guard) == [selection EXCEPT !.directives = guard \o @]
+Pets == FS("pets", <<F("name")>>)
+FindPets(first) == WithArgs(FS("findPets", <<F("name")>>), <<A("first", IntV(first))>>)
+Friends == FS("friends", <<F("name")>>)
+OwnerPets(pets) == FS("owner", <<pets>>)
+Mut(set) == Op("mutation", "", <<>>, set)
+AddPets(set) == WithArgs(FS("addPets", set), <<A("pets", ListOf(<<>>))>>)
+MutationFields == Frag("mutationFields", "Mutation", <<F("mutationField")>>)
+\* `subscription sub(vars) { newMessage { set } }`
+OnMessage(vars, set) == Op("subscription", "sub", vars, <<FS("newMessage", set)>>)
+Body == <<F("body")>>
+Readers == FS("readers", <<F("name")>>)
+DeferredBody == Frag("deferredBody", "Message", <<Deferred(<<>>, Body)>>)
+BodyFragment == Frag("bodyFragment", "Message", Body)
+Flag == <<VarDef("flag", NN(BooleanT))>>
+DogName(args) == Deferred(args, <<F("name")>>)
+DogNickname(args) == Deferred(args, <<F("nickname")>>)
+
+OnRootField == "DeferAndStreamDirectivesAreUsedOnValidRootField"
+InValidOperations == "DeferAndStreamDirectivesAreUsedInValidOperations"
+LabelsAreUnique == "DeferAndStreamDirectiveLabelsAreUnique"
+OnListFields == "StreamDirectivesAreUsedOnListFields"
+
+IncrementalDeliveryVectors == <<
+  \* §5.3.2 Field Selection Merging, HasNoOverlappingStreams: "If neither
+  \* {fieldA} nor {fieldB} has a directive named `stream`. Return {true}.
+  \* Return {false}." The proposal gives no example. One of two fields of a
+  \* response name is streamed, whichever comes first.
+  Added("FieldSelectionMerging", IncrementalExamples, <<Q("", <<>>, <<Streamed(<<>>, Pets), Pets>>)>>, FALSE),
+  Added("FieldSelectionMerging", IncrementalExamples, <<Q("", <<>>, <<Pets, Streamed(<<>>, Pets)>>)>>, FALSE),
+  \* Both are, with the same @stream, with another, and with other field
+  \* arguments (which September 2026 already rejects).
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<Streamed(<<Count("1")>>, Pets), Streamed(<<Count("1")>>, Pets)>>)>>, FALSE),
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<Streamed(<<Count("1")>>, Pets), Streamed(<<Count("2")>>, Pets)>>)>>, FALSE),
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<Streamed(<<>>, FindPets("1")), Streamed(<<>>, FindPets("2"))>>)>>, FALSE),
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<Streamed(<<>>, FindPets("1")), FindPets("1")>>)>>, FALSE),
+  \* "has a directive named `stream`", whatever its `if`.
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<Streamed(<<IfIs(BoolV("false"))>>, Pets), Pets>>)>>, FALSE),
+  \* Neither is, one field alone is, and two response names.
+  Added("FieldSelectionMerging", IncrementalExamples, <<Q("", <<>>, <<Pets, Pets>>)>>, TRUE),
+  Added("FieldSelectionMerging", IncrementalExamples, <<Q("", <<>>, <<Streamed(<<>>, Pets)>>)>>, TRUE),
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<As("a", Streamed(<<>>, Pets)), As("b", Pets)>>)>>, TRUE),
+  \* One streamed field visited twice is one member, not a pair.
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<Spread("petsFragment"), Spread("petsFragment"), Spread("again")>>),
+      Frag("petsFragment", "Query", <<Streamed(<<>>, Pets)>>), Frag("again", "Query", <<Spread("petsFragment")>>)>>, TRUE),
+  \* The other field is in a fragment.
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<Spread("petsFragment"), Pets>>), Frag("petsFragment", "Query", <<Streamed(<<>>, Pets)>>)>>, FALSE),
+  \* The line is outside "If the parent types ... are equal or if either is
+  \* not an Object Type": fields on two object types may not differ in
+  \* @stream, though no object is both a Dog and a Cat.
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Frag("exclusiveStreams", "Pet", <<On("Dog", <<Streamed(<<>>, Friends)>>), On("Cat", <<Friends>>)>>)>>, FALSE),
+  \* In the mergedSet of two fields that may both apply, here two levels
+  \* down.
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Q("", <<>>, <<FS("dog", <<OwnerPets(Streamed(<<>>, Pets))>>), FS("dog", <<OwnerPets(Pets)>>)>>)>>, FALSE),
+  \* But no mergedSet is made of the selection sets of fields on two object
+  \* types, so the same pair below Dog.owner and Cat.owner is never compared.
+  Added("FieldSelectionMerging", IncrementalExamples,
+    <<Frag("streamsBelowExclusive", "Pet",
+           <<On("Dog", <<OwnerPets(Streamed(<<>>, Pets))>>), On("Cat", <<OwnerPets(Pets)>>)>>)>>, TRUE),
+
+  \* Defer And Stream Directives Are Used On Valid Root Field: "the
+  \* following document will not pass validation because `@defer` has been
+  \* used on a root mutation field".
+  V(OnRootField, IncrementalExamples, <<Mut(<<Deferred(<<>>, <<F("mutationField")>>)>>)>>, FALSE),
+  \* "If {selection} is a {Field}: {selection} must not provide the
+  \* `@stream` directive."
+  Added(OnRootField, IncrementalExamples, <<Mut(<<Streamed(<<>>, AddPets(<<F("name")>>))>>)>>, FALSE),
+  \* A subscription's root, and no `if` makes a difference.
+  Added(OnRootField, IncrementalExamples,
+    <<Sub("sub", <<Deferred(<<IfIs(BoolV("false"))>>, <<NewMessage>>)>>)>>, FALSE),
+  Added(OnRootField, IncrementalExamples, <<Mut(<<Deferred(<<IfIs(BoolV("false"))>>, <<F("mutationField")>>)>>)>>, FALSE),
+  \* "If the operation type is not subscription or mutation: Continue".
+  Added(OnRootField, IncrementalExamples,
+    <<Q("", <<>>, <<Deferred(<<>>, <<FS("dog", <<F("name")>>)>>), Streamed(<<>>, Pets)>>)>>, TRUE),
+  \* Only the root: a field's selection set isn't entered.
+  Added(OnRootField, IncrementalExamples,
+    <<Mut(<<AddPets(<<Deferred(<<>>, <<F("name")>>)>>)>>)>>, TRUE),
+  \* A fragment spread that provides @defer, and one whose fragment does.
+  Added(OnRootField, IncrementalExamples, <<Mut(<<DeferredSpread("mutationFields", <<>>)>>), MutationFields>>, FALSE),
+  Added(OnRootField, IncrementalExamples,
+    <<Mut(<<Spread("deferredFields")>>),
+      Frag("deferredFields", "Mutation", <<Deferred(<<>>, <<F("mutationField")>>)>>)>>, FALSE),
+  \* An inline fragment's selection set is the root's too.
+  Added(OnRootField, IncrementalExamples,
+    <<Mut(<<On("Mutation", <<Streamed(<<>>, AddPets(<<F("name")>>))>>)>>)>>, FALSE),
+  \* A spread visited twice, where only the second provides @defer: "must
+  \* not provide" comes before the visitedFragments check on the integration
+  \* branch (after it in graphql-spec#1110, which lets this one pass).
+  Added(OnRootField, IncrementalExamples,
+    <<Mut(<<Spread("mutationFields"), DeferredSpread("mutationFields", <<>>)>>), MutationFields>>, FALSE),
+  Added(OnRootField, IncrementalExamples,
+    <<Mut(<<DeferredSpread("mutationFields", <<>>), Spread("mutationFields")>>), MutationFields>>, FALSE),
+  \* And before "If no such {fragment} exists".
+  Added(OnRootField, IncrementalExamples, <<Mut(<<DeferredSpread("undefinedFragment", <<>>)>>)>>, FALSE),
+  \* Each kind of selection has its own directive here: @defer on a root
+  \* field and @stream on a root fragment are §5.7.2's.
+  Added(OnRootField, IncrementalExamples,
+    <<Mut(<<WithDirs(F("mutationField"), <<Defer(<<>>)>>), WithDirs(On("", <<F("mutationField")>>), <<Stream(<<>>)>>)>>)>>,
+    TRUE),
+  \* Fragments that spread each other are visited once.
+  Added(OnRootField, IncrementalExamples,
+    <<Mut(<<Spread("a")>>), Frag("a", "Mutation", <<Spread("b")>>),
+      Frag("b", "Mutation", <<Spread("a"), F("mutationField")>>)>>, TRUE),
+
+  \* Defer And Stream Directives Are Used In Valid Operations: "the
+  \* following document will not pass validation because `@defer` has been
+  \* used in a subscription operation with no `if` argument defined".
+  V(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Deferred(<<>>, Body)>>)>>, FALSE),
+  \* "they must be disabled using an `if` argument": with false, or with a
+  \* variable, which can be false.
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Deferred(<<IfIs(BoolV("false"))>>, Body)>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(Flag, <<Deferred(<<IfIs(Var("flag"))>>, Body)>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Deferred(<<IfIs(BoolV("true"))>>, Body)>>)>>, FALSE),
+  \* null isn't the boolean value true. It isn't a Boolean! either (§5.6.1).
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Deferred(<<IfIs(Null)>>, Body)>>)>>, TRUE),
+  \* "{if} must be defined", whatever else is.
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(<<>>, <<Deferred(<<Labelled(StrV("body"))>>, Body)>>)>>, FALSE),
+  \* @stream likewise.
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Streamed(<<>>, Readers)>>)>>, FALSE),
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Streamed(<<IfIs(BoolV("false"))>>, Readers)>>)>>, TRUE),
+  \* "If {selection} provides the `@skip` directive, and the `if` argument
+  \* on that directive is not the boolean value {false}: Continue to the
+  \* next {selection}".
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(Flag, <<Guarded(Deferred(<<>>, Body), SkipIf(Var("flag")))>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(<<>>, <<Guarded(Deferred(<<>>, Body), SkipIf(BoolV("true")))>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(<<>>, <<Guarded(Deferred(<<>>, Body), SkipIf(BoolV("false")))>>)>>, FALSE),
+  \* "the `@include` directive, and the `if` argument on that directive is
+  \* not the boolean value {true}".
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(Flag, <<Guarded(Deferred(<<>>, Body), IncludeIf(Var("flag")))>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(<<>>, <<Guarded(Deferred(<<>>, Body), IncludeIf(BoolV("false")))>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(<<>>, <<Guarded(Deferred(<<>>, Body), IncludeIf(BoolV("true")))>>)>>, FALSE),
+  \* A guard with no `if` at all: an argument that isn't there "is not the
+  \* boolean value" false, or true.
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(<<>>, <<Guarded(Deferred(<<>>, Body), <<Dir("include", <<>>)>>)>>)>>, TRUE),
+  \* What is passed over isn't entered: a guard above the directive, and on
+  \* a streamed field.
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(Flag, <<WithDirs(On("", <<Deferred(<<>>, Body)>>), IncludeIf(Var("flag")))>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(Flag, <<Guarded(Streamed(<<>>, Readers), SkipIf(Var("flag")))>>)>>, TRUE),
+  \* Through a fragment, and through a guarded spread of it: a spread that
+  \* is passed over isn't added to visitedFragments, so the next one visits.
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Spread("deferredBody")>>), DeferredBody>>, FALSE),
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(Flag, <<WithDirs(Spread("deferredBody"), SkipIf(Var("flag")))>>), DeferredBody>>, TRUE),
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(Flag, <<WithDirs(Spread("deferredBody"), SkipIf(Var("flag"))), Spread("deferredBody")>>),
+      DeferredBody>>, FALSE),
+  \* A spread visited twice, where only the second provides @defer: its
+  \* directives are checked before visitedFragments is.
+  Added(InValidOperations, IncrementalExamples,
+    <<OnMessage(<<>>, <<Spread("bodyFragment"), DeferredSpread("bodyFragment", <<>>)>>), BodyFragment>>, FALSE),
+  \* A fragment the second of two subscriptions is the first to reach.
+  Added(InValidOperations, IncrementalExamples,
+    <<Op("subscription", "first", <<>>, <<FS("newMessage", <<Spread("bodyFragment")>>)>>),
+      Op("subscription", "second", <<>>, <<FS("newMessage", <<Spread("bodyFragment"), Spread("deferredBody")>>)>>),
+      BodyFragment, DeferredBody>>, FALSE),
+  \* At the subscription's root this rule takes a disabled @defer; the rule
+  \* above doesn't.
+  Added(InValidOperations, IncrementalExamples,
+    <<Sub("sub", <<Deferred(<<IfIs(BoolV("false"))>>, <<NewMessage>>)>>)>>, TRUE),
+  \* "If {operation} is not a subscription operation: Continue".
+  Added(InValidOperations, IncrementalExamples, <<Mut(<<AddPets(<<Deferred(<<>>, <<F("name")>>)>>)>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples, Dog(<<DogName(<<>>)>>), TRUE),
+
+  \* Defer And Stream Directive Labels Are Unique: "For example the
+  \* following document is valid".
+  V(LabelsAreUnique, IncrementalExamples,
+    <<Q("", <<>>, <<FS("dog", <<Spread("fragmentOne"), DeferredSpread("fragmentTwo", <<Labelled(StrV("dogDefer"))>>)>>),
+                    Streamed(<<Labelled(StrV("petStream"))>>, Pets)>>),
+      Frag("fragmentOne", "Dog", <<F("name")>>), Frag("fragmentTwo", "Dog", <<FS("owner", <<F("name")>>)>>)>>, TRUE),
+  \* "will not pass validation because the same label is used in multiple
+  \* `@defer` and `@stream` directives": here one of each.
+  V(LabelsAreUnique, IncrementalExamples,
+    <<Q("", <<>>, <<FS("dog", <<DeferredSpread("fragmentOne", <<Labelled(StrV("MyLabel"))>>)>>),
+                    Streamed(<<Labelled(StrV("MyLabel"))>>, Pets)>>),
+      Frag("fragmentOne", "Dog", <<F("name")>>)>>, FALSE),
+  \* "{label} must not be a variable."
+  Added(LabelsAreUnique, IncrementalExamples,
+    <<Q("", <<VarDef("label", StringT)>>, <<FS("dog", <<DogName(<<Labelled(Var("label"))>>)>>)>>)>>, FALSE),
+  \* "If {label} does not exist or is {null}: Continue to the next
+  \* {directive}."
+  Added(LabelsAreUnique, IncrementalExamples,
+    Dog(<<DogName(<<Labelled(Null)>>), DogNickname(<<Labelled(Null)>>)>>), TRUE),
+  Added(LabelsAreUnique, IncrementalExamples, Dog(<<DogName(<<>>), DogNickname(<<>>)>>), TRUE),
+  Added(LabelsAreUnique, IncrementalExamples,
+    Dog(<<DogName(<<Labelled(StrV("name"))>>), DogNickname(<<Labelled(StrV("nickname"))>>)>>), TRUE),
+  \* Two directives written alike are two directives.
+  Added(LabelsAreUnique, IncrementalExamples,
+    Dog(<<DogName(<<Labelled(StrV("name"))>>), DogName(<<Labelled(StrV("name"))>>)>>), FALSE),
+  \* "in the document": in a fragment definition, in another operation, and
+  \* on a directive whose `if` is false.
+  Added(LabelsAreUnique, IncrementalExamples,
+    Dog(<<DogName(<<Labelled(StrV("name"))>>), Spread("labelledFragment")>>)
+      \o <<Frag("labelledFragment", "Dog", <<DogNickname(<<Labelled(StrV("name"))>>)>>)>>, FALSE),
+  Added(LabelsAreUnique, IncrementalExamples,
+    <<Q("one", <<>>, <<FS("dog", <<DogName(<<Labelled(StrV("name"))>>)>>)>>),
+      Q("two", <<>>, <<FS("dog", <<DogNickname(<<Labelled(StrV("name"))>>)>>)>>)>>, FALSE),
+  Added(LabelsAreUnique, IncrementalExamples,
+    Dog(<<DogName(<<IfIs(BoolV("false")), Labelled(StrV("name"))>>), DogNickname(<<Labelled(StrV("name"))>>)>>), FALSE),
+  \* A label that isn't a String is no variable, and a value like any other
+  \* (§5.6.1 rejects it).
+  Added(LabelsAreUnique, IncrementalExamples, Dog(<<DogName(<<Labelled(IntV("1"))>>)>>), TRUE),
+  Added(LabelsAreUnique, IncrementalExamples,
+    Dog(<<DogName(<<Labelled(IntV("1"))>>), DogNickname(<<Labelled(StrV("1"))>>)>>), TRUE),
+
+  \* Stream Directives Are Used On List Fields: "the following document
+  \* will only pass validation if `field` contains a List type in the
+  \* associated schema."
+  V(OnListFields, FieldOf(L(StringT)), <<Q("", <<>>, <<Streamed(<<Count("0")>>, F("field"))>>)>>, TRUE),
+  V(OnListFields, FieldOf(StringT), <<Q("", <<>>, <<Streamed(<<Count("0")>>, F("field"))>>)>>, FALSE),
+  \* Not a list: String!, an object type, and __typename.
+  Added(OnListFields, IncrementalExamples, Dog(<<Streamed(<<>>, F("name"))>>), FALSE),
+  Added(OnListFields, IncrementalExamples, <<Q("", <<>>, <<Streamed(<<>>, FS("dog", <<F("name")>>))>>)>>, FALSE),
+  Added(OnListFields, IncrementalExamples, Dog(<<Streamed(<<>>, F("__typename"))>>), FALSE),
+  \* "the unwrapped nullable type": [Pet], [Pet!]!, [Pet!] and [[Int]].
+  Added(OnListFields, IncrementalExamples, <<Q("", <<>>, <<Streamed(<<>>, Pets)>>)>>, TRUE),
+  Added(OnListFields, IncrementalExamples, <<Q("", <<>>, <<Streamed(<<>>, FS("allPets", <<F("name")>>))>>)>>, TRUE),
+  Added(OnListFields, IncrementalExamples,
+    <<Q("", <<>>, <<FS("human", <<Streamed(<<>>, Pets)>>)>>)>>, TRUE),
+  Added(OnListFields, IncrementalExamples, <<Q("", <<>>, <<Streamed(<<>>, F("matrix"))>>)>>, TRUE),
+  \* A field inside a list isn't a list field.
+  Added(OnListFields, IncrementalExamples, <<Q("", <<>>, <<FS("pets", <<Streamed(<<>>, F("name"))>>)>>)>>, FALSE),
+  \* A field that isn't defined has no type (§5.3.1), and neither has an
+  \* inline fragment (§5.7.2).
+  Added(OnListFields, IncrementalExamples, Dog(<<Streamed(<<>>, F("kawVolume"))>>), TRUE),
+  Added(OnListFields, IncrementalExamples, Dog(<<WithDirs(On("", <<F("name")>>), <<Stream(<<>>)>>)>>), TRUE),
+
+  \* September 2026's rules, with the proposal's definitions of the two
+  \* directives. §5.7.1: a service that doesn't provide them (the example
+  \* schema as it is) rejects them.
+  Added("DirectivesAreDefined", Examples, Dog(<<DogName(<<>>)>>), FALSE),
+  Added("DirectivesAreDefined", IncrementalExamples,
+    <<Q("", <<>>, <<FS("dog", <<DogName(<<>>)>>), Streamed(<<>>, Pets)>>)>>, TRUE),
+  \* §5.7.2: "on FRAGMENT_SPREAD | INLINE_FRAGMENT" and "on FIELD".
+  Added("DirectivesAreInValidLocations", IncrementalExamples,
+    <<Q("", <<>>, <<FS("dog", <<DogName(<<>>), DeferredSpread("fragmentOne", <<>>)>>), Streamed(<<>>, Pets)>>),
+      Frag("fragmentOne", "Dog", <<F("name")>>)>>, TRUE),
+  Added("DirectivesAreInValidLocations", IncrementalExamples, Dog(<<WithDirs(F("name"), <<Defer(<<>>)>>)>>), FALSE),
+  Added("DirectivesAreInValidLocations", IncrementalExamples,
+    Dog(<<WithDirs(On("", <<F("name")>>), <<Stream(<<>>)>>)>>), FALSE),
+  \* §5.7.3: neither is repeatable.
+  Added("DirectivesAreUniquePerLocation", IncrementalExamples,
+    Dog(<<WithDirs(On("", <<F("name")>>), <<Defer(<<>>), Defer(<<IfIs(BoolV("false"))>>)>>)>>), FALSE),
+  \* §5.4.1 and §5.4.3: `if`, `label` and, for @stream, `initialCount`, each
+  \* optional.
+  Added("ArgumentNames", IncrementalExamples,
+    <<Q("", <<>>, <<Streamed(<<IfIs(BoolV("true")), Labelled(StrV("pets")), Count("1")>>, Pets)>>)>>, TRUE),
+  Added("ArgumentNames", IncrementalExamples, Dog(<<DogName(<<Count("1")>>)>>), FALSE),
+  \* A directive the schema names `defer` gives way to the proposal's, where
+  \* the service provides that: its `seconds` isn't an argument any more.
+  Added("ArgumentNames", WithIncrementalDelivery(OwnDirectives),
+    Dog(<<Deferred(<<A("seconds", IntV("1"))>>, <<F("name")>>)>>), FALSE),
+  Added("RequiredArguments", IncrementalExamples,
+    <<Q("", <<>>, <<FS("dog", <<DogName(<<>>)>>), Streamed(<<>>, Pets)>>)>>, TRUE),
+  \* §5.6.1: "if: Boolean! = true", "label: String", "initialCount: Int! =
+  \* 0". A negative initialCount is an Int: "An execution error will be
+  \* raised if the value of this argument is less than `0`."
+  Added("ValuesOfCorrectType", IncrementalExamples,
+    <<Q("", <<>>, <<Streamed(<<IfIs(BoolV("true")), Labelled(Null), Count("-1")>>, Pets)>>)>>, TRUE),
+  Added("ValuesOfCorrectType", IncrementalExamples, Dog(<<DogName(<<IfIs(Null)>>)>>), FALSE),
+  Added("ValuesOfCorrectType", IncrementalExamples, Dog(<<DogName(<<Labelled(IntV("1"))>>)>>), FALSE),
+  Added("ValuesOfCorrectType", IncrementalExamples,
+    <<Q("", <<>>, <<Streamed(<<A("initialCount", StrV("1"))>>, Pets)>>)>>, FALSE),
+  \* §5.8.5: `if` has a default value, so a nullable Boolean variable may be
+  \* given to it; a String variable fits `label`, which only the labels rule
+  \* forbids.
+  Added("AllVariableUsagesAreAllowed", IncrementalExamples,
+    <<Q("", <<VarDef("flag", BooleanT)>>, <<FS("dog", <<DogName(<<IfIs(Var("flag"))>>)>>)>>)>>, TRUE),
+  Added("AllVariableUsagesAreAllowed", IncrementalExamples,
+    <<Q("", <<VarDef("label", StringT)>>, <<FS("dog", <<DogName(<<Labelled(Var("label"))>>)>>)>>)>>, TRUE),
+  Added("AllVariableUsagesAreAllowed", IncrementalExamples,
+    <<Q("", <<VarDef("count", T("Float"))>>, <<Streamed(<<A("initialCount", Var("count"))>>, Pets)>>)>>, FALSE)
+>>
+
+\* "{argumentValue} must not be the boolean value {false}", the formal text
+\* as written (...AsWritten): it takes the directive the explanatory text
+\* forbids and forbids the one it asks for. Its own counter-example, with
+\* no `if`, fails either way.
+AsWrittenVectors == <<
+  V(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Deferred(<<>>, Body)>>)>>, FALSE),
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Deferred(<<IfIs(BoolV("false"))>>, Body)>>)>>, FALSE),
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(<<>>, <<Deferred(<<IfIs(BoolV("true"))>>, Body)>>)>>, TRUE),
+  Added(InValidOperations, IncrementalExamples, <<OnMessage(Flag, <<Deferred(<<IfIs(Var("flag"))>>, Body)>>)>>, TRUE)
+>>
+
+\* Whole documents: whether each is valid in September 2026 (`released`)
+\* and with the proposal (`proposed`).
+W(schema, doc, released, proposed) == [schema |-> schema, doc |-> doc, released |-> released, proposed |-> proposed]
+IncrementalDeliveryDocuments == <<
+  \* §3.13's examples, on the example schema: "...someFragment @defer(if:
+  \* $shouldDefer, label: "someLabel")" and "friends(first: 10) @stream(if:
+  \* $shouldStream, label: "friendsStream", initialCount: 5)". To September
+  \* 2026 the two directives are the schema's own, defined this way.
+  W(IncrementalExamples,
+    <<Q("myQuery", <<VarDefault("shouldDefer", NN(BooleanT), BoolV("true"))>>,
+        <<FS("dog", <<F("name"),
+                      DeferredSpread("someFragment", <<IfIs(Var("shouldDefer")), Labelled(StrV("someLabel"))>>)>>)>>),
+      Frag("someFragment", "Dog", <<F("nickname"), FS("owner", <<F("name")>>)>>)>>, TRUE, TRUE),
+  W(IncrementalExamples,
+    <<Q("myQuery", <<VarDefault("shouldStream", NN(BooleanT), BoolV("true"))>>,
+        <<Streamed(<<IfIs(Var("shouldStream")), Labelled(StrV("friendsStream")), Count("5")>>, FindPets("10"))>>)>>,
+    TRUE, TRUE),
+  \* A document that breaks each of the proposal's rules, and no other, is
+  \* valid in September 2026.
+  W(IncrementalExamples, <<Q("", <<>>, <<Streamed(<<>>, Pets), Pets>>)>>, TRUE, FALSE),
+  W(IncrementalExamples, <<Mut(<<Deferred(<<>>, <<F("mutationField")>>)>>)>>, TRUE, FALSE),
+  W(IncrementalExamples, <<OnMessage(<<>>, <<Deferred(<<>>, Body)>>)>>, TRUE, FALSE),
+  W(IncrementalExamples,
+    <<Q("", <<>>, <<FS("dog", <<DeferredSpread("fragmentOne", <<Labelled(StrV("MyLabel"))>>)>>),
+                    Streamed(<<Labelled(StrV("MyLabel"))>>, Pets)>>),
+      Frag("fragmentOne", "Dog", <<F("name")>>)>>, TRUE, FALSE),
+  W(IncrementalExamples, Dog(<<Streamed(<<>>, F("name"))>>), TRUE, FALSE),
+  \* A subscription whose @defer can be disabled is valid with the proposal.
+  W(IncrementalExamples, <<OnMessage(Flag, <<Deferred(<<IfIs(Var("flag"))>>, Body)>>)>>, TRUE, TRUE),
+  \* A service that doesn't provide the directives: §5.7.1, either way.
+  W(Examples, Dog(<<DogName(<<>>)>>), FALSE, FALSE),
+  \* A schema with directives of its own named `defer` and `stream`. They
+  \* are September 2026's to use as it defines them. With the proposal the
+  \* rules still go by name: nothing in it says what such a schema is.
+  W(OwnDirectives,
+    Dog(<<Streamed(<<>>, F("name")), As("other", Streamed(<<>>, F("name"))),
+          WithDirs(F("nickname"), <<Defer(<<A("seconds", IntV("1"))>>), Defer(<<A("seconds", IntV("2"))>>)>>)>>),
+    TRUE, FALSE)
+>>
+
 \* Each initial state is one vector, so a violation's trace names it.
 VARIABLE vector
 Init ==
@@ -2265,6 +3062,9 @@ Init ==
                \cup {[group |-> "october2021", n |-> n] : n \in DOMAIN October2021Vectors}
                \cup {[group |-> "ranges", n |-> n] : n \in DOMAIN RangeVectors}
                \cup {[group |-> "fragmentArguments", n |-> n] : n \in DOMAIN FragmentArgumentVectors}
+               \cup {[group |-> "incrementalDelivery", n |-> n] : n \in DOMAIN IncrementalDeliveryVectors}
+               \cup {[group |-> "asWritten", n |-> n] : n \in DOMAIN AsWrittenVectors}
+               \cup {[group |-> "incrementalDeliveryDocuments", n |-> n] : n \in DOMAIN IncrementalDeliveryDocuments}
 Next == UNCHANGED vector
 
 VectorHolds(group) ==
@@ -2288,4 +3088,37 @@ FragmentArgumentExamplesHold ==
 RangeExamplesHold ==
   vector.group = "ranges" =>
     LET v == RangeVectors[vector.n] IN (KitCheckRule(v.rule, WithIntrospection(v.schema), v.doc) = {}) = v.valid
+
+\* The proposal's rules on their examples, and its formal text as written
+\* on the documents where that differs.
+IncrementalDeliveryExamplesHold ==
+  /\ vector.group = "incrementalDelivery" =>
+       LET v == IncrementalDeliveryVectors[vector.n] IN
+       (CheckWith(v.rule, v.schema, v.doc, {IncrementalDelivery}) = {}) = v.valid
+  /\ vector.group = "asWritten" =>
+       LET v == AsWrittenVectors[vector.n] IN
+       (DeferAndStreamDirectivesAreUsedInValidOperationsAsWritten(WithIntrospection(v.schema), v.doc) = {}) = v.valid
+
+\* The proposal is switched on, never found: without it a document is as
+\* valid as September 2026 makes it, whatever the schema calls its
+\* directives, and every rule finds what September 2026's finds; with it
+\* the proposal's rules decide too.
+IncrementalDeliveryIsSwitched ==
+  vector.group = "incrementalDeliveryDocuments" =>
+    LET v == IncrementalDeliveryDocuments[vector.n] IN
+    /\ IsValid(v.schema, v.doc) = v.released
+    /\ IsValidWith(v.schema, v.doc, {}) = v.released
+    /\ \A rule \in Rules : CheckWith(rule, v.schema, v.doc, {}) = Check(rule, v.schema, v.doc)
+    /\ IsValidWith(v.schema, v.doc, {IncrementalDelivery}) = v.proposed
+
+\* The proposal only adds: on September 2026's examples and the fragment
+\* arguments proposal's, none of which uses either directive, every rule
+\* finds what it found without it, and the proposal's own rules find
+\* nothing.
+IncrementalDeliveryOnlyAdds ==
+  vector.group \in DOMAIN Vectors \cup {"fragmentArguments"} =>
+    LET v == IF vector.group = "fragmentArguments" THEN FragmentArgumentVectors[vector.n]
+             ELSE Vectors[vector.group][vector.n]
+    IN /\ CheckWith(v.rule, v.schema, v.doc, {IncrementalDelivery}) = Check(v.rule, v.schema, v.doc)
+       /\ \A rule \in IncrementalDeliveryRules : CheckWith(rule, v.schema, v.doc, {IncrementalDelivery}) = {}
 ====

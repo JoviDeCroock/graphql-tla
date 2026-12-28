@@ -54,6 +54,7 @@ if (!AREAS.includes(area) || !["run", "check"].includes(command) || (command ===
 // without them.
 const { CASE_FORMAT, check } = area === "execution" ? await import("./execution/check.mjs") : {};
 const { Driver, exhaustive, random } = area === "execution" ? await import("./execution/drive.mjs") : {};
+const { replayView } = area === "execution" ? await import("./execution/replay.mjs") : {};
 const { loadFixtures } = area === "execution" ? await import("./fixtures.mjs") : {};
 
 const only = option("--fixtures", "")?.split(",").filter(Boolean);
@@ -123,18 +124,7 @@ try {
   if (driver.idle) {
     for (const fixture of fixtures.filter((f) => f.requires.every((c) => adapter.capabilities.has(c)))) {
       const [a, b] = [await random(driver, fixture, 5, 99), await random(driver, fixture, 5, 99)];
-      // What scheduling decides: the trace, data and error paths. Error
-      // messages, order and extensions may legitimately differ.
-      const strip = (runs) =>
-        JSON.stringify(
-          runs.map((r) => [
-            r.trace,
-            r.streamError !== undefined,
-            r.noResponse !== undefined,
-            r.response?.data,
-            (Array.isArray(r.response?.errors) ? r.response.errors.map((e) => JSON.stringify(e?.path ?? null)) : []).sort(),
-          ]),
-        );
+      const strip = (runs) => JSON.stringify(runs.map(replayView));
       if (strip(a) !== strip(b)) {
         throw new Error(`the adapter reports idle, but replaying ${fixture.id} with the same choices gave different results`);
       }

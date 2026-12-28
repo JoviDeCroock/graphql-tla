@@ -1,0 +1,25 @@
+# Outside every release: @stream (the incremental delivery proposal,
+# graphql-spec#1110). The initial result has at least initialCount items of
+# the list, and the rest come as incremental list results, in order. An
+# error at a streamed item's `id` nulls that item, which is nullable, and
+# the stream goes on. A list no longer than initialCount may come whole,
+# with or without a pending notice. The proposal's execution section
+# doesn't specify @stream yet, so the reference reads it from the
+# directive's definition and the response format. The fixture cites no
+# section, and the kit reports its failures under the informational
+# incrementalStream check.
+# maxListLength: 2
+
+type Query {
+  items: [Item]
+}
+
+type Item {
+  id: ID!
+}
+
+query {
+  items @stream(initialCount: 1, label: "items") {
+    id
+  }
+}

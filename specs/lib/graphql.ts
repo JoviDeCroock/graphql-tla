@@ -51,6 +51,14 @@ export type FragmentVariable = {
   default: Value;
 };
 
+// @defer on a fragment spread or an inline fragment (the incremental
+// delivery proposal, graphql-spec#1110). `if` is absent when the argument
+// isn't given, and `label` is "" without one.
+export type Defer = { present: boolean; if: Condition; label: string };
+
+// @stream on a field (the same proposal).
+export type Stream = { present: boolean; if: Condition; label: string; initialCount: number };
+
 export type Selection = {
   kind: "field" | "inlineFragment" | "fragmentSpread";
   // The field or fragment name. "" for an inline fragment.
@@ -62,6 +70,9 @@ export type Selection = {
   include: Condition;
   // A fragment spread's arguments. [] for anything else.
   arguments: SpreadArgument[];
+  // Not present on a field, and on a fragment respectively.
+  defer: Defer;
+  stream: Stream;
   selectionSet: Selection[];
 };
 

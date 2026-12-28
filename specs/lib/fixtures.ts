@@ -80,6 +80,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "inlineFragment",
@@ -89,6 +91,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -98,6 +102,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -110,6 +116,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -120,6 +128,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "inlineFragment",
@@ -129,6 +139,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [
                   {
                     kind: "field",
@@ -138,6 +150,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                     skip: { kind: "absent", value: false, variable: "" },
                     include: { kind: "absent", value: false, variable: "" },
                     arguments: [],
+                    defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                    stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                     selectionSet: [
                       {
                         kind: "field",
@@ -147,6 +161,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                         skip: { kind: "absent", value: false, variable: "" },
                         include: { kind: "absent", value: false, variable: "" },
                         arguments: [],
+                        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                         selectionSet: [],
                       },
                     ],
@@ -171,6 +187,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -180,6 +198,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [
                   {
                     kind: "field",
@@ -189,6 +209,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                     skip: { kind: "absent", value: false, variable: "" },
                     include: { kind: "absent", value: false, variable: "" },
                     arguments: [],
+                    defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                    stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                     selectionSet: [],
                   },
                   {
@@ -199,6 +221,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                     skip: { kind: "absent", value: false, variable: "" },
                     include: { kind: "absent", value: false, variable: "" },
                     arguments: [],
+                    defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                    stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                     selectionSet: [],
                   },
                 ],
@@ -211,6 +235,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [
                   {
                     kind: "inlineFragment",
@@ -220,6 +246,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                     skip: { kind: "absent", value: false, variable: "" },
                     include: { kind: "absent", value: false, variable: "" },
                     arguments: [],
+                    defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                    stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                     selectionSet: [
                       {
                         kind: "field",
@@ -229,6 +257,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                         skip: { kind: "absent", value: false, variable: "" },
                         include: { kind: "absent", value: false, variable: "" },
                         arguments: [],
+                        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                         selectionSet: [],
                       },
                     ],
@@ -241,6 +271,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                     skip: { kind: "absent", value: false, variable: "" },
                     include: { kind: "absent", value: false, variable: "" },
                     arguments: [],
+                    defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                    stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                     selectionSet: [],
                   },
                   {
@@ -251,6 +283,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                     skip: { kind: "absent", value: false, variable: "" },
                     include: { kind: "absent", value: false, variable: "" },
                     arguments: [],
+                    defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                    stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                     selectionSet: [],
                   },
                 ],
@@ -271,6 +305,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -287,6 +323,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -296,6 +334,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -371,6 +411,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -380,6 +422,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -390,6 +434,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -399,6 +445,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -411,6 +459,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -420,6 +470,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -484,6 +536,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -493,6 +547,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -502,6 +558,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -516,6 +574,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -525,6 +585,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -535,6 +597,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -581,6 +645,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -626,6 +692,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "show" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -636,6 +704,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -646,6 +716,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "show" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -656,6 +728,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "show" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -666,6 +740,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "show" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -713,6 +789,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "show" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -723,6 +801,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -733,6 +813,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "show" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -743,6 +825,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "show" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -753,6 +837,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "show" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -804,6 +890,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -856,6 +944,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "s" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -866,6 +956,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -876,6 +968,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "s" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -886,6 +980,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -895,6 +991,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "variable", value: false, variable: "s" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -913,6 +1011,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -969,6 +1069,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "s" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -979,6 +1081,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -989,6 +1093,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "s" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -999,6 +1105,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1008,6 +1116,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "variable", value: false, variable: "s" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1026,6 +1136,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1082,6 +1194,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "s" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -1092,6 +1206,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -1102,6 +1218,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "s" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -1112,6 +1230,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1121,6 +1241,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "variable", value: false, variable: "s" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1139,6 +1261,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1195,6 +1319,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "s" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -1205,6 +1331,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -1215,6 +1343,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "variable", value: false, variable: "s" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -1225,6 +1355,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "variable", value: false, variable: "i" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1234,6 +1366,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "variable", value: false, variable: "s" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1252,6 +1386,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1310,6 +1446,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1322,6 +1460,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
               { name: "email", kind: "literal", value: "true", variable: "" },
               { name: "flag", kind: "variable", value: "", variable: "flag" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1332,6 +1472,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "flag" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1344,6 +1486,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1353,6 +1497,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1374,6 +1520,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "variable", value: false, variable: "flag" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1384,6 +1532,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "email" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1396,6 +1546,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             arguments: [
               { name: "show", kind: "variable", value: "", variable: "flag" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1414,6 +1566,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "show" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1471,6 +1625,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1483,6 +1639,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
               { name: "email", kind: "literal", value: "true", variable: "" },
               { name: "flag", kind: "variable", value: "", variable: "flag" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1493,6 +1651,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "flag" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1505,6 +1665,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1514,6 +1676,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1535,6 +1699,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "variable", value: false, variable: "flag" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1545,6 +1711,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "email" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1557,6 +1725,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             arguments: [
               { name: "show", kind: "variable", value: "", variable: "flag" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1575,6 +1745,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "show" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1631,6 +1803,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -1640,6 +1814,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -1649,6 +1825,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -1663,6 +1841,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             arguments: [
               { name: "email", kind: "literal", value: "true", variable: "" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1683,6 +1863,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -1692,6 +1874,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "variable", value: false, variable: "email" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
               {
@@ -1702,6 +1886,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [
                   {
                     kind: "field",
@@ -1711,6 +1897,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                     skip: { kind: "variable", value: false, variable: "email" },
                     include: { kind: "absent", value: false, variable: "" },
                     arguments: [],
+                    defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                    stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                     selectionSet: [],
                   },
                 ],
@@ -1769,6 +1957,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1778,6 +1968,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1790,6 +1982,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1801,6 +1995,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             arguments: [
               { name: "show", kind: "literal", value: "null", variable: "" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1821,6 +2017,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1833,6 +2031,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             arguments: [
               { name: "on", kind: "variable", value: "", variable: "show" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1851,6 +2051,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "on" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1906,6 +2108,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "fragmentSpread",
@@ -1915,6 +2119,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1927,6 +2133,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -1936,6 +2144,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1948,6 +2158,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             arguments: [
               { name: "show", kind: "literal", value: "null", variable: "" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1968,6 +2180,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -1980,6 +2194,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             arguments: [
               { name: "show", kind: "variable", value: "", variable: "show" },
             ],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -1998,6 +2214,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -2007,6 +2225,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "variable", value: false, variable: "show" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -2083,6 +2303,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2092,6 +2314,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -2102,6 +2326,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -2111,6 +2337,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -2123,6 +2351,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -2133,6 +2363,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "literal", value: true, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -2142,6 +2374,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -2154,6 +2388,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -2163,6 +2399,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -2175,6 +2413,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "withName" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2193,6 +2433,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -2203,6 +2445,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "variable", value: false, variable: "withName" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2267,6 +2511,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -2277,6 +2523,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -2287,6 +2535,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -2350,6 +2600,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2359,6 +2611,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -2368,6 +2622,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -2424,6 +2680,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2433,6 +2691,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2445,6 +2705,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -2503,6 +2765,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2512,6 +2776,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2524,6 +2790,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -2540,6 +2808,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -2549,6 +2819,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
               {
@@ -2559,6 +2831,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -2571,6 +2845,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2637,6 +2913,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2646,6 +2924,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2658,6 +2938,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2667,6 +2949,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2679,6 +2963,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2688,6 +2974,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2755,6 +3043,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2764,6 +3054,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2776,6 +3068,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2785,6 +3079,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2797,6 +3093,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -2807,6 +3105,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -2817,6 +3117,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -2827,6 +3129,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "literal", value: true, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -2836,6 +3140,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2848,6 +3154,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "literal", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -2864,6 +3172,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -2873,6 +3183,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -2885,6 +3197,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -2901,6 +3215,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -2910,6 +3226,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -2962,6 +3280,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -3020,6 +3340,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3030,6 +3352,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -3039,6 +3363,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -3049,6 +3375,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -3058,6 +3386,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -3126,6 +3456,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -3135,6 +3467,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -3144,6 +3478,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -3158,6 +3494,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -3217,6 +3555,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3227,6 +3567,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -3236,6 +3578,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -3246,6 +3590,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -3256,6 +3602,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -3265,6 +3613,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -3322,6 +3672,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "literal", value: true, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3332,6 +3684,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3342,6 +3696,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -3351,6 +3707,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -3363,6 +3721,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3373,6 +3733,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "literal", value: false, variable: "" },
         include: { kind: "literal", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3383,6 +3745,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "literal", value: false, variable: "" },
         include: { kind: "literal", value: true, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3393,6 +3757,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "literal", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3403,6 +3769,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "literal", value: true, variable: "" },
         include: { kind: "literal", value: true, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -3419,6 +3787,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -3429,6 +3799,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -3445,6 +3817,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -3501,6 +3875,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
       {
@@ -3511,6 +3887,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -3575,6 +3953,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -3584,6 +3964,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -3594,6 +3976,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -3660,6 +4044,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -3669,6 +4055,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
         ],
@@ -3681,6 +4069,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],
@@ -3697,6 +4087,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -3706,6 +4098,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
               {
@@ -3716,6 +4110,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -3788,6 +4184,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [
           {
             kind: "field",
@@ -3797,6 +4195,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [],
           },
           {
@@ -3807,6 +4207,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -3816,6 +4218,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -3828,6 +4232,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
             skip: { kind: "absent", value: false, variable: "" },
             include: { kind: "absent", value: false, variable: "" },
             arguments: [],
+            defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+            stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
             selectionSet: [
               {
                 kind: "field",
@@ -3837,6 +4243,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
                 skip: { kind: "absent", value: false, variable: "" },
                 include: { kind: "absent", value: false, variable: "" },
                 arguments: [],
+                defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+                stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
                 selectionSet: [],
               },
             ],
@@ -3851,6 +4259,8 @@ export const FIXTURES: Record<FixtureId, Fixture> = {
         skip: { kind: "absent", value: false, variable: "" },
         include: { kind: "absent", value: false, variable: "" },
         arguments: [],
+        defer: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "" },
+        stream: { present: false, if: { kind: "absent", value: false, variable: "" }, label: "", initialCount: 0 },
         selectionSet: [],
       },
     ],

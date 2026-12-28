@@ -1,0 +1,24 @@
+# Outside every release: @defer inside the items of a @stream
+# (graphql-spec#1110). Each streamed item brings a pending notice for its
+# own fragment, with the item's path, in the result that delivers the item.
+# The fixture cites no section, and the kit reports its failures under the
+# informational incrementalStream check.
+# maxListLength: 2
+
+type Query {
+  items: [Item]
+}
+
+type Item {
+  id: ID!
+  name: String
+}
+
+query {
+  items @stream(label: "items") {
+    id
+    ... @defer(label: "name") {
+      name
+    }
+  }
+}

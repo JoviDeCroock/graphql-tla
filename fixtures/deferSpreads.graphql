@@ -1,0 +1,34 @@
+# Outside every release: @defer (graphql-spec#1110) on spreads of one
+# fragment. Under `me` it is spread twice, deferred under two labels: both
+# are announced, and `name`, which is in both, comes once, under either id.
+# Under `you` it is spread deferred and then plainly, so `name` is also
+# selected outside every @defer: it comes with the initial result, and the
+# deferred spread, with nothing left of its own, is never announced
+# (CollectFields' visited fragment state: a deferred visit doesn't hide a
+# later one that isn't). The fixture cites no section, and the kit reports
+# its failures under the informational incrementalDefer check.
+# maxListLength: 0
+
+type Query {
+  me: User
+  you: User
+}
+
+type User {
+  name: String
+}
+
+query {
+  me {
+    ...Name @defer(label: "A")
+    ...Name @defer(label: "B")
+  }
+  you {
+    ...Name @defer(label: "C")
+    ...Name
+  }
+}
+
+fragment Name on User {
+  name
+}

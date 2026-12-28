@@ -1,0 +1,49 @@
+# Outside every release: @defer (graphql-spec#1110) on two fragments that
+# overlap, the proposal's own "Example 2 - A query containing overlapping
+# defers" (Appendix E), without the field argument and with `homeWorld`
+# Non-Null. `firstName` is also selected outside both, so it comes with the
+# initial result. `homeWorld { name }` is in both fragments: it is one
+# incremental result, under the id of either, and `terrain` and `lastName`
+# each belong to one. An error at `name` propagates through `homeWorld` out
+# of the data both fragments share, so both fail. The fixture cites no
+# section, and the kit reports its failures under the informational
+# incrementalDefer check.
+# maxListLength: 0
+
+type Query {
+  person: Person
+}
+
+type Person {
+  firstName: String
+  lastName: String
+  homeWorld: Planet!
+}
+
+type Planet {
+  name: String!
+  terrain: String
+}
+
+query {
+  person {
+    ...HomeWorldFragment @defer(label: "homeWorldDefer")
+    ...NameAndHomeWorldFragment @defer(label: "nameAndWorld")
+    firstName
+  }
+}
+
+fragment HomeWorldFragment on Person {
+  homeWorld {
+    name
+    terrain
+  }
+}
+
+fragment NameAndHomeWorldFragment on Person {
+  firstName
+  lastName
+  homeWorld {
+    name
+  }
+}

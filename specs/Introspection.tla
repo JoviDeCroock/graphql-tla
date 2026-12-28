@@ -316,6 +316,40 @@ Sep2025Directives == <<
 \* B for a service that implements the September 2025 edition.
 Sep2025Builtins == [types |-> Sep2025IntrospectionTypes, directives |-> Sep2025Directives]
 
+-----------------------------------------------------------------------------
+(* The incremental delivery proposal's built-in directives *)
+
+\* @defer and @stream, as graphql-spec's incremental-integration branch has
+\* them at 506e6b2101cc (graphql-spec#1110). No release has them, and
+\* SpecBuiltins above doesn't. §3.13 there: "GraphQL implementations may
+\* provide the `@defer` and/or `@stream` directives. If either or both of
+\* these directives are provided, they must conform to the requirements
+\* defined in this specification."
+\*   "directive @defer(if: Boolean! = true, label: String)
+\*      on FRAGMENT_SPREAD | INLINE_FRAGMENT"
+\*   "directive @stream(if: Boolean! = true, label: String,
+\*      initialCount: Int! = 0) on FIELD"
+IncrementalDeliveryDirectives == <<
+  BuiltinDirective("defer",
+                   <<BuiltinInputValue("if", NN("Boolean"), Some(Value("boolean", "true", <<>>, <<>>))),
+                     BuiltinInputValue("label", Named("String"), None)>>,
+                   <<"FRAGMENT_SPREAD", "INLINE_FRAGMENT">>),
+  BuiltinDirective("stream",
+                   <<BuiltinInputValue("if", NN("Boolean"), Some(Value("boolean", "true", <<>>, <<>>))),
+                     BuiltinInputValue("label", Named("String"), None),
+                     BuiltinInputValue("initialCount", NN("Int"), Some(Value("int", "0", <<>>, <<>>)))>>,
+                   <<"FIELD">>)
+>>
+
+\* B for a service that may provide them beside September 2026's. As with
+\* any built-in directive but the required ones, Mismatches takes a result
+\* with both, with either or with neither, and compares the ones it has
+\* with these definitions. Their arguments are compared by name, in any
+\* order, as every built-in directive's are: §4.2's stable ordering is for
+\* "a schema [...] produced from a TypeSystemDocument", which these aren't.
+IncrementalDeliveryBuiltins ==
+  [types |-> IntrospectionTypes, directives |-> BuiltinDirectives \o IncrementalDeliveryDirectives]
+
 \* Whether September 2025 can express S: no directive definition has a
 \* directive applied (its DirectiveDefinition has no Directives), so none
 \* is deprecated, and none names the location DIRECTIVE_DEFINITION, which
@@ -668,12 +702,13 @@ TypeMatches(FS, e, a) ==
           /\ SameRefSet(e.possibleTypes[1], a.possibleTypes[1])
      ELSE e.possibleTypes = a.possibleTypes
 
-DirectiveMatches(FS, e, a) ==
+\* builtin: the names of the built-in directives the service provides.
+DirectiveMatches(FS, builtin, e, a) ==
   /\ e.name = a.name
   /\ DescriptionMatches(e.description, a.description)
   /\ e.isRepeatable = a.isRepeatable
   /\ Len(e.locations) = Len(a.locations) /\ Range(e.locations) = Range(a.locations)
-  /\ InputValuesMatch(FS, ~IsBuiltinDirectiveName(e.name), e.args, a.args)
+  /\ InputValuesMatch(FS, e.name \notin builtin, e.args, a.args)
   /\ e.isDeprecated = a.isDeprecated
   /\ e.deprecationReason = a.deprecationReason
 
@@ -795,7 +830,7 @@ Mismatches(S0, B, inc, full, actual) ==
   \cup {"directive " \o d.name :
          d \in {e \in Range(expectedDirectives) :
                  e.name \in Range(NamesOf(actual.directives))
-                 /\ ~DirectiveMatches(FS, e, ByName(actual.directives, e.name))}}
+                 /\ ~DirectiveMatches(FS, BuiltinDirectiveNames(P), e, ByName(actual.directives, e.name))}}
   \cup Check(NamesOf(Without(actual.directives, BuiltinDirectiveNames(B), 1, <<>>))
                = NamesOf(Without(expectedDirectives, BuiltinDirectiveNames(B), 1, <<>>)),
              "directive order")

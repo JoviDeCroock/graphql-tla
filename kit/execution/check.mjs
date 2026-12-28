@@ -3,8 +3,10 @@
 // A case is what one execution did (docs/conformance.md): the fixture, the
 // trace of resolver calls and settles up to the response, and the response.
 // The kit normalizes each case, turns it into TLA+, and has tla-ts evaluate
-// Cases!Failures (Reference!Clauses plus Reference!CalledSerially) for it,
-// in shards that run in parallel. A shipped corpus of negative controls
+// Cases!Verdict for it, in shards that run in parallel: Cases!Failures
+// (Reference!Clauses plus Reference!CalledSerially), or for a case answered
+// with an incremental stream (@defer and @stream, graphql-spec#1110)
+// Incremental!FailedStreamClauses. A shipped corpus of negative controls
 // (controls.json) is evaluated alongside, and each must fail the clause it
 // targets, so the check can't pass vacuously. check() also returns a report:
 // the facts a conformance sheet is built from.
@@ -18,7 +20,7 @@ import * as graphql from "graphql17";
 import { REPORT_FORMAT, provenance, section } from "../report.mjs";
 import { CHECKS } from "./checks.mjs";
 import { REPORT_CONTROLS } from "./controls.mjs";
-import { FRAGMENT_ARGUMENTS } from "../fixtures.mjs";
+import { FRAGMENT_ARGUMENTS, INCREMENTAL_DEFER, INCREMENTAL_STREAM } from "../fixtures.mjs";
 import { isOutsideCheck, outsideCheck, outsideSpec } from "./outside.mjs";
 import { protocolControls } from "./protocol-controls.mjs";
 import { positions, startOf } from "./positions.mjs";
@@ -306,12 +308,262 @@ const streamProblems = (c) => {
 // resolvers produced, unless a position settled twice with different
 // outcomes, or the adapter broke the protocol.
 const TRACE_CHECKS = new Set(["protocol", "callsOnce", "callsSelected", "callsReachable", "mutationFieldsOnce", "parentValue"]);
-// The checks that make a response's error paths unusable, as does an error
-// that isn't a map or has no list for a path. The reference still sees such
-// a case, but only its clauses on data and calls count.
-const ERROR_PATH_CHECKS = new Set(["errorPath", "responsePosition", "errorPathFull"]);
-// The clauses that don't read error paths.
-export const DATA_CLAUSES = new Set(["complete", "dataMatches", "keyOrder", "calledSerially"]);
+// The clauses that count for a case with an error whose path can't be used
+// (missing, not a list, or not where an error was raised in the form it
+// must have). They are the ones that don't read error paths:
+// Reference!Clauses's, and those of Incremental!StreamClauses on an
+// incremental stream's notices.
+export const DATA_CLAUSES = new Set([
+  "complete",
+  "dataMatches",
+  "keyOrder",
+  "calledSerially",
+  "pendingIdUnique",
+  "pendingKnown",
+  "initialCount",
+  "incrementalKnown",
+  "incrementalOwner",
+  "completedKnown",
+  // Reads the errors of the notices whose paths can be used, and nothing of
+  // the others' (Incremental!Unread).
+  "completedMatches",
+  "pendingCompleted",
+  "hasNext",
+]);
+
+// ---------------------------------------------------------------------------
+// Incremental streams (the incremental delivery proposal, graphql-spec#1110)
+
+// §7 of the proposal: the entries each map of an incremental stream has.
+// "any of the maps described in the Response section (with the exception of
+// extensions) must not contain any entries other than those described".
+const INITIAL_ENTRIES = ["data", "errors", "pending", "incremental", "completed", "hasNext", "extensions"];
+const UPDATE_ENTRIES = ["pending", "incremental", "completed", "hasNext", "extensions"];
+const isPath = (v) => Array.isArray(v) && v.every((k) => typeof k === "string" || (Number.isInteger(k) && k >= 0));
+// §7 "Response Position": "Path segments that represent list indices must
+// be 0-indexed integers." A string of digits is no response name (a Name
+// doesn't start with a digit), so it is an index written as a string.
+const indexAsString = (path) => path.find((k) => typeof k === "string" && /^[0-9]+$/.test(k));
+
+// The format of an incremental stream's results, before anything is said of
+// what they hold. Each problem is reported as `incrementalFormat`. Returns
+// whether the stream can be read at all.
+const incrementalFormat = (results, add) => {
+  let readable = true;
+  const bad = (text) => {
+    readable = false;
+    add("incrementalFormat", text);
+  };
+  results.forEach((r, k) => {
+    const name = k === 0 ? "the initial incremental stream result" : `incremental stream update result ${k}`;
+    if (!isMap(r)) return bad(`${name} isn't a map`);
+    for (const key of Object.keys(r)) {
+      if (!(k === 0 ? INITIAL_ENTRIES : UPDATE_ENTRIES).includes(key)) {
+        // An entry no map may have is a fault of its own, and the stream is
+        // still readable; data or errors in an update isn't.
+        if (key === "data" || key === "errors") bad(`${name} has an entry ${JSON.stringify(key)} (an incremental stream update result "must not contain entries with keys data or errors")`);
+        else add("incrementalFormat", `${name} has an entry ${JSON.stringify(key)}, which the response format doesn't describe`);
+      }
+    }
+    if (k === 0 && !("data" in r)) bad(`${name} has no data entry`);
+    if (typeof r.hasNext !== "boolean") bad(`${name} has no boolean hasNext entry`);
+    if (k === 0 && !(Array.isArray(r.pending) && r.pending.length > 0)) bad(`${name} has no pending entry that is a non-empty list`);
+    for (const key of ["pending", "incremental", "completed", ...(k === 0 ? ["errors"] : [])]) {
+      if (key in r && !(Array.isArray(r[key]) && r[key].length > 0)) bad(`${name} has a ${key} entry that isn't a non-empty list`);
+    }
+    if ("extensions" in r && !isMap(r.extensions)) add("incrementalFormat", `${name} has an extensions entry that isn't a map`);
+    const entries = (key) => (Array.isArray(r[key]) ? r[key] : []);
+    const extra = (entry, allowed, what) => {
+      const others = Object.keys(entry).filter((key) => !allowed.includes(key));
+      if (others.length > 0) add("incrementalFormat", `${what} has the entries ${others.join(", ")}, which the response format doesn't describe`);
+    };
+    for (const notice of entries("pending")) {
+      if (!isMap(notice) || typeof notice.id !== "string" || !isPath(notice.path) || ("label" in notice && typeof notice.label !== "string")) {
+        bad(`a pending notice isn't a map with a string id, a path and at most a string label: ${JSON.stringify(notice)}`);
+      } else {
+        extra(notice, ["id", "path", "label"], "a pending notice");
+        if (indexAsString(notice.path) !== undefined) add("incrementalFormat", `a pending notice's path has the list index ${JSON.stringify(indexAsString(notice.path))} as a string: ${JSON.stringify(notice)}`);
+      }
+    }
+    for (const entry of entries("incremental")) {
+      const isList = isMap(entry) && "items" in entry;
+      if (!isMap(entry) || typeof entry.id !== "string") bad(`an incremental result isn't a map with a string id: ${JSON.stringify(entry)}`);
+      else if (isList === "data" in entry) bad(`an incremental result has ${isList ? "both items and data" : "neither items nor data"}: ${JSON.stringify(entry)}`);
+      else if (isList ? !Array.isArray(entry.items) : !isMap(entry.data)) bad(`an incremental result's ${isList ? "items isn't a list" : "data isn't a map"}: ${JSON.stringify(entry)}`);
+      else if ("subPath" in entry && (isList || !isPath(entry.subPath))) bad(`an incremental result has a subPath that isn't a path, or has one beside items: ${JSON.stringify(entry)}`);
+      else if ("errors" in entry && !(Array.isArray(entry.errors) && entry.errors.length > 0)) bad(`an incremental result's errors isn't a non-empty list: ${JSON.stringify(entry)}`);
+      // graphql-js's results may have extensions, which the text describes
+      // for the stream's results only. It isn't counted against them, but
+      // it "must have a map as its value" wherever it is.
+      else {
+        extra(entry, ["id", "data", "items", "subPath", "errors", "extensions"], "an incremental result");
+        if ("extensions" in entry && !isMap(entry.extensions)) add("incrementalFormat", `an incremental result has an extensions entry that isn't a map: ${JSON.stringify(entry)}`);
+        if ("subPath" in entry && indexAsString(entry.subPath) !== undefined) add("incrementalFormat", `an incremental result's subPath has the list index ${JSON.stringify(indexAsString(entry.subPath))} as a string: ${JSON.stringify(entry)}`);
+      }
+    }
+    for (const notice of entries("completed")) {
+      if (!isMap(notice) || typeof notice.id !== "string" || ("errors" in notice && !(Array.isArray(notice.errors) && notice.errors.length > 0))) {
+        bad(`a completion notice isn't a map with a string id and at most a non-empty list of errors: ${JSON.stringify(notice)}`);
+      } else extra(notice, ["id", "errors"], "a completion notice");
+    }
+  });
+  return readable;
+};
+
+// What is wrong with a case's record of an incremental stream, or
+// undefined. The kit's own driver writes the record, but a case may also
+// come from a file. Each result says how many events of the trace came
+// before it, and the reference reads the outcomes settled by then, so a
+// position that is missing, outside the trace or before an earlier
+// result's would grade the stream against outcomes it didn't have.
+const ENDINGS = ["done", "error", "stalled"];
+// A repeated key of an adapter's line, as the driver records it (ndjson.mjs):
+// the keys and list indices that lead to it.
+const isKeyPaths = (v) =>
+  v === undefined || (Array.isArray(v) && v.every((path) => Array.isArray(path) && path.length > 0 && path.every((k) => typeof k === "string" || Number.isInteger(k))));
+
+// Evaluating a stream recurses over its results and the entries in them, so
+// the checker's stack bounds how many it can be given (it holds 200, not
+// 400). A valid stream of a fixture is far below this once what says nothing
+// is left out (telling): each notice is for a directive, each entry brings a
+// field or an item, and the fixtures have a handful of each.
+const MAX_ENTRIES = 100;
+const entriesIn = (r) => ["pending", "incremental", "completed"].reduce((n, key) => n + (r[key] ?? []).length, 0);
+// The results of a stream without what breaks no clause and changes no
+// other's reading: a list result with no items and no errors after another
+// of the same stream, unless its id was announced or completed in between,
+// and a result that only says whether the stream goes on. The first and the
+// last result always stay, and so does the first of those between that says
+// it doesn't, which breaks hasNext.
+const telling = (sent) => {
+  const emptied = new Set();
+  let ended = false;
+  const isRepeat = (e) => {
+    if (!("items" in e) || e.items.length > 0 || "errors" in e || "subPath" in e) return false;
+    if (emptied.has(e.id)) return true;
+    emptied.add(e.id);
+    return false;
+  };
+  return sent
+    .map(({ at, response: { incremental, ...rest } }) => {
+      for (const { id } of rest.pending ?? []) emptied.delete(id);
+      const entries = (incremental ?? []).filter((e) => !isRepeat(e));
+      for (const { id } of rest.completed ?? []) emptied.delete(id);
+      return { at, response: { ...rest, ...(entries.length > 0 ? { incremental: entries } : {}) } };
+    })
+    .filter(({ response: r }, k) => {
+      if (k === 0 || k === sent.length - 1 || entriesIn(r) > 0) return true;
+      if (r.hasNext || ended) return false;
+      return (ended = true);
+    });
+};
+const recordProblem = (c) => {
+  const record = c.incremental;
+  if (!isMap(record)) return "the case's incremental entry isn't a map";
+  if (c.stream !== undefined) return "the case is both a subscription's stream and an incremental stream";
+  if (!Array.isArray(record.updates) || !record.updates.every((u) => isMap(u) && "response" in u)) return "the case's incremental entry has no list of updates, each with its response";
+  if (!record.updates.every((u) => isKeyPaths(u.duplicateKeys))) return "an update of the case's incremental stream has duplicateKeys that aren't a list of paths";
+  if (!ENDINGS.includes(record.ended)) return `the case's incremental stream has ended ${JSON.stringify(record.ended)}, not one of ${ENDINGS.join(", ")}`;
+  let from = 0;
+  for (const at of [record.at, ...record.updates.map((u) => u.at)]) {
+    if (!Number.isInteger(at) || at < from || at > c.trace.length) {
+      return `the case has an incremental result at ${JSON.stringify(at)}, which isn't a position in its trace of ${c.trace.length} events at or after the result before it`;
+    }
+    from = at;
+  }
+  return undefined;
+};
+
+// An incremental stream as the checks on one response can read it, and as
+// the reference reads it. `response` is what a client holds at the end: the
+// initial data with every incremental result merged in at its position, and
+// every error the stream sent. So the checks on leaf values and on each
+// error's format, path and locations cover the whole stream. `payloads`
+// gives the stream itself to Incremental!StreamClauses: each result, with
+// how many resolvers had settled when it arrived.
+const incrementalView = (c, add) => {
+  const sent = [{ at: c.incremental.at, response: c.response }, ...c.incremental.updates];
+  const results = sent.map((p) => p.response);
+  if (!incrementalFormat(results, add)) return undefined;
+  const read = telling(sent);
+  const entries = read.reduce((n, p) => n + entriesIn(p.response), 0);
+  if (entries > MAX_ENTRIES) {
+    add("incrementalFormat", `the incremental stream has ${entries} notices and incremental results, not counting empty ones, and no valid stream of a fixture has over ${MAX_ENTRIES}`);
+    return undefined;
+  }
+  if (c.incremental.ended !== "done") {
+    add(
+      "incrementalEnds",
+      c.incremental.ended === "error"
+        ? `the incremental stream failed instead of ending: ${JSON.stringify(c.incremental.message ?? "")}`
+        : "the incremental stream neither went on nor ended, with no resolver left to settle",
+    );
+  }
+  for (const update of sent.slice(1)) {
+    const [first] = update.duplicateKeys ?? [];
+    if (first) add("uniqueKeys", `an incremental stream update result repeats the key ${JSON.stringify(String(first.at(-1)))} in one map`);
+  }
+  const notices = new Map();
+  const at = (data, path) => path.reduce((v, k) => (v === null || typeof v !== "object" ? undefined : v[k]), data);
+  const data = results[0].data === undefined ? null : structuredClone(results[0].data);
+  const errors = [...(results[0].errors ?? [])];
+  // Where each incremental result's data goes, for the reference's
+  // __typename positions (jsonToTla).
+  const positionOf = new Map();
+  for (const r of results) {
+    for (const notice of r.pending ?? []) if (!notices.has(notice.id)) notices.set(notice.id, notice);
+    for (const entry of r.incremental ?? []) {
+      errors.push(...(entry.errors ?? []));
+      const notice = notices.get(entry.id);
+      if (!notice) continue;
+      const position = [...notice.path, ...(entry.subPath ?? [])];
+      const target = at(data, position);
+      if ("items" in entry) {
+        positionOf.set(entry, { path: position.map(String), from: Array.isArray(target) ? target.length : 0 });
+        if (Array.isArray(target)) target.push(...structuredClone(entry.items));
+      } else {
+        positionOf.set(entry, { path: position.map(String), from: 0 });
+        if (isMap(target)) for (const [key, value] of Object.entries(entry.data)) if (!(key in target)) target[key] = structuredClone(value);
+      }
+    }
+    for (const notice of r.completed ?? []) errors.push(...(notice.errors ?? []));
+  }
+  const settlesBefore = (index) => c.trace.slice(0, index).filter((e) => e.settle).length;
+  return {
+    response: { data, ...(errors.length > 0 ? { errors } : {}) },
+    // `pathless` has the errors whose path can't be used (normalize). A
+    // completion notice with one is given without errors, and if there is
+    // any, so is everything else, as only the clauses that read none count.
+    // An id is an opaque string, and TLA+ can't hold every string (str), so
+    // each distinct id is given as its number.
+    payloads: (pathless) => {
+      const ids = new Map();
+      const idOf = (id) => {
+        if (!ids.has(id)) ids.set(id, String(ids.size));
+        return ids.get(id);
+      };
+      const written = (list) => (list ?? []).map((e) => e.path.map(String));
+      const paths = (list) => (pathless.size === 0 ? written(list) : []);
+      return read.map(({ at: index, response: r }, k) => ({
+        hasData: k === 0,
+        data: k === 0 ? (r.data ?? null) : null,
+        errors: k === 0 ? paths(r.errors) : [],
+        pending: (r.pending ?? []).map((n) => ({ id: idOf(n.id), path: n.path.map(String), label: n.label ?? "" })),
+        incremental: (r.incremental ?? []).map((e) => ({
+          id: idOf(e.id),
+          subPath: (e.subPath ?? []).map(String),
+          items: "items" in e,
+          data: "items" in e ? e.items : e.data,
+          at: positionOf.get(e) ?? { path: [], from: 0 },
+          errors: paths(e.errors),
+        })),
+        completed: (r.completed ?? []).map((n) => ({ id: idOf(n.id), failed: "errors" in n, errors: (n.errors ?? []).some((e) => pathless.has(e)) ? [] : written(n.errors) })),
+        hasNext: r.hasNext,
+        after: settlesBefore(index),
+      }));
+    },
+  };
+};
 
 // The case in the shape the TLA+ side reads. `outcomes` replaces the
 // outcome of a settle, by path key.
@@ -339,7 +591,7 @@ const referenceCase = (c, data, errorPaths, outcomes = new Map(), typenames = ne
 // A malformed case can still be checked against the reference when its
 // problems leave the trace and data usable: then it also has `case`, and
 // `clauses` is "all", or "data" when its error paths are unusable and only
-// DATA_CLAUSES count. So one problem doesn't hide a failure of the
+// the clauses that read none count (DATA_CLAUSES). So one problem doesn't hide a failure of the
 // reference: an Int fraction truncated to 1 doesn't hide a dropped error
 // elsewhere in the case, and errors without a path don't hide data nulled
 // past a nullable position. A position whose resolver returned a value its
@@ -360,8 +612,11 @@ export const normalize = (fixture, c) => {
     warningIds.push(id);
     warnings.push(text);
   };
+  if (c.stream === undefined && !Array.isArray(c.trace)) return { problems: ["the case has no trace"], ids: ["protocol"] };
+  const unreadable = c.incremental !== undefined ? recordProblem(c) : undefined;
+  if (unreadable) return { problems: [unreadable], ids: ["protocol"] };
   if (c.stream !== undefined) return streamProblems(c);
-  if (!Array.isArray(c.trace)) return { problems: ["the case has no trace"], ids: ["protocol"] };
+  if (!isKeyPaths(c.duplicateKeys)) return { problems: ["the case has duplicateKeys that aren't a list of paths"], ids: ["protocol"] };
   const at = positions(fixture, c.trace);
   const uncoercible = c.trace.filter((e) => Array.isArray(e.settle) && e.outcome?.kind === "uncoercible");
   // scalar-results: a built-in scalar's resolver returned an internal value
@@ -400,11 +655,23 @@ export const normalize = (fixture, c) => {
     }
     return { problems, ids };
   }
-  const response = c.response;
-  if (!isMap(response)) {
+  if (!isMap(c.response)) {
     add("resultMap", "the response isn't a map (§7.1.1)");
     return { problems, ids };
   }
+  // An incremental stream is checked as the response a client holds once it
+  // has merged it all, and the reference then reads the stream itself.
+  if (c.incremental !== undefined && !fixture.requires?.some((r) => r === INCREMENTAL_DEFER || r === INCREMENTAL_STREAM)) {
+    // Only a fixture with @defer or @stream is answered with a stream, and
+    // only its cases are read by Incremental!StreamClauses, whose failures
+    // are informational. Anywhere else a case that says it is one is a
+    // fault of whatever made the case.
+    add("protocol", "the case has an incremental stream, in a fixture with neither @defer nor @stream");
+    return { problems, ids };
+  }
+  const incremental = c.incremental !== undefined ? incrementalView(c, add) : undefined;
+  if (c.incremental !== undefined && !incremental) return { problems, ids };
+  const response = incremental ? incremental.response : c.response;
 
   // Appendix B: each entry of a map has a unique key. JSON.parse keeps the
   // last of a repeated key, so the kit reads the adapter's raw line for it
@@ -448,6 +715,13 @@ export const normalize = (fixture, c) => {
     return true;
   };
   const withoutIndices = (r, segments) => segments.filter((_, i) => r.kinds[i] !== "index");
+  // The errors whose path can't be used: what a completion notice with one
+  // of them says isn't judged, and if there is any, only DATA_CLAUSES count.
+  const pathless = new Set(errors.filter((e) => !isMap(e)));
+  const misplaced = (error, id, text) => {
+    pathless.add(error);
+    add(id, text);
+  };
   for (const error of errors) {
     if (!isMap(error)) {
       add("errorFormat", `an error that isn't a map: ${JSON.stringify(error)}`);
@@ -469,21 +743,22 @@ export const normalize = (fixture, c) => {
     const extra = Object.keys(error).filter((k) => !["message", "locations", "path", "extensions"].includes(k));
     if (extra.length > 0) warn("errorEntries", `errors have entries ${extra.join(", ")} (§7.1.6: services should not add entries)`);
     if (error.path === undefined || error.path === null) {
-      add("errorPath", `an execution error without a path: ${JSON.stringify(error)}`);
+      misplaced(error, "errorPath", `an execution error without a path: ${JSON.stringify(error)}`);
       continue;
     }
     // §7.1.4: a list of response names and integer list indices. These are
     // musts since September 2025, shoulds in October 2021, so they belong to
     // responsePosition rather than errorPath.
     if (!Array.isArray(error.path)) {
-      add("responsePosition", `error path ${JSON.stringify(error.path)} isn't a list of path segments (§7.1.4)`);
+      misplaced(error, "responsePosition", `error path ${JSON.stringify(error.path)} isn't a list of path segments (§7.1.4)`);
       continue;
     }
     const reported = pathKey(error.path.map(String));
     const others = raised.has(reported) ? [] : [...raised.values()];
     const aliased = others.find((r) => pathKey(r.names) === reported && pathKey(r.path) !== reported);
     if (aliased) {
-      add(
+      misplaced(
+        error,
         "responsePosition",
         `error path ${JSON.stringify(error.path)} uses field names where §7.1.4 wants the response names of ${JSON.stringify(aliased.path)}, where the error was raised`,
       );
@@ -497,7 +772,8 @@ export const normalize = (fixture, c) => {
     const n = error.path.length;
     const truncated = others.find((r) => r.path.length > n && pathKey(r.path.slice(0, n)) === reported && propagatedTo(r, n));
     if (truncated) {
-      add(
+      misplaced(
+        error,
         "errorPathFull",
         `error path ${JSON.stringify(error.path)} stops where the error raised at ${JSON.stringify(truncated.path)} propagated to (§7.1.6: should include the full path)`,
       );
@@ -507,7 +783,8 @@ export const normalize = (fixture, c) => {
       (r) => r.kinds.includes("index") && (pathKey(withoutIndices(r, r.path)) === reported || pathKey(withoutIndices(r, r.names)) === reported),
     );
     if (unindexed) {
-      add(
+      misplaced(
+        error,
         "responsePosition",
         `error path ${JSON.stringify(error.path)} leaves out the list indices of ${JSON.stringify(unindexed.path)}, where the error was raised (§7.1.4)`,
       );
@@ -516,14 +793,15 @@ export const normalize = (fixture, c) => {
     // §7.1.4: field names are strings, list indices zero-based integers.
     const position = at(error.path);
     if (!position) {
-      add("errorPath", `an error at ${JSON.stringify(error.path)}, which isn't a position the operation selects`);
+      misplaced(error, "errorPath", `an error at ${JSON.stringify(error.path)}, which isn't a position the operation selects`);
       continue;
     }
     error.path.forEach((segment, i) => {
       const ok =
         position.kinds[i] === "index" ? Number.isInteger(segment) && segment >= 0 : typeof segment === "string";
       if (!ok) {
-        add(
+        misplaced(
+          error,
           "responsePosition",
           `error path ${JSON.stringify(error.path)} has ${JSON.stringify(segment)} where §7.1.4 wants ${position.kinds[i] === "index" ? "an integer index" : "a field name"}`,
         );
@@ -638,7 +916,11 @@ export const normalize = (fixture, c) => {
   };
   walk(response.data ?? null, []);
 
-  if (problems.length === 0) return { warnings, warningIds, case: referenceCase(c, response.data, errors.map((e) => e.path), coerced, typenames) };
+  const built = (paths) => ({
+    ...referenceCase(c, response.data, paths, coerced, typenames),
+    ...(incremental ? { payloads: incremental.payloads(pathless) } : {}),
+  });
+  if (problems.length === 0) return { warnings, warningIds, case: built(errors.map((e) => e.path)) };
   // What the reference can still check of a malformed case: nothing if the
   // adapter broke the protocol, a position settled twice with different
   // outcomes, there is no data, or data holds a position the operation
@@ -647,16 +929,18 @@ export const normalize = (fixture, c) => {
   // callsReachable, mutationFieldsOnce) leave the trace usable: the outcome
   // at each position is still the one the response was built from.
   if (!consistent || ids.some((id) => id === "protocol" || id === "dataPresent" || id === "dataShape")) return { problems, ids };
-  const usable = errors.every((e) => isMap(e) && Array.isArray(e.path)) && !ids.some((id) => ERROR_PATH_CHECKS.has(id));
-  const clauses = usable ? "all" : "data";
+  const clauses = pathless.size === 0 ? "all" : "data";
   const paths = clauses === "all" ? errors.map((e) => e.path) : [];
-  return { problems, ids, clauses, case: referenceCase(c, response.data, paths, coerced, typenames) };
+  return { problems, ids, clauses, case: built(paths) };
 };
 
 // ---------------------------------------------------------------------------
 // TLA+
 
-const str = (s) => JSON.stringify(String(s));
+// A TLA+ string. TLA+ reads \" \\ \t \n \f \r and no other escape, so the
+// rest of what JSON writes (\b, \u0001) is spelled out, backslash and all:
+// a label or a response name is the implementation's to choose.
+const str = (s) => JSON.stringify(String(s)).replace(/\\(.)/g, (pair, ch) => ('"\\tnfr'.includes(ch) ? pair : `\\\\${ch}`));
 const seq = (items) => `<<${items.join(", ")}>>`;
 const NO_OUTCOME = { kind: "", type: "", length: 0 };
 const outcomeToTla = (o) =>
@@ -706,7 +990,32 @@ const engineOrder = (trace) => {
 // The reference reads a trace only for CalledSerially, which needs a
 // mutation's calls and settles. Other cases drop it, so more cases are the
 // same case.
+// An incremental stream's case: the settles in order, and each result with
+// how many of them it came after. An incremental result's data is read at
+// its response position, where its __typename positions are known.
+const pathToTla = (path) => seq(path.map(str));
+const streamToTla = (c) => {
+  const settles = seq(c.trace.filter((e) => e.settle).map((e) => `[path |-> ${pathToTla(e.settle)}, outcome |-> ${outcomeToTla(e.outcome)}]`));
+  const payloads = c.payloads.map(
+    (p) =>
+      `[hasData |-> ${p.hasData ? "TRUE" : "FALSE"}, data |-> ${jsonToTla(p.data, c.typenames)}, errors |-> ${seq(p.errors.map(pathToTla))}, pending |-> ${seq(
+        p.pending.map((n) => `[id |-> ${str(n.id)}, path |-> ${pathToTla(n.path)}, label |-> ${str(n.label)}]`),
+      )}, incremental |-> ${seq(
+        p.incremental.map((e) => {
+          const data = e.items
+            ? `[kind |-> "list", value |-> "", entries |-> <<>>, items |-> ${seq(e.data.map((item, i) => jsonToTla(item, c.typenames, [...e.at.path, String(e.at.from + i)])))}]`
+            : jsonToTla(e.data, c.typenames, e.at.path);
+          return `[id |-> ${str(e.id)}, subPath |-> ${pathToTla(e.subPath)}, items |-> ${e.items ? "TRUE" : "FALSE"}, data |-> ${data}, errors |-> ${seq(e.errors.map(pathToTla))}]`;
+        }),
+      )}, completed |-> ${seq(
+        p.completed.map((n) => `[id |-> ${str(n.id)}, failed |-> ${n.failed ? "TRUE" : "FALSE"}, errors |-> ${seq(n.errors.map(pathToTla))}]`),
+      )}, hasNext |-> ${p.hasNext ? "TRUE" : "FALSE"}, after |-> ${p.after}]`,
+  );
+  return `[fixture |-> ${str(c.fixture)}, settles |-> ${settles}, payloads |-> ${seq(payloads)}]`;
+};
+
 export const caseToTla = (fixture, c) => {
+  if (c.payloads) return streamToTla(c);
   const settles = c.trace.filter((e) => e.settle);
   const outcomes =
     settles.length === 0
@@ -735,9 +1044,9 @@ Checked == ${seq(tla)}
 \\* The checker counts verdicts, so a line it can't read fails the run
 \\* instead of passing a case.
 ASSUME \\A i \\in DOMAIN Checked :
-  LET failures == Failures(Checked[i]) IN
+  LET failures == Verdict(Checked[i]) IN
   /\\ PrintT(<<"verdict", i, failures>>)
-  /\\ (failures = {} \\/ PrintT(<<"expected", i, ExpectedText(Checked[i])>>))
+  /\\ (failures = {} \\/ PrintT(<<"expected", i, VerdictText(Checked[i])>>))
 ASSUME PrintT(<<"checked", Len(Checked)>>)
 
 VARIABLE done
@@ -765,6 +1074,7 @@ export const evaluate = async (tlaCases) => {
         const index = next++;
         const dir = join(base, String(index));
         cpSync(join(root, "specs/Reference.tla"), join(dir, "Reference.tla"));
+        cpSync(join(root, "specs/Incremental.tla"), join(dir, "Incremental.tla"));
         cpSync(join(root, "specs/Fixtures.tla"), join(dir, "Fixtures.tla"));
         cpSync(join(root, "kit/execution/Cases.tla"), join(dir, "Cases.tla"));
         writeFileSync(join(dir, "Shard.tla"), shardModule(shards[index]));
@@ -865,7 +1175,10 @@ const responseText = (raw) =>
       ? `the response stream failed: ${JSON.stringify(raw.streamError)}`
       : "noResponse" in raw
         ? `no response: ${JSON.stringify(raw.noResponse)}`
-        : JSON.stringify(raw.response);
+        : JSON.stringify(raw.response) + (raw.incremental ? `, then ${updatesOf(raw).map((r) => JSON.stringify(r)).join(", then ") || "nothing"}` : "");
+// The later results of a case's incremental stream, also of a record the
+// check refused.
+const updatesOf = (raw) => (Array.isArray(raw.incremental?.updates) ? raw.incremental.updates.map((u) => u?.response) : []);
 const answered = (raw) => !("streamError" in raw) && !("noResponse" in raw) && !("stream" in raw);
 
 // Sorts cases for checking and reporting: the malformed ones with their
@@ -1270,7 +1583,7 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
         ? { streamError: raw.streamError }
         : "noResponse" in raw
           ? { noResponse: raw.noResponse }
-          : { response: raw.response }),
+          : { response: raw.response, ...(raw.incremental ? { updates: updatesOf(raw) } : {}) }),
     ...extra,
   });
 
@@ -1295,13 +1608,16 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
   // only through it.
   for (const raw of rawCases) {
     const fixture = byId.get(raw.fixture);
+    const m = malformedOf.get(raw);
     for (const check of CHECKS) {
       if (check.reference || isOutsideCheck(check.id)) continue;
       if (gradedAs(fixture, check.id) !== check.id) continue;
       if (check.subscriptionOnly && fixture?.operationType !== "subscription") continue;
       // A stream's lifecycle case has only the lifecycle checks; every other
-      // case has none of them.
-      if (Boolean(check.streamOnly) !== ("stream" in raw)) continue;
+      // case has none of them. One that can't be read as either breaks the
+      // protocol, and is a case of that check.
+      const unreadable = check.id === "protocol" && Boolean(m?.ids.includes("protocol"));
+      if (Boolean(check.streamOnly) !== ("stream" in raw) && !unreadable) continue;
       if (check.mutationOnly && fixture?.operationType !== "mutation") continue;
       if (APPLIES[check.id] && !APPLIES[check.id](raw, fixture)) continue;
       stats.get(check.id).cases++;
@@ -1311,7 +1627,6 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
       stats.get(outside.check).cases++;
       if (brokeOutside(raw, fixture)) stats.get(outside.check).failing.add(raw);
     }
-    const m = malformedOf.get(raw);
     if (!m) continue;
     for (const i of countedProblems(fixture, m.ids)) {
       const id = gradedAs(fixture, m.ids[i]);

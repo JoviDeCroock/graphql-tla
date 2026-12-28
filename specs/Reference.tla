@@ -364,11 +364,9 @@ ObjectJson(grouped, results) ==
   [kind |-> "object", value |-> "", items |-> <<>>,
    entries |-> [i \in DOMAIN grouped |-> [key |-> grouped[i].key, value |-> results[i].json]]]
 
-\* ExecuteField and CompleteValue for the position at `path` of declared
-\* type `type`, selected by `fields`. Non-Null handling (§6.4.3 step 1 and
-\* §6.4.4) happens here; CompleteNullable completes the inner type.
-CompletePosition(fx, O, path, type, fields) ==
-  LET inner == CompleteNullable(fx, O, path, Nullable(type), fields) IN
+\* Non-Null handling (§6.4.3 step 1 and §6.4.4) for the position at `path`
+\* of declared type `type`, whose inner type completed to `inner`.
+CompleteWith(fx, path, type, inner) ==
   \* "If completedResult is null, raise an execution error": for a
   \* Non-Null type, the error is raised here when the inner result is a
   \* plain null.
@@ -384,6 +382,12 @@ CompletePosition(fx, O, path, type, fields) ==
     [] OTHER ->
          Result("nulled", NullJson, inner.raised, inner.cause,
                 {[path |-> path, cause |-> inner.cause]})
+
+\* ExecuteField and CompleteValue for the position at `path` of declared
+\* type `type`, selected by `fields`. CompleteNullable completes the inner
+\* type.
+CompletePosition(fx, O, path, type, fields) ==
+  CompleteWith(fx, path, type, CompleteNullable(fx, O, path, Nullable(type), fields))
 
 CompleteNullable(fx, O, path, type, fields) ==
   IF path \notin DOMAIN O THEN Pending

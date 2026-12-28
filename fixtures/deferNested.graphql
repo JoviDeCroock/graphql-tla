@@ -1,0 +1,45 @@
+# Outside every release: @defer (graphql-spec#1110), one inside another.
+# `profile` is selected outside the deferred fragments, so its object comes
+# with the initial result, and what the outer fragment adds to it (`bio`)
+# is an incremental result with a subPath. The inner fragment is spread
+# inside `profile`, so its pending notice has the path of `profile`.
+# graphql-js announces it once the outer fragment has delivered; the text
+# doesn't say when, and `profile` is with the client from the start, so a
+# notice with the initial result is accepted too. `bio` is in both: a
+# field of a fragment and of one deferred inside it belongs to the outer
+# one, and comes once. The fixture cites no section, and the kit reports
+# its failures under the informational incrementalDefer check.
+# maxListLength: 0
+
+type Query {
+  me: User
+}
+
+type User {
+  name: String
+  profile: Profile
+}
+
+type Profile {
+  handle: String!
+  bio: String
+  avatar: String
+}
+
+query {
+  me {
+    profile {
+      handle
+    }
+    ... @defer(label: "Outer") {
+      name
+      profile {
+        bio
+        ... @defer(label: "Inner") {
+          avatar
+          bio
+        }
+      }
+    }
+  }
+}

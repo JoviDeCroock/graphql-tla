@@ -1,0 +1,28 @@
+# Outside every release: @stream (graphql-spec#1110) on a list of Non-Null
+# items. An error in the first item is in the initial result and nulls the
+# list. An error in a streamed item would null the list too, but the client
+# already has it: the stream fails instead, with the error in its
+# completion notice, and nothing is taken back. The fixture cites no
+# section, and the kit reports its failures under the informational
+# incrementalStream check.
+# maxListLength: 2
+
+type Query {
+  feed: Feed
+}
+
+type Feed {
+  items: [Item!]
+}
+
+type Item {
+  name: String
+}
+
+query {
+  feed {
+    items @stream(initialCount: 1, label: "items") {
+      name
+    }
+  }
+}

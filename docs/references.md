@@ -12,7 +12,7 @@ Each [`fixtures/*.graphql`](../fixtures) file holds a schema, one operation and 
 - `# invalidResults:` resolvers may return values of the wrong shape;
 - `# spec:` the sections it exercises.
 
-The 26 files make 31 fixtures:
+The 44 files make 51 fixtures:
 
 | Fixture | Covers |
 | --- | --- |
@@ -40,10 +40,11 @@ The 26 files make 31 fixtures:
 | `subscriptionAlias` | an aliased root field selected twice, once through a fragment |
 | `noPropagation` | execution without error propagation (graphql-js 17's `@experimental_disableErrorPropagation`) |
 | `fragmentArguments*` | the fragment arguments proposal (graphql-spec#1081); only for adapters with `fragment-arguments`, informational |
+| `defer*`, `stream*` | the incremental delivery proposal (graphql-spec#1110); only for adapters with `incremental-defer` or `incremental-stream`, informational. `deferOverlap` and `deferStream` are the proposal's own examples |
 
 ## Execution
 
-Across the 31 fixtures, the executor's three variants (errors under a nulled position reported, dropped, or dropped with their resolvers cancelled), every schedule and every combination of resolver outcomes, `ExecutionConformance.tla` checks:
+Across the 32 fixtures without `@defer` or `@stream`, the executor's three variants (errors under a nulled position reported, dropped, or dropped with their resolvers cancelled), every schedule and every combination of resolver outcomes, `ExecutionConformance.tla` checks:
 
 - **`ResponseIsValid`:** the response sent satisfies `Reference!Valid` for the resolvers settled at that moment.
 - **`ResponseStaysValid`:** it stays valid as abandoned resolvers keep settling.
@@ -66,6 +67,16 @@ Errors inside an already-nulled subtree may or may not be reported: §6.3.3 lets
 The kit adds checks the reference doesn't state: response and error shape (§7.1), error `locations` (§7.1.6, SHOULD), repeated keys (`uniqueKeys`, Appendix B) and leaf result coercion (§3.5). With capabilities it also checks each resolver's parent value (§6.4.2), custom scalar and ID results (§3.5, §3.5.5) and subscription streams (§6.2.3). [conformance.md](conformance.md) lists every check.
 
 On graphql-js 17 the kit tries every combination of resolver outcomes in two settling orders, plus 1,500 seeded random runs per fixture: about 31,200 runs, 5,900 distinct responses and 36 subscription streams. All pass under `--strict` except `nothingAfterCancel` (a SHOULD), see [graphql-js.md](graphql-js.md).
+
+## Incremental delivery
+
+`Incremental.tla` states the proposal over the fixtures, as `Reference.tla` states September 2026. The proposal lets a service ignore any `@defer` or `@stream` and doesn't say when results are sent, so the module doesn't compute a stream. It says whether one is allowed: it reads what the service acted on off the stream's pending notices, works out what the initial result, each execution group and each streamed item must then be, and checks every result against that, with the resolvers that had settled when it was sent. `StreamClauses` has 16 named clauses.
+
+`IncrementalVectors.tla` holds 115 streams with the exact clauses each breaks, the proposal's two examples among them. The kit grades an implementation's streams with the same clauses ([conformance.md](conformance.md#incremental-delivery)), and [incremental-delivery.md](incremental-delivery.md) lists the readings and the gaps in the proposal's text.
+
+The executor in `specs/execution.ts` ignores both directives, which a service may do, so it doesn't run the 19 fixtures that use them. `IncrementalIgnored.tla` checks what that rests on, for all 51 fixtures and every set of outcomes their resolvers may have produced (10,295 of them): with neither directive acted on, `Incremental.tla` completes to exactly `Reference!ExecuteQuery`.
+
+The `@defer` and `@stream` scenarios below are older and separate: each follows graphql-js for one fixed operation, and isn't checked against `Incremental.tla`.
 
 ## Language
 
@@ -162,7 +173,7 @@ Incremental delivery, following RFC graphql-spec#1110 and graphql-js 17.1.0, for
 
 ## Mutants
 
-A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 365 over 135 properties, such as:
+A property that no bug can break proves nothing. Each `specs/*.mutants.mjs` lists realistic bugs, 509 over 146 properties, such as:
 
 - nulling a failing Non-Null field instead of its parent;
 - filtering errors against the final null set, which drops a mutation's earlier errors;
