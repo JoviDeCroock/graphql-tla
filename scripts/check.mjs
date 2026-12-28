@@ -301,8 +301,19 @@ const checkSpec = async (entry) => {
   return error ? { ok: false, output: error } : checkModule(module);
 };
 
+// A .ts spec without properties is only checked for deadlocks and evaluation
+// errors, in every state it reaches. If it is what a sharded module EXTENDS
+// (SHARDED's `from`), that module's pieces reach the same states between them
+// and look for the same, so it gets no run of its own.
+const coveredBy = (entry) => {
+  const module = generated.get(entry).module;
+  if (!module) return undefined;
+  const { invariants, properties } = readConfig(readFileSync(join(specsDir, module.replace(/\.tla$/, ".cfg")), "utf8"));
+  return invariants.length + properties.length > 0 ? undefined : selectedModules.find((m) => SHARDED[m]?.from === module);
+};
+
 const all = [
-  ...selectedEntries.map((entry) => ({ kind: "spec", entry, check: () => checkSpec(entry) })),
+  ...selectedEntries.filter((entry) => !coveredBy(entry)).map((entry) => ({ kind: "spec", entry, check: () => checkSpec(entry) })),
   ...shards.map((shard) => ({ kind: "shard", ...shard, check: () => runShard(shard) })),
   ...selectedModules
     .filter((module) => !SHARDED[module])
@@ -334,6 +345,7 @@ const label = (file, output) => {
 };
 
 console.log(SHARD.count > 1 ? `Shard ${SHARD.index} of ${SHARD.count}: ${runs.length} runs\n\nSpecs` : "Specs");
+for (const entry of selectedEntries.filter(coveredBy)) console.log(`- ${entry}: has no properties, and its states are checked with ${coveredBy(entry)}`);
 for (const { entry, ok, output } of done.filter((r) => r.kind === "spec")) {
   report(ok, label(entry, output), firstError(output));
 }
