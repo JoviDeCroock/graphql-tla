@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      fresh:
+        description: Run every model check, whatever earlier runs found
+        type: boolean
+        default: true
 
 # A new push to a pull request cancels the run before it. Each push to main
 # gets a group of its own, so none is skipped.
@@ -50,7 +56,31 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:fixtures
+      # Model checks whose inputs haven't changed since an earlier run take
+      # their result from it: see TLA_CACHE in kit/checker.mjs. Entries are
+      # named by their inputs, so an old cache can miss but not mislead.
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with:
+          path: .tla-cache
+          key: tla-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: tla-${{ strategy.job-index }}-
       - run: ${{ matrix.run }}
+        env:
+          TLA_CACHE: ${{ github.workspace }}/.tla-cache
+      - name: Model checks taken from an earlier run
+        if: always()
+        run: |
+          mkdir -p .tla-cache
+          # A hit renews its entry's time, so what is a week old is out of use.
+          find .tla-cache -type f -mtime +7 -delete
+          echo "$(find .tla-cache -type f -name '*.json' | wc -l) results kept, $(du -sh .tla-cache | cut -f1)"
+      # Also after a failed or cancelled run: what it finished needn't run again.
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .tla-cache
+          key: tla-${{ strategy.job-index }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Generated TLA+ is up to date
         run: git diff --exit-code -- specs/
 
