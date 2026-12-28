@@ -5,7 +5,7 @@ Generated from the conformance kit's reports. Back to the [sheet](README.md).
 **Notes** (hand-written, from outside the kit):
 
 - The differential scripts check graphql-js against the references more broadly than the kit's vectors, and document where it departs from the draft: [lexer and parser](../scripts/differential-lexer.mjs) (`KNOWN`), [validation](../scripts/differential-validation.mjs) (`DISCREPANCIES`), [coercion](../scripts/differential-coercion.mjs) (`KNOWN`) and [type system](../scripts/differential-type-system.mjs) (`VALIDATION_DEVIATIONS`).
-- Behaviour outside the kit's fixtures is described in the README's [What graphql-js does](../README.md#what-graphql-js-does).
+- Behaviour outside the kit's fixtures is described in [What graphql-js does](../docs/graphql-js.md).
 
 ## Execution
 

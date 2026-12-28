@@ -5,6 +5,12 @@ on:
     branches: [main]
   pull_request:
 
+# A new push to a pull request cancels the run before it. Each push to main
+# gets a group of its own, so none is skipped.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -12,13 +18,31 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task:
-          - check:specs
-          - check:graphql-js
-          - check:vectors
-          - check:differentials
-          - check:mutants
-    name: ${{ matrix.task }}
+        include:
+          # scripts/check.mjs, split into even parts by --shard.
+          - name: check:specs (1/3)
+            run: npm run check:specs -- --shard 1/3
+          - name: check:specs (2/3)
+            run: npm run check:specs -- --shard 2/3
+          - name: check:specs (3/3)
+            run: npm run check:specs -- --shard 3/3
+          - name: check:graphql-js
+            run: npm run check:graphql-js
+          - name: check:vectors
+            run: npm run check:vectors
+          - name: check:differentials
+            run: npm run check:differentials
+          # npm run check:mutants, one job per differential instead of one
+          # after another.
+          - name: check:mutants (lexer 1/2)
+            run: node scripts/differential-lexer.mjs --mutants --shard 1/2
+          - name: check:mutants (lexer 2/2)
+            run: node scripts/differential-lexer.mjs --mutants --shard 2/2
+          - name: check:mutants (validation)
+            run: node scripts/differential-validation.mjs --mutants
+          - name: check:mutants (coercion, type system)
+            run: node scripts/differential-coercion.mjs --mutants && node scripts/differential-type-system.mjs --mutants
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +52,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:fixtures
-      - run: npm run ${{ matrix.task }}
+      - run: ${{ matrix.run }}
       - name: Generated TLA+ is up to date
         run: git diff --exit-code -- specs/
 

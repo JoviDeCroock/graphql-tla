@@ -54,11 +54,13 @@
 // Negative controls (wrong token kinds, values, trees, or success flipped)
 // must each be rejected, so the check can't pass vacuously.
 //
-// Usage: node scripts/differential-lexer.mjs [--random N] [--seed S] [--mutants]
+// Usage: node scripts/differential-lexer.mjs [--random N] [--seed S] [--mutants [--shard k/n]]
 //   DEBUG=1    prints tla-ts output when a chunk fails to check
 //   --mutants  plants each bug from specs/lexer.mutants.mjs and
 //              specs/parser.mutants.mjs in a temporary copy of the specs and
 //              checks that the differential catches it.
+//   --shard k/n  with --mutants, plants only every nth mutant from the kth,
+//              so CI can spread them over n jobs.
 
 import { runChecker } from "../kit/checker.mjs";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -76,6 +78,15 @@ const arg = (name, fallback) => {
 const RANDOM = arg("--random", 3000);
 const SEED = arg("--seed", 1);
 const MUTANTS = process.argv.includes("--mutants");
+const SHARD = { index: 1, count: 1 };
+if (process.argv.includes("--shard")) {
+  const [index, count] = (process.argv[process.argv.indexOf("--shard") + 1] ?? "").split("/").map(Number);
+  if (!MUTANTS || !(Number.isInteger(index) && Number.isInteger(count) && index >= 1 && index <= count)) {
+    console.error("--shard takes k/n, with 1 <= k <= n, and only goes with --mutants");
+    process.exit(2);
+  }
+  Object.assign(SHARD, { index, count });
+}
 const CHUNK = 2500;
 
 const VERSIONS = [graphql16, graphql17];
@@ -1172,10 +1183,12 @@ if (!MUTANTS) {
     rmSync(dir, { recursive: true, force: true });
   }
 } else {
-  const mutants = [];
+  const all = [];
   for (const file of ["lexer.mutants.mjs", "parser.mutants.mjs"]) {
-    mutants.push(...(await import(pathToFileURL(join(root, "specs", file)).href)).default);
+    all.push(...(await import(pathToFileURL(join(root, "specs", file)).href)).default);
   }
+  const mutants = all.filter((_, i) => i % SHARD.count === SHARD.index - 1);
+  if (SHARD.count > 1) console.log(`Shard ${SHARD.index} of ${SHARD.count}: ${mutants.length} of ${all.length} mutants`);
   const dirs = mutants.map((mutant) => {
     const dir = fresh();
     const path = join(dir, mutant.file);
