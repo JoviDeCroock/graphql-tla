@@ -454,6 +454,12 @@ export const protocolControls = (corpus, fixtures) => {
     malformed("announces a @defer at a position it isn't at", "dataShape", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ id: "0", path: [], label: "Profile" }] })));
     malformed("never ends an incremental stream", "incrementalEnds", { ...DEFER_OK, incremental: { ...DEFER_OK.incremental, updates: [], ended: "stalled" } });
     malformed("fails an incremental stream instead of ending it", "incrementalEnds", { ...DEFER_OK, incremental: { ...DEFER_OK.incremental, ended: "error", message: "the stream failed" } });
+    // Hundreds of results that say it has ended, and it goes on.
+    controls.push({
+      name: "says the stream has ended, and sends more",
+      clause: "hasNext",
+      case: { ...DEFER_OK, incremental: { ...DEFER_OK.incremental, updates: [...Array(900).fill({ at: DEFER_OK.incremental.at, response: { hasNext: false } }), ...DEFER_OK.incremental.updates] } },
+    });
     controls.push({
       name: "sends a fragment's data again after completing it",
       clause: "incrementalKnown",

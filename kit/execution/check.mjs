@@ -308,12 +308,11 @@ const streamProblems = (c) => {
 // resolvers produced, unless a position settled twice with different
 // outcomes, or the adapter broke the protocol.
 const TRACE_CHECKS = new Set(["protocol", "callsOnce", "callsSelected", "callsReachable", "mutationFieldsOnce", "parentValue"]);
-// The checks that make a response's error paths unusable, as does an error
-// that isn't a map or has no list for a path. The reference still sees such
-// a case, but only its clauses on data and calls count.
-const ERROR_PATH_CHECKS = new Set(["errorPath", "responsePosition", "errorPathFull"]);
-// The clauses that don't read error paths: Reference!Clauses's, and those
-// of Incremental!StreamClauses on an incremental stream's notices.
+// The clauses that count for a case with an error whose path can't be used
+// (missing, not a list, or not where an error was raised in the form it
+// must have). They are the ones that don't read error paths:
+// Reference!Clauses's, and those of Incremental!StreamClauses on an
+// incremental stream's notices.
 export const DATA_CLAUSES = new Set([
   "complete",
   "dataMatches",
@@ -325,11 +324,13 @@ export const DATA_CLAUSES = new Set([
   "incrementalKnown",
   "incrementalOwner",
   "completedKnown",
-  // For a notice whose errors can't be read, Incremental!Unread.
+  // Reads the errors of the notices whose paths can be used, and nothing of
+  // the others' (Incremental!Unread).
   "completedMatches",
   "pendingCompleted",
   "hasNext",
 ]);
+
 // ---------------------------------------------------------------------------
 // Incremental streams (the incremental delivery proposal, graphql-spec#1110)
 
@@ -430,11 +431,13 @@ const MAX_ENTRIES = 100;
 const entriesIn = (r) => ["pending", "incremental", "completed"].reduce((n, key) => n + (r[key] ?? []).length, 0);
 // The results of a stream without what breaks no clause and changes no
 // other's reading: a list result with no items and no errors after another
-// of the same stream, unless the stream was completed in between, and a
-// result that only says the stream goes on. The first and the last result
-// always stay.
+// of the same stream, unless its id was announced or completed in between,
+// and a result that only says whether the stream goes on. The first and the
+// last result always stay, and so does the first of those between that says
+// it doesn't, which breaks hasNext.
 const telling = (sent) => {
   const emptied = new Set();
+  let ended = false;
   const isRepeat = (e) => {
     if (!("items" in e) || e.items.length > 0 || "errors" in e || "subPath" in e) return false;
     if (emptied.has(e.id)) return true;
@@ -443,11 +446,16 @@ const telling = (sent) => {
   };
   return sent
     .map(({ at, response: { incremental, ...rest } }) => {
+      for (const { id } of rest.pending ?? []) emptied.delete(id);
       const entries = (incremental ?? []).filter((e) => !isRepeat(e));
       for (const { id } of rest.completed ?? []) emptied.delete(id);
       return { at, response: { ...rest, ...(entries.length > 0 ? { incremental: entries } : {}) } };
     })
-    .filter(({ response: r }, k) => k === 0 || k === sent.length - 1 || !r.hasNext || entriesIn(r) > 0);
+    .filter(({ response: r }, k) => {
+      if (k === 0 || k === sent.length - 1 || entriesIn(r) > 0) return true;
+      if (r.hasNext || ended) return false;
+      return (ended = true);
+    });
 };
 const recordProblem = (c) => {
   const record = c.incremental;
@@ -523,17 +531,19 @@ const incrementalView = (c, add) => {
   const settlesBefore = (index) => c.trace.slice(0, index).filter((e) => e.settle).length;
   return {
     response: { data, ...(errors.length > 0 ? { errors } : {}) },
-    // `usable` says error paths can be read (normalize); otherwise the
-    // reference gets none, and only the clauses that read none count.
+    // `pathless` has the errors whose path can't be used (normalize). A
+    // completion notice with one is given without errors, and if there is
+    // any, so is everything else, as only the clauses that read none count.
     // An id is an opaque string, and TLA+ can't hold every string (str), so
     // each distinct id is given as its number.
-    payloads: (usable) => {
+    payloads: (pathless) => {
       const ids = new Map();
       const idOf = (id) => {
         if (!ids.has(id)) ids.set(id, String(ids.size));
         return ids.get(id);
       };
-      const paths = (list) => (usable ? (list ?? []).map((e) => e.path.map(String)) : []);
+      const written = (list) => (list ?? []).map((e) => e.path.map(String));
+      const paths = (list) => (pathless.size === 0 ? written(list) : []);
       return read.map(({ at: index, response: r }, k) => ({
         hasData: k === 0,
         data: k === 0 ? (r.data ?? null) : null,
@@ -547,7 +557,7 @@ const incrementalView = (c, add) => {
           at: positionOf.get(e) ?? { path: [], from: 0 },
           errors: paths(e.errors),
         })),
-        completed: (r.completed ?? []).map((n) => ({ id: idOf(n.id), failed: "errors" in n, errors: paths(n.errors) })),
+        completed: (r.completed ?? []).map((n) => ({ id: idOf(n.id), failed: "errors" in n, errors: (n.errors ?? []).some((e) => pathless.has(e)) ? [] : written(n.errors) })),
         hasNext: r.hasNext,
         after: settlesBefore(index),
       }));
@@ -705,6 +715,13 @@ export const normalize = (fixture, c) => {
     return true;
   };
   const withoutIndices = (r, segments) => segments.filter((_, i) => r.kinds[i] !== "index");
+  // The errors whose path can't be used: what a completion notice with one
+  // of them says isn't judged, and if there is any, only DATA_CLAUSES count.
+  const pathless = new Set(errors.filter((e) => !isMap(e)));
+  const misplaced = (error, id, text) => {
+    pathless.add(error);
+    add(id, text);
+  };
   for (const error of errors) {
     if (!isMap(error)) {
       add("errorFormat", `an error that isn't a map: ${JSON.stringify(error)}`);
@@ -726,21 +743,22 @@ export const normalize = (fixture, c) => {
     const extra = Object.keys(error).filter((k) => !["message", "locations", "path", "extensions"].includes(k));
     if (extra.length > 0) warn("errorEntries", `errors have entries ${extra.join(", ")} (§7.1.6: services should not add entries)`);
     if (error.path === undefined || error.path === null) {
-      add("errorPath", `an execution error without a path: ${JSON.stringify(error)}`);
+      misplaced(error, "errorPath", `an execution error without a path: ${JSON.stringify(error)}`);
       continue;
     }
     // §7.1.4: a list of response names and integer list indices. These are
     // musts since September 2025, shoulds in October 2021, so they belong to
     // responsePosition rather than errorPath.
     if (!Array.isArray(error.path)) {
-      add("responsePosition", `error path ${JSON.stringify(error.path)} isn't a list of path segments (§7.1.4)`);
+      misplaced(error, "responsePosition", `error path ${JSON.stringify(error.path)} isn't a list of path segments (§7.1.4)`);
       continue;
     }
     const reported = pathKey(error.path.map(String));
     const others = raised.has(reported) ? [] : [...raised.values()];
     const aliased = others.find((r) => pathKey(r.names) === reported && pathKey(r.path) !== reported);
     if (aliased) {
-      add(
+      misplaced(
+        error,
         "responsePosition",
         `error path ${JSON.stringify(error.path)} uses field names where §7.1.4 wants the response names of ${JSON.stringify(aliased.path)}, where the error was raised`,
       );
@@ -754,7 +772,8 @@ export const normalize = (fixture, c) => {
     const n = error.path.length;
     const truncated = others.find((r) => r.path.length > n && pathKey(r.path.slice(0, n)) === reported && propagatedTo(r, n));
     if (truncated) {
-      add(
+      misplaced(
+        error,
         "errorPathFull",
         `error path ${JSON.stringify(error.path)} stops where the error raised at ${JSON.stringify(truncated.path)} propagated to (§7.1.6: should include the full path)`,
       );
@@ -764,7 +783,8 @@ export const normalize = (fixture, c) => {
       (r) => r.kinds.includes("index") && (pathKey(withoutIndices(r, r.path)) === reported || pathKey(withoutIndices(r, r.names)) === reported),
     );
     if (unindexed) {
-      add(
+      misplaced(
+        error,
         "responsePosition",
         `error path ${JSON.stringify(error.path)} leaves out the list indices of ${JSON.stringify(unindexed.path)}, where the error was raised (§7.1.4)`,
       );
@@ -773,14 +793,15 @@ export const normalize = (fixture, c) => {
     // §7.1.4: field names are strings, list indices zero-based integers.
     const position = at(error.path);
     if (!position) {
-      add("errorPath", `an error at ${JSON.stringify(error.path)}, which isn't a position the operation selects`);
+      misplaced(error, "errorPath", `an error at ${JSON.stringify(error.path)}, which isn't a position the operation selects`);
       continue;
     }
     error.path.forEach((segment, i) => {
       const ok =
         position.kinds[i] === "index" ? Number.isInteger(segment) && segment >= 0 : typeof segment === "string";
       if (!ok) {
-        add(
+        misplaced(
+          error,
           "responsePosition",
           `error path ${JSON.stringify(error.path)} has ${JSON.stringify(segment)} where §7.1.4 wants ${position.kinds[i] === "index" ? "an integer index" : "a field name"}`,
         );
@@ -895,11 +916,11 @@ export const normalize = (fixture, c) => {
   };
   walk(response.data ?? null, []);
 
-  const built = (paths, usable) => ({
+  const built = (paths) => ({
     ...referenceCase(c, response.data, paths, coerced, typenames),
-    ...(incremental ? { payloads: incremental.payloads(usable) } : {}),
+    ...(incremental ? { payloads: incremental.payloads(pathless) } : {}),
   });
-  if (problems.length === 0) return { warnings, warningIds, case: built(errors.map((e) => e.path), true) };
+  if (problems.length === 0) return { warnings, warningIds, case: built(errors.map((e) => e.path)) };
   // What the reference can still check of a malformed case: nothing if the
   // adapter broke the protocol, a position settled twice with different
   // outcomes, there is no data, or data holds a position the operation
@@ -908,10 +929,9 @@ export const normalize = (fixture, c) => {
   // callsReachable, mutationFieldsOnce) leave the trace usable: the outcome
   // at each position is still the one the response was built from.
   if (!consistent || ids.some((id) => id === "protocol" || id === "dataPresent" || id === "dataShape")) return { problems, ids };
-  const usable = errors.every((e) => isMap(e) && Array.isArray(e.path)) && !ids.some((id) => ERROR_PATH_CHECKS.has(id));
-  const clauses = usable ? "all" : "data";
+  const clauses = pathless.size === 0 ? "all" : "data";
   const paths = clauses === "all" ? errors.map((e) => e.path) : [];
-  return { problems, ids, clauses, case: built(paths, usable) };
+  return { problems, ids, clauses, case: built(paths) };
 };
 
 // ---------------------------------------------------------------------------

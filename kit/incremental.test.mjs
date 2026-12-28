@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { normalize } from "./execution/check.mjs";
 import { Driver } from "./execution/drive.mjs";
 import { replayView } from "./execution/replay.mjs";
 import { loadFixtures } from "./fixtures.mjs";
@@ -90,4 +91,39 @@ test("a replay may write the entries of a notice in another order, but not the d
     return replayView(run);
   };
   assert.notEqual(data([["x", 1], ["y", 2]]), data([["y", 2], ["x", 1]]));
+});
+
+// What the reference is given of a stream of `deferLateShared`, with
+// nothing settled but `me`.
+const payloadsOf = (response, responses) =>
+  normalize(fixtures.get("deferLateShared"), {
+    v: 1,
+    fixture: "deferLateShared",
+    trace: [{ call: ["me"], type: "User" }, { settle: ["me"], outcome: { kind: "object", type: "User" } }],
+    response: { data: { me: {} }, pending: [{ id: "0", path: ["me"], label: "Bio" }, { id: "1", path: ["me"], label: "Shared" }], hasNext: true, ...response },
+    incremental: { at: 2, updates: responses.map((r) => ({ at: 2, response: r })), ended: "done" },
+  }).case.payloads;
+const EMPTY = { id: "0", items: [] };
+
+test("an error whose path can't be used leaves the errors of the other completion notices", () => {
+  const errors = (path) => [{ message: "x", ...(path && { path }) }];
+  const at = ["me", "profile"];
+  const [first, last] = payloadsOf({ errors: errors() }, [{ hasNext: false, completed: [{ id: "0", errors: errors(at) }, { id: "1", errors: errors() }] }]);
+  assert.deepEqual(first.errors, []);
+  assert.deepEqual(last.completed.map((n) => [n.failed, n.errors]), [[true, [at]], [true, []]]);
+});
+
+test("results that say nothing aren't given to the reference, and what breaks a clause is", () => {
+  const goesOn = { hasNext: true };
+  const says = (responses, response) => payloadsOf(response, responses).map((p) => [p.hasNext, p.incremental.length, p.completed.length]);
+  const last = { hasNext: false, completed: [{ id: "0" }, { id: "1" }] };
+  assert.deepEqual(says([goesOn, { ...goesOn, incremental: [EMPTY, EMPTY] }, { ...goesOn, incremental: [EMPTY] }, last]), [[true, 0, 0], [true, 1, 0], [false, 0, 2]]);
+  // One of the results that say the stream has ended, though it goes on.
+  assert.deepEqual(says([{ hasNext: false }, { hasNext: false }, last]), [[true, 0, 0], [false, 0, 0], [false, 0, 2]]);
+  // An empty list after its id was announced, or completed, isn't a repeat.
+  const pending = [{ id: "0", path: ["me"], label: "Bio" }];
+  assert.deepEqual(
+    says([{ ...goesOn, pending, incremental: [EMPTY] }, { ...goesOn, completed: [{ id: "0" }] }, { hasNext: false, incremental: [EMPTY] }], { pending: [{ id: "1", path: ["me"], label: "Shared" }], incremental: [EMPTY] }),
+    [[true, 1, 0], [true, 1, 0], [true, 0, 1], [false, 1, 0]],
+  );
 });
