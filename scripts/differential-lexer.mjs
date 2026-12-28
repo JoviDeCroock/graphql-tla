@@ -54,21 +54,27 @@
 // Negative controls (wrong token kinds, values, trees, or success flipped)
 // must each be rejected, so the check can't pass vacuously.
 //
-// Usage: node scripts/differential-lexer.mjs [--random N] [--seed S] [--mutants [--shard k/n]]
+// Usage: node scripts/differential-lexer.mjs [--random N] [--seed S] [--mutants [--shard k/n] [--update-witnesses]]
 //   DEBUG=1    prints tla-ts output when a chunk fails to check
 //   --mutants  plants each bug from specs/lexer.mutants.mjs and
 //              specs/parser.mutants.mjs in a temporary copy of the specs and
 //              checks that the differential catches it.
+//              The case that catches each is recorded in
+//              specs/lexer.witnesses.json and tried first. All cases are only
+//              tried on a mutant its witness doesn't catch.
+//   --update-witnesses  with --mutants, ignores the recorded cases, tries
+//              all of them and records what catches each mutant.
 //   --shard k/n  with --mutants, plants only every nth mutant from the kth,
 //              so CI can spread them over n jobs.
 
 import { runChecker } from "../kit/checker.mjs";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as graphql16 from "graphql16";
 import * as graphql17 from "graphql17";
+import { lanes } from "./lib/lanes.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const arg = (name, fallback) => {
@@ -78,6 +84,12 @@ const arg = (name, fallback) => {
 const RANDOM = arg("--random", 3000);
 const SEED = arg("--seed", 1);
 const MUTANTS = process.argv.includes("--mutants");
+const UPDATE_WITNESSES = process.argv.includes("--update-witnesses");
+const WITNESSES = join(root, "specs/lexer.witnesses.json");
+if (UPDATE_WITNESSES && !MUTANTS) {
+  console.error("--update-witnesses only goes with --mutants");
+  process.exit(2);
+}
 const SHARD = { index: 1, count: 1 };
 if (process.argv.includes("--shard")) {
   const [index, count] = (process.argv[process.argv.indexOf("--shard") + 1] ?? "").split("/").map(Number);
@@ -914,11 +926,13 @@ const checkChunk = async (dir, name, cases) => {
   };
 };
 
-const pool = async (items, worker, lanes = Math.max(1, availableParallelism() - 1)) => {
+const LANES = lanes((cpus) => cpus - 1);
+
+const pool = async (items, worker) => {
   const results = new Array(items.length);
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.min(lanes, items.length) }, async () => {
+    Array.from({ length: Math.min(LANES, items.length) }, async () => {
       while (next < items.length) {
         const index = next++;
         results[index] = await worker(items[index], index);
@@ -1117,6 +1131,15 @@ const fresh = () => {
   return dir;
 };
 
+// The cases a witness stands for: one per distinct graphql-js result.
+const casesOf = (witness) => {
+  if (!witness) return [];
+  const { kind, grammar, text, source } = witness;
+  if (kind === "print") return [{ kind, source, text, well: judgePrinted(text, source), versions: ["the witness"] }];
+  return buildCases(kind, [kind === "sdl" ? [source, grammar] : source]).cases;
+};
+const ascii = (json) => json.replace(/[\u007F-\uFFFF]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 const describe = (c) => {
   if (c.kind === "print") return `print ${JSON.stringify(c.text)} as ${JSON.stringify(c.source)} (${c.versions.join(", ")}): judged ${c.well ? "well" : "not well"} printed`;
   const result = (r) =>
@@ -1199,9 +1222,36 @@ if (!MUTANTS) {
   });
   const caught = mutants.map(() => undefined);
   const errors = mutants.map((_, i) => dirs[i].error);
+  const key = (mutant) => `${mutant.file}: ${mutant.name}`;
+  const witnesses = JSON.parse(readFileSync(WITNESSES, "utf8"));
+  const witnessCases = mutants.map((mutant) => (UPDATE_WITNESSES ? [] : casesOf(witnesses[key(mutant)])));
   // Round-robin, so most mutants are caught by their first chunk and skip the rest.
   const tasks = allChunks.flatMap((chunk, c) => mutants.map((_, m) => ({ m, c, chunk })));
   try {
+    // First the case that caught the mutant last time. It counts only if the
+    // reference without the mutant agrees with it.
+    const reference = fresh();
+    dirs.push({ dir: reference });
+    const agrees = await checkChunk(reference, "Witnesses", byKind(witnessCases.flat()));
+    if (agrees.error) throw new Error(`tla-ts failed on the witnesses: ${agrees.error}`);
+    const disagreeing = new Set(agrees.unexplained);
+    for (const c of disagreeing) {
+      console.log(`✗ the reference disagrees with the witness ${describe(c)}`);
+      failed = true;
+    }
+    await pool(mutants, async (_, m) => {
+      const cases = witnessCases[m].filter((c) => !disagreeing.has(c));
+      if (errors[m] || cases.length === 0) return;
+      const r = await checkChunk(dirs[m].dir, "Witness", byKind(cases));
+      if (r.error) errors[m] = r.error;
+      else caught[m] = r.unexplained[0];
+    });
+    // Then, for the mutants it doesn't catch, every case.
+    const searched = mutants.filter((_, m) => !caught[m] && !errors[m]);
+    if (searched.length > 0 && !UPDATE_WITNESSES) {
+      console.log(`  no witness in specs/lexer.witnesses.json catches these, so every case is tried (--update-witnesses records what catches them):`);
+      for (const mutant of searched) console.log(`    ${key(mutant)}`);
+    }
     await pool(tasks, async ({ m, c, chunk }) => {
       if (caught[m] || errors[m]) return;
       const r = await checkChunk(dirs[m].dir, `Differential${c}`, chunk);
@@ -1212,6 +1262,19 @@ if (!MUTANTS) {
     });
   } finally {
     for (const { dir } of dirs) rmSync(dir, { recursive: true, force: true });
+  }
+  if (UPDATE_WITNESSES) {
+    mutants.forEach((mutant, m) => {
+      if (!caught[m]) return;
+      const { kind, grammar, text, source } = caught[m];
+      witnesses[key(mutant)] = { kind, ...(grammar && { grammar }), ...(kind === "print" && { text }), source };
+    });
+    const names = new Set(all.map(key));
+    const lines = Object.keys(witnesses)
+      .filter((name) => names.has(name))
+      .sort()
+      .map((name) => `  ${JSON.stringify(name)}: ${ascii(JSON.stringify(witnesses[name]))}`);
+    writeFileSync(WITNESSES, `{\n${lines.join(",\n")}\n}\n`);
   }
   mutants.forEach((mutant, m) => {
     if (caught[m]) console.log(`✓ ${mutant.file}: ${mutant.name}\n    caught by ${describe(caught[m])}`);

@@ -5,8 +5,12 @@
 // Implementations whose adapter isn't built are skipped (their old report
 // stays). Pass keys to run only those.
 //
-// Usage: node scripts/conformance-reports.mjs [key ...] [--random N] [--area A ...]
+// Usage: node scripts/conformance-reports.mjs [key ...] [--random N] [--area A ...] [--allow-dirty]
 // --area reruns only the named areas (repeatable), keeping the other reports.
+// Stops if the kit, the specs, the fixtures or the adapters have uncommitted
+// changes: each report names the kit's commit, and would say "+dirty", and a
+// full run is too long to repeat for that.
+// --allow-dirty runs anyway, for a look at the results.
 
 // Takes --checker out of argv and hands it to the runs below as TLA_CHECKER.
 import "../kit/checker.mjs";
@@ -22,6 +26,15 @@ const root = resolve(fileURLToPath(import.meta.url), "../..");
 const argv = process.argv.slice(2);
 const i = argv.indexOf("--random");
 const random = i === -1 ? "1500" : argv.splice(i, 2)[1];
+const dirtyFlag = argv.indexOf("--allow-dirty");
+if (dirtyFlag !== -1) argv.splice(dirtyFlag, 1);
+else {
+  const { stdout } = spawnSync("git", ["status", "--porcelain", "--untracked-files=no", "--", "kit", "specs", "fixtures", "adapters"], { cwd: root, encoding: "utf8" });
+  if (stdout) {
+    console.error(`Commit these first, or pass --allow-dirty; the reports depend on them:\n${stdout.trimEnd()}`);
+    process.exit(2);
+  }
+}
 const only = [];
 for (let j; (j = argv.indexOf("--area")) !== -1; ) only.push(argv.splice(j, 2)[1]);
 for (const a of only) if (!AREAS.includes(a)) throw new Error(`unknown area ${a}; one of ${AREAS.join(", ")}`);

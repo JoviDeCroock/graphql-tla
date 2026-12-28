@@ -60,12 +60,13 @@
 
 import { runChecker } from "../kit/checker.mjs";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as graphql16 from "graphql16";
 import * as graphql17 from "graphql17";
 import * as proposal from "./lib/fragment-arguments-validate.mjs";
+import { lanes } from "./lib/lanes.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const arg = (name, fallback) => {
@@ -1950,6 +1951,32 @@ const runShards = async (validationSource, schemaTla, docs, cases, controls, sha
   }
 };
 
+// A mutant's run: its cases in MUTANT_BATCHES batches of documents, one after
+// another, until one has an unexplained disagreement. Whether a case's
+// disagreement is explained depends on that case alone, so one found in a
+// batch is one the whole run would find, and the mutant is caught. That a
+// documented discrepancy is no longer witnessed can only be said of all the
+// cases together, so that is asked after the last batch.
+const MUTANT_BATCHES = 8;
+const runMutant = async (source, schemaTla, docs, cases, analyseCases) => {
+  const refs = new Map();
+  for (let batch = 0; batch < MUTANT_BATCHES; batch++) {
+    const indices = cases.map((_, i) => i).filter((i) => cases[i].doc % MUTANT_BATCHES === batch);
+    if (indices.length === 0) continue;
+    const result = await runShards(source, schemaTla, docs, indices.map((i) => cases[i]), [], 1);
+    if (result.errors.length > 0) return { ok: false, detail: `tla-ts failed: ${result.errors[0].split("\n")[0]}` };
+    for (const [i, ref] of result.refs) refs.set(indices[i], ref);
+    const { unexplained } = analyseCases(cases, refs);
+    if (unexplained.length > 0) {
+      return { ok: true, detail: `${unexplained.length} unexplained disagreements in batch ${batch + 1} of ${MUTANT_BATCHES}` };
+    }
+  }
+  const { missing } = analyseCases(cases, refs);
+  return missing.length > 0
+    ? { ok: true, detail: `${missing.length} discrepancies no longer witnessed` }
+    : { ok: false, detail: "the differential still passes" };
+};
+
 // Compares one run's disagreements with the documented discrepancies.
 const analyse = (docs, cases, refs, rules, kind = SEPTEMBER_2026, versions = VERSIONS) => {
   const unexplained = [];
@@ -2102,7 +2129,7 @@ const negativeControls = (rules, cases) => {
 };
 const controls = negativeControls(RULES, cases);
 
-const shards = Math.max(1, Math.min(8, availableParallelism() - 1));
+const shards = lanes((cpus) => Math.min(8, cpus - 1));
 const validationSource = readFileSync(join(root, "specs/Validation.tla"), "utf8");
 const schemaTla = schemaToTla(graphql16, schemas.get("16.15.0"));
 const allRules = new Set(RULES.map((r) => r.id));
@@ -2387,21 +2414,12 @@ else {
 // the proposal's whatever September 2026's did.
 if (MUTANTS && !failed) {
   console.log("\nMutants");
-  const results = await pool(MUTANTS_LIST, Math.max(1, Math.floor(shards / 2)), async (mutant) => {
+  const results = await pool(MUTANTS_LIST, shards, async (mutant) => {
     if (!validationSource.includes(mutant.find)) return { ok: false, detail: `can't find: ${mutant.find}` };
     const source = validationSource.replace(mutant.find, mutant.replace);
     const rules = new Set(mutant.rules);
     const mutantCases = cases.filter((c) => rules.has(c.rule));
-    const result = await runShards(source, schemaTla, docsByIndex, mutantCases, [], 2);
-    if (result.errors.length > 0) return { ok: false, detail: `tla-ts failed: ${result.errors[0].split("\n")[0]}` };
-    const outcome = analyse(docsByIndex, mutantCases, result.refs, rules);
-    const caught = outcome.unexplained.length + outcome.missing.length;
-    return {
-      ok: caught > 0,
-      detail: caught > 0
-        ? `${outcome.unexplained.length} unexplained disagreements, ${outcome.missing.length} discrepancies no longer witnessed`
-        : "the differential still passes",
-    };
+    return runMutant(source, schemaTla, docsByIndex, mutantCases, (cases, refs) => analyse(docsByIndex, cases, refs, rules));
   });
   MUTANTS_LIST.forEach((mutant, i) => {
     const { ok, detail } = results[i];
@@ -2439,16 +2457,10 @@ if (MUTANTS && proposalOk) {
   // The proposal's mutants, on the proposal's cases: every rule, since a
   // mutant there doesn't say which rules it touches.
   console.log("\nMutants, fragment arguments");
-  const proposalResults = await pool(PROPOSAL_MUTANTS, Math.max(1, Math.floor(shards / 2)), async (mutant) => {
+  const proposalResults = await pool(PROPOSAL_MUTANTS, shards, async (mutant) => {
     if (!validationSource.includes(mutant.find)) return { ok: false, detail: `can't find: ${mutant.find}` };
-    const result = await runShards(validationSource.replace(mutant.find, mutant.replace), proposalSchemaTla, proposalDocsByIndex, proposalCases, [], 2);
-    if (result.errors.length > 0) return { ok: false, detail: `tla-ts failed: ${result.errors[0].split("\n")[0]}` };
-    const outcome = proposalAnalysis(proposalCases, result.refs, allRules);
-    const caught = outcome.unexplained.length + outcome.missing.length;
-    return {
-      ok: caught > 0,
-      detail: caught > 0 ? `${outcome.unexplained.length} unexplained disagreements, ${outcome.missing.length} discrepancies no longer witnessed` : "the differential still passes",
-    };
+    const source = validationSource.replace(mutant.find, mutant.replace);
+    return runMutant(source, proposalSchemaTla, proposalDocsByIndex, proposalCases, (cases, refs) => proposalAnalysis(cases, refs, allRules));
   });
   PROPOSAL_MUTANTS.forEach((mutant, i) => {
     const { ok, detail } = proposalResults[i];

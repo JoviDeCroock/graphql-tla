@@ -31,13 +31,14 @@
 
 import { runChecker } from "../kit/checker.mjs";
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as graphql16 from "graphql16";
 import * as graphql17 from "graphql17";
 import { validateSDL as validateSDL16 } from "graphql16/validation/validate.js";
 import { validateSDL as validateSDL17 } from "graphql17/validation/validate";
+import { lanes } from "./lib/lanes.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const arg = (name, fallback) => {
@@ -1222,7 +1223,7 @@ ReachesOutputType(S, type, v) ==
                 HasEntry(v, f.name) /\\ ReachesOutputType(S, f.type, Entry(v, f.name).value)
          [] OTHER -> FALSE
 AllInputValues(S) ==
-  UNION {Range(T.inputFields) \\cup UNION {Range(T.fields[k].args) : k \\in DOMAIN T.fields} : T \\in Range(S.types)}
+  (UNION {Range(T.inputFields) \\cup UNION {Range(T.fields[k].args) : k \\in DOMAIN T.fields} : T \\in Range(S.types)})
   \\cup UNION {Range(S.directives[i].args) : i \\in DOMAIN S.directives}
 OutputTypedDefault(S) ==
   \\E v \\in AllInputValues(S) : v.default # <<>> /\\ ReachesOutputType(S, v.type, v.default[1])
@@ -1317,7 +1318,7 @@ DefaultEdges16(S, name) ==
 RECURSIVE DefaultReach16(_, _, _)
 DefaultReach16(S, frontier, seen) ==
   IF frontier = {} THEN seen
-  ELSE LET next == UNION {DefaultEdges16(S, n) : n \\in frontier} \\ seen IN
+  ELSE LET next == (UNION {DefaultEdges16(S, n) : n \\in frontier}) \\ seen IN
        DefaultReach16(S, next, seen \\cup next)
 DefaultTypeCycle16(S) ==
   \\E T \\in InputObjects(S) :
@@ -1533,11 +1534,11 @@ const BATCH = 120;
 // tla-ts's parser recurses deeply on large modules.
 const runTla = (dir) => runChecker(["-workers", "1", "DifferentialTypeSystem.tla"], { cwd: dir, stack: "large" });
 
-const pool = async (items, worker, lanes = Math.max(1, Math.floor(availableParallelism() / 2))) => {
+const pool = async (items, worker, count = lanes((cpus) => cpus / 2)) => {
   const results = new Array(items.length);
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.min(lanes, items.length) }, async () => {
+    Array.from({ length: Math.min(count, items.length) }, async () => {
       while (next < items.length) {
         const i = next++;
         results[i] = await worker(items[i], i);
@@ -1575,8 +1576,8 @@ const runModule = async (moduleSource, files) => {
 
 // Checks every batch, and merges the results, with indices into `cases`
 // and `introCases`.
-const checkAll = async (batches, files = {}, lanes) => {
-  const runs = await pool(batches, (b) => runModule(b.source, files), lanes);
+const checkAll = async (batches, files = {}, count) => {
+  const runs = await pool(batches, (b) => runModule(b.source, files), count);
   const merged = { errors: [], invalid: [], introInvalid: [], accepted: [], introAccepted: [], expected: new Map(), mismatches: new Map(), exercised: [], rules: new Map(), valid: 0 };
   runs.forEach(({ status, output }, k) => {
     const b = batches[k];
@@ -1698,7 +1699,7 @@ if (MUTANTS) {
     }
     return { line: `✗ ${m.file}: ${m.name} → not caught by the differential\n    ${error ?? "no case disagrees"}`, ok: false };
   };
-  const results = await pool(lists, check, availableParallelism());
+  const results = await pool(lists, check, lanes((cpus) => cpus));
   for (const { line } of results) console.log(line);
   const failed = results.filter((x) => !x.ok).length;
   console.log(`  ${((Date.now() - started) / 1000).toFixed(0)}s`);
