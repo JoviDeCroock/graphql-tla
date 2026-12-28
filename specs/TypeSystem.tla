@@ -403,7 +403,7 @@ RequiredArgsAreNotDeprecated(args) ==
 ObjectLike(S) == {k \in DOMAIN S.types : S.types[k].kind \in {"OBJECT", "INTERFACE"}}
 
 AllArgLists(S) ==
-  UNION {{S.types[i].fields[j].args : j \in DOMAIN S.types[i].fields} : i \in ObjectLike(S)}
+  (UNION {{S.types[i].fields[j].args : j \in DOMAIN S.types[i].fields} : i \in ObjectLike(S)})
   \cup {S.directives[i].args : i \in DOMAIN S.directives}
 
 -----------------------------------------------------------------------------
@@ -674,7 +674,7 @@ NonNullInputObjectRefs(S, T) ==
 RECURSIVE NonNullChainReach(_, _, _)
 NonNullChainReach(S, frontier, seen) ==
   IF frontier = {} THEN seen
-  ELSE LET next == UNION {NonNullInputObjectRefs(S, TypeNamed(S, n)) : n \in frontier} \ seen IN
+  ELSE LET next == (UNION {NonNullInputObjectRefs(S, TypeNamed(S, n)) : n \in frontier}) \ seen IN
        NonNullChainReach(S, next, seen \cup next)
 HasNoUnbrokenNonNullChain(S, T) ==
   T.name \notin NonNullChainReach(S, NonNullInputObjectRefs(S, T), NonNullInputObjectRefs(S, T))
@@ -729,7 +729,7 @@ HasLocations(D) == D.locations # <<>>
 ArgTypeNames(args) == {args[k].type.name : k \in DOMAIN args}
 TypeReferences(T) ==
   {T.fields[k].type.name : k \in DOMAIN T.fields}
-  \cup UNION {ArgTypeNames(T.fields[k].args) : k \in DOMAIN T.fields}
+  \cup (UNION {ArgTypeNames(T.fields[k].args) : k \in DOMAIN T.fields})
   \cup ArgTypeNames(T.inputFields)
   \cup Range(T.interfaces) \cup Range(T.members)
 
@@ -783,7 +783,7 @@ DirectivesAreInDeclaredLocations(S) ==
 RECURSIVE Reachable(_, _, _)
 Reachable(S, frontier, seen) ==
   IF frontier = {} THEN seen
-  ELSE LET next == UNION {References(S, n) : n \in frontier} \ seen IN
+  ELSE LET next == (UNION {References(S, n) : n \in frontier}) \ seen IN
        Reachable(S, next, seen \cup next)
 
 \* "A Directive definition must not contain the use of a Directive which

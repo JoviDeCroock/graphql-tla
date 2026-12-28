@@ -416,9 +416,9 @@ Full(S, B) ==
 
 \* Every type named by a field, argument or input field anywhere.
 ReferencedNames(S) ==
-  UNION {{T.fields[k].type.name : k \in DOMAIN T.fields}
-         \cup UNION {ArgTypeNames(T.fields[k].args) : k \in DOMAIN T.fields}
-         \cup ArgTypeNames(T.inputFields) : T \in Range(S.types)}
+  (UNION {{T.fields[k].type.name : k \in DOMAIN T.fields}
+         \cup (UNION {ArgTypeNames(T.fields[k].args) : k \in DOMAIN T.fields})
+         \cup ArgTypeNames(T.inputFields) : T \in Range(S.types)})
   \cup UNION {ArgTypeNames(S.directives[i].args) : i \in DOMAIN S.directives}
 
 \* `types` "must return the set of all named types contained within this

@@ -312,12 +312,12 @@ DefinitionArgumentSets(S, D, definition) ==
                     THEN FieldDefinition(S, s.parent, s.selection.name).args ELSE <<>>,
     of |-> "field", name |-> s.selection.name, subject |-> s.parent \o "." \o s.selection.name]
    : s \in {x \in DefinitionSelections(S, definition) : x.selection.kind = "field"}}
-    \cup UNION {{[arguments |-> l.directives[j].arguments,
+    \cup (UNION {{[arguments |-> l.directives[j].arguments,
                   known |-> IsDirectiveDefined(S, l.directives[j].name),
                   definitions |-> DirectiveArgs(S, l.directives[j].name),
                   of |-> "directive", name |-> l.directives[j].name, subject |-> "@" \o l.directives[j].name]
                  : j \in DOMAIN l.directives}
-                : l \in DefinitionDirectiveLists(S, definition)}
+                : l \in DefinitionDirectiveLists(S, definition)})
     \cup {[arguments |-> s.selection.arguments,
            known |-> HasFragment(D, s.selection.name),
            definitions |-> IF HasFragment(D, s.selection.name)
@@ -380,7 +380,7 @@ DefaultPositions(S, definition) ==
          : i \in {j \in DOMAIN definition.variables : definition.variables[j].hasDefault}}
 
 DefinitionPositions(S, D, definition) ==
-  UNION {ArgumentPositions(S, a) : a \in DefinitionArgumentSets(S, D, definition)}
+  (UNION {ArgumentPositions(S, a) : a \in DefinitionArgumentSets(S, D, definition)})
     \cup DefaultPositions(S, definition)
 
 AllPositions(S, D) == UNION {DefinitionPositions(S, D, D[i]) : i \in ExecutableIndices(D)}
@@ -670,7 +670,7 @@ ArgumentsOf(selection) == {[name |-> a.name, value |-> ValueOf(a.value)] : a \in
 RECURSIVE VariablesIn(_)
 VariablesIn(value) ==
   (IF value.kind = "variable" THEN {value.value} ELSE {})
-    \cup UNION {VariablesIn(value.items[i]) : i \in DOMAIN value.items}
+    \cup (UNION {VariablesIn(value.items[i]) : i \in DOMAIN value.items})
     \cup UNION {VariablesIn(value.fields[i].value) : i \in DOMAIN value.fields}
 
 \* The fragment whose definition a visited selection is used in: the one
@@ -1089,10 +1089,10 @@ AllVariableUsesDefined(S, D) ==
 \* "the fragment's selection set". (An operation's own directives are in
 \* "the operation scope itself".)
 AllVariablesUsed(S, D) ==
-  UNION {LET op == D[o]
+  (UNION {LET op == D[o]
              used == {u.value.value : u \in OperationVariableUsages(S, D, op)}
          IN {VariableSubject(op, n) : n \in VariableNames(op) \ used}
-         : o \in OperationIndices(D)}
+         : o \in OperationIndices(D)})
     \cup UNION {LET fragment == D[f]
                     used == {u.value.value : u \in SelectionSetUsages(S, D, fragment)}
                 IN {VariableSubject(fragment, n) : n \in VariableNames(fragment) \ used}
@@ -2261,7 +2261,7 @@ RangeVectors == <<
 \* Each initial state is one vector, so a violation's trace names it.
 VARIABLE vector
 Init ==
-  vector \in UNION {{[group |-> g, n |-> n] : n \in DOMAIN Vectors[g]} : g \in DOMAIN Vectors}
+  vector \in (UNION {{[group |-> g, n |-> n] : n \in DOMAIN Vectors[g]} : g \in DOMAIN Vectors})
                \cup {[group |-> "october2021", n |-> n] : n \in DOMAIN October2021Vectors}
                \cup {[group |-> "ranges", n |-> n] : n \in DOMAIN RangeVectors}
                \cup {[group |-> "fragmentArguments", n |-> n] : n \in DOMAIN FragmentArgumentVectors}
