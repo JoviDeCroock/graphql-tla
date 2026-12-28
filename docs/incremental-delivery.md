@@ -167,7 +167,7 @@ The finished work was read by two other models, GPT-6.2 Sol and Claude Opus 5.5,
 - **In the kit,** a case with an incremental stream for a fixture without the directives was graded by this proposal's clauses, none of which fails a run; an `update` after the stream had ended was dropped; a list index written as a string passed; and an id with a control character stopped the run.
 - **In this document,** three gaps were added (10 to 12), three were toned down (19, 21 and 22, which the text half answers), reading 8 claimed more than the module does, and "a list of lists with `@stream`" was listed as not covered though the fixture `streamIf` covers it.
 
-GPT-6.3 Astra then read the result once more, and the fixes, over four rounds. What that changed:
+GPT-6.3 Astra then read the result once more, and the fixes, over five rounds. What that changed:
 
 - **A fragment could still be completed before its data,** when another fragment that shares it sent it later: the check at the end only asked whether the client had the data by then, not whether it had it when the fragment was completed (reading 4, the fixture `deferLateShared`).
 - **A fragment that failed early was refused.** Its completion with errors was checked against the objects the client had by then, so a group that failed in an object still to come, or one nulled later, didn't count as failed (reading 4).
@@ -176,4 +176,4 @@ GPT-6.3 Astra then read the result once more, and the fixes, over four rounds. W
 
 xAI's Grok 4.7 read it too, and the fixes, and found that an error without a usable path hid a `completedMatches` failure in the same case, and that the graphql-js adapter's `--fault` left the later results of a stream alone.
 
-Not taken: Grok would have every fragment report a failed group though its object was nulled. Reading 2 lets the failure go unreported then, and says so. And one reviewer read a completion notice's `errors` as the one error that failed the delivery and nothing else. Reading 3 keeps the wider reading, and says so.
+Not taken: Grok first wanted every fragment to report a failed group though its object was nulled. Reading 2 lets the failure go unreported then, and both reviewers agreed. And one reviewer read a completion notice's `errors` as the one error that failed the delivery and nothing else. Reading 3 keeps the wider reading, and says so.
