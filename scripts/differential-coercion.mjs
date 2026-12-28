@@ -46,13 +46,14 @@
 
 import { runChecker } from "../kit/checker.mjs";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as graphql16 from "graphql16";
 import * as graphql17 from "graphql17";
 import * as proposal from "./lib/fragment-arguments-coerce.mjs";
 import { printed, runModules } from "./lib/tla-eval.mjs";
+import { lanes } from "./lib/lanes.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const VERSIONS = [graphql16, graphql17];
@@ -801,7 +802,7 @@ if (process.argv.includes("--mutants")) {
   const results = new Array(mutants.length);
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.max(1, Math.min(mutants.length, Math.floor(availableParallelism() / 2))) }, async () => {
+    Array.from({ length: Math.min(mutants.length, lanes((cpus) => cpus / 2)) }, async () => {
       while (next < mutants.length) {
         const index = next++;
         results[index] = await check(mutants[index]);

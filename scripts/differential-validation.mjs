@@ -42,12 +42,13 @@
 
 import { runChecker } from "../kit/checker.mjs";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as graphql16 from "graphql16";
 import * as graphql17 from "graphql17";
 import * as proposal from "./lib/fragment-arguments-validate.mjs";
+import { lanes } from "./lib/lanes.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const arg = (name, fallback) => {
@@ -1415,7 +1416,7 @@ const controlsFor = (cases) => {
 };
 const controls = controlsFor(cases);
 
-const shards = Math.max(1, Math.min(8, availableParallelism() - 1));
+const shards = lanes((cpus) => Math.min(8, cpus - 1));
 const validationSource = readFileSync(join(root, "specs/Validation.tla"), "utf8");
 const schemaTla = schemaToTla(graphql16, schemas.get("16.15.0"));
 const allRules = new Set(RULES.map((r) => r.id));
