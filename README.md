@@ -31,7 +31,7 @@ The kit has seven areas, each checking one part of the spec against its referenc
 | [`execution`](docs/conformance.md) | §6, §7, §3 result coercion | `Reference.tla` | 32 fixtures, every outcome and schedule |
 | [`parse`](docs/kit/parse.md) | §2, §3 grammar | `Lexer.tla`, `Parser.tla` | 2,847 sources |
 | [`validate`](docs/kit/validate.md) | §5 | `Validation.tla` | 3,370 documents |
-| [`coerce`](docs/kit/coerce.md) | §3.5, §3.9–§3.12, §6.1, §7.1 | `Coercion.tla` | 2,244 requests |
+| [`coerce`](docs/kit/coerce.md) | §3.5, §3.9–§3.12, §6.1, §7.1 | `Coercion.tla` | 2,246 requests |
 | [`schema`](docs/kit/schema.md) | §3 | `TypeSystem.tla` | 505 schemas |
 | [`introspect`](docs/kit/introspect.md) | §4 | `Introspection.tla` | 71 queries over 21 schemas |
 | [`coordinate`](docs/kit/coordinate.md) | §2.14 | `SchemaCoordinates.tla` | 210 coordinates |

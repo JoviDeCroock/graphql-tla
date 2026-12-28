@@ -1021,6 +1021,13 @@ for (const [family, check, spec, document, variableSets] of VARIABLE_POSITIONS) 
   for (const variables of variableSets) fresh(family, check, document, variables, { spec });
 }
 
+// §3.5.2: Float accepts integers. Every integer up to 2^53 - 1 in size has an
+// exact double, so no reading of "outside the available precision" lets a
+// service refuse these two.
+for (const value of ["9007199254740991", "-9007199254740991"]) {
+  add("variable", "float", "query($x: Float) { float(v: $x) }", `{"x": ${value}}`);
+}
+
 // ---------------------------------------------------------------------------
 // TLA+ encodings for Coercion.tla (as in differential-coercion.mjs)
 
