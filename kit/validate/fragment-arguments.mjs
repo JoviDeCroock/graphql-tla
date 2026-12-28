@@ -44,8 +44,9 @@ const findingsOf = (data, judged) => {
     if (j.status === "pass" || j.status === "malformed") continue;
     const message = j.status === "rejected-valid" ? firstMessage(j.answer) : undefined;
     const key = message !== undefined ? `rejected-valid\u0000message\u0000${messagePattern(message)}` : `${j.status}\u0000${j.vector.expected.valid}\u0000${j.rules.join(",")}`;
-    const f = findings.get(key) ?? { kind: j.status, valid: j.vector.expected.valid, hints: new Map(), cases: 0, fixtures: {}, best: j };
+    const f = findings.get(key) ?? { kind: j.status, valid: j.vector.expected.valid, hints: new Map(), cases: 0, vectors: [], fixtures: {}, best: j };
     f.cases++;
+    f.vectors.push(j.vector.id);
     for (const r of j.rules) f.hints.set(r, (f.hints.get(r) ?? 0) + 1);
     f.fixtures[j.vector.family] = (f.fixtures[j.vector.family] ?? 0) + 1;
     if (j.vector.document.length < f.best.vector.document.length) f.best = j;
@@ -71,6 +72,7 @@ const findingsOf = (data, judged) => {
         ...(f.kind === "rejected-valid" || (crash && f.valid) ? { hint: rules } : { rules }),
         summary,
         cases: f.cases,
+        vectors: f.vectors,
         fixtures: f.fixtures,
         fixture: f.best.vector.family,
         ...(crash ? { problem: f.best.answer.message } : message ? { problem: message } : {}),
@@ -106,6 +108,7 @@ const crashesOf = (recorded) => {
       checks: [CHECK],
       summary: `${WHEN}, crashes on documents whose verdict the proposal's text doesn't settle, instead of answering`,
       cases: crashed.length,
+      vectors: crashed.map(({ vector }) => vector.id),
       fixtures: Object.fromEntries([...Map.groupBy(crashed, ({ vector }) => vector.family)].map(([family, members]) => [family, members.length])),
       fixture: best.vector.family,
       problem: best.answer.message,

@@ -179,8 +179,9 @@ export const judge = (vectors, answers) => {
   const malformedAt = [];
   const ungraded = [];
   const found = (key, vector, finding) => {
-    const f = findings.get(key) ?? { ...finding, cases: 0, fixtures: {}, since: {} };
+    const f = findings.get(key) ?? { ...finding, cases: 0, vectors: [], fixtures: {}, since: {} };
     f.cases++;
+    f.vectors.push(vector.id);
     f.fixtures[vector.family] = (f.fixtures[vector.family] ?? 0) + 1;
     if (key !== "malformed") f.since[RELEASE] = (f.since[RELEASE] ?? 0) + 1;
     const input = `[since September 2025] ${quote(vector.coordinate)} in schema ${vector.schema}`;

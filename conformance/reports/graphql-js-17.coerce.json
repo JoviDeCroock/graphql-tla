@@ -13,8 +13,6 @@
     "error-propagation-off",
     "fragment-arguments",
     "idle",
-    "incremental-defer",
-    "incremental-stream",
     "introspect",
     "invalid-results",
     "mutation",
@@ -34,11 +32,11 @@
     "validate"
   ],
   "provenance": {
-    "kit": "2a09a5c6a897",
-    "date": "2026-12-04",
+    "kit": "590c3dc2ef36",
+    "date": "2026-12-28",
     "strict": true,
-    "vectors": 2244,
-    "run": 2244,
+    "vectors": 2246,
+    "run": 2246,
     "skipped": 0,
     "modes": [
       "unvalidated",
@@ -52,10 +50,10 @@
       }
     }
   },
-  "checkerSelfTest": "passed (38609 negative controls)",
+  "checkerSelfTest": "passed (38643 negative controls)",
   "cases": {
-    "submitted": 2301,
-    "distinct": 2301,
+    "submitted": 2303,
+    "distinct": 2303,
     "malformed": 0
   },
   "adapterProblems": 0,
@@ -117,7 +115,7 @@
       ],
       "basis": "\"When expected as an input type, both integer and float input values are accepted. ... All other input values, including strings with numeric content, must raise a request error indicating an incorrect type. If the input value otherwise represents a value not representable by finite IEEE 754 (e.g. NaN, Infinity, or a value outside the available precision), a request error must be raised.\" October 2021 says the same. A non-finite value such as the literal 1e400 is a MUST failure here; an adapter that validates may refuse that literal at validation (it isn't \"coercible\", §5.6.1) or at coercion, and only a resolved value fails. A fractional value is kept as its decimal, which the vectors only use with at most 15 significant digits. What \"outside the available precision\" covers is floatPrecision's.",
       "status": "fail",
-      "cases": 105,
+      "cases": 107,
       "failing": 2,
       "failingSince": {}
     },
@@ -701,7 +699,7 @@
       ],
       "basis": "\"When a GraphQL service receives a request, it must return a well-formed response.\" October 2021 says the same. The adapter answers with an `error` when the implementation produced no response at all, for example because it threw. Execution's check of the same name grades the same sentence. No response says nothing about the coercion rule the vector is about, so it always counts here, whatever the reference's answer; the finding names that rule as a hint. Every vector exercises this check.",
       "status": "pass",
-      "cases": 2244,
+      "cases": 2246,
       "failing": 0,
       "failingSince": {}
     },
@@ -740,7 +738,7 @@
       ],
       "basis": "\"Every error must contain an entry with the key {\"message\"} with a string description of the error\", and each error \"must be a map\" (§7.1.1, §7.1.3). October 2021 says the same (\"each error is a map\", \"Every error must contain an entry with the key message\"). A result whose errors aren't all maps with a string message, such as [null], or a field error with only a path, fails this check wherever its outcome would otherwise match. Every vector exercises it.",
       "status": "pass",
-      "cases": 2244,
+      "cases": 2246,
       "failing": 0,
       "failingSince": {}
     },
@@ -757,7 +755,7 @@
       ],
       "basis": "The same check as execution's. September 2026, §7.1.1: \"If any errors are raised during operation execution, the execution result must contain an entry with key {\"errors\"}. The value of this entry must be a non-empty list ... If the request completed without raising any errors, this entry must not be present.\" October 2021, §7.1: \"If the request raised any errors, the response map must contain an entry with key errors. ... If the request completed without raising any errors, this entry must not be present.\" Its §7.1.2 also says \"should not be present\", but the §7.1 MUST is the sentence about the entry, so the check is a MUST in every edition, as in execution. September 2025 says the same (\"If execution raised any errors ...\"). A value with \"errors\": [] is still a value for the vector's own check, and fails this one. Every vector exercises it.",
       "status": "pass",
-      "cases": 2244,
+      "cases": 2246,
       "failing": 0,
       "failingSince": {}
     },
@@ -779,7 +777,7 @@
       ],
       "basis": "§7.1.1: \"An execution result must be a map.\" §7.1.3: \"A request error result must be a map.\" A result whose `response` is a list, a string, a number, a boolean or null fails here, rather than being taken as an adapter that doesn't follow the result format. Execution's check of the same name. October 2021, §7.1: \"A response to a GraphQL request must be a map.\" Every vector exercises it.",
       "status": "pass",
-      "cases": 2244,
+      "cases": 2246,
       "failing": 0,
       "failingSince": {}
     },
@@ -796,7 +794,7 @@
       ],
       "basis": "\"To ensure future changes to the protocol do not break existing services and clients, the execution result and request error result maps must not contain any entries other than those described above.\" October 2021, §7.1: \"the top level response map must not contain any entries other than the three described above\". The same check as execution's, applied to every result here, request errors included. A result with another top-level entry is still classified, and fails this check wherever its outcome would otherwise pass. Every vector exercises it.",
       "status": "pass",
-      "cases": 2244,
+      "cases": 2246,
       "failing": 0,
       "failingSince": {}
     },
@@ -813,7 +811,7 @@
       ],
       "basis": "\"The \\\"extensions\\\" entry in an execution result or request error result, if set, must have a map as its value.\" October 2021, §7.1: \"This entry, if set, must have a map as its value.\" The same check as execution's. A result whose top-level extensions isn't a map is still classified, and fails this check wherever its outcome would otherwise pass. Every vector exercises it.",
       "status": "pass",
-      "cases": 2244,
+      "cases": 2246,
       "failing": 0,
       "failingSince": {}
     },
@@ -888,6 +886,13 @@
       ],
       "summary": "accepts what §2.3 (Document) rejects",
       "cases": 5,
+      "vectors": [
+        "coerce-2152",
+        "coerce-2153",
+        "coerce-2154",
+        "coerce-2155",
+        "coerce-2156"
+      ],
       "fixtures": {
         "not-executable": 5
       },
@@ -928,6 +933,10 @@
       ],
       "summary": "accepts what §3.5.2 (Float) rejects",
       "cases": 2,
+      "vectors": [
+        "coerce-0429",
+        "coerce-2222"
+      ],
       "fixtures": {
         "literal": 2
       },
@@ -968,6 +977,9 @@
       ],
       "summary": "answers with none of the three outcomes, under §6.3.2 (Field Collection)",
       "cases": 1,
+      "vectors": [
+        "coerce-2192"
+      ],
       "fixtures": {
         "subscription": 1
       },
@@ -1021,6 +1033,9 @@
       ],
       "summary": "accepts what §6.3.2 (Field Collection) rejects",
       "cases": 1,
+      "vectors": [
+        "coerce-2193"
+      ],
       "fixtures": {
         "subscription": 1
       },

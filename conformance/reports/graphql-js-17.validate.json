@@ -13,8 +13,6 @@
     "error-propagation-off",
     "fragment-arguments",
     "idle",
-    "incremental-defer",
-    "incremental-stream",
     "introspect",
     "invalid-results",
     "mutation",
@@ -34,8 +32,8 @@
     "validate"
   ],
   "provenance": {
-    "kit": "2a09a5c6a897",
-    "date": "2026-12-04",
+    "kit": "010f6087e506",
+    "date": "2026-12-28",
     "strict": true,
     "vectors": 3370,
     "graded": 3357,
@@ -716,6 +714,30 @@
       ],
       "summary": "§5.3.2 Field Selection Merging isn't enforced: accepts documents that break only this rule",
       "cases": 22,
+      "vectors": [
+        "FieldSelectionMerging-59",
+        "FieldSelectionMerging-60",
+        "FieldSelectionMerging-71",
+        "FieldSelectionMerging-73",
+        "FieldSelectionMerging-75",
+        "FieldSelectionMerging-82",
+        "FieldSelectionMerging-86",
+        "FieldSelectionMerging-219",
+        "FieldSelectionMerging-221",
+        "FieldSelectionMerging-230",
+        "FieldSelectionMerging-232",
+        "FieldSelectionMerging-298",
+        "FieldSelectionMerging-307",
+        "FieldSelectionMerging-321",
+        "FieldSelectionMerging-340",
+        "FieldSelectionMerging-357",
+        "FieldSelectionMerging-360",
+        "FieldSelectionMerging-370",
+        "FieldSelectionMerging-388",
+        "FieldSelectionMerging-409",
+        "FieldSelectionMerging-412",
+        "FieldSelectionMerging-429"
+      ],
       "fixtures": {
         "merging": 22
       },
@@ -735,6 +757,14 @@
       ],
       "summary": "§5.6.1 Values of Correct Type isn't enforced: accepts documents that break only this rule",
       "cases": 6,
+      "vectors": [
+        "ValuesOfCorrectType-263",
+        "ValuesOfCorrectType-264",
+        "ValuesOfCorrectType-265",
+        "ValuesOfCorrectType-266",
+        "ValuesOfCorrectType-267",
+        "ValuesOfCorrectType-268"
+      ],
       "fixtures": {
         "twins": 6
       },
@@ -754,6 +784,10 @@
       ],
       "summary": "§5.8.5 All Variable Usages Are Allowed isn't enforced: accepts documents that break only this rule; all rely on rules since September 2025",
       "cases": 2,
+      "vectors": [
+        "AllVariableUsagesAreAllowed-spec-8",
+        "AllVariableUsagesAreAllowed-spec-9"
+      ],
       "since": {
         "September2025": 2
       },
@@ -779,6 +813,17 @@
       ],
       "summary": "with fragment arguments, §5.4.2 Argument Uniqueness isn't enforced: accepts documents that break only this rule",
       "cases": 9,
+      "vectors": [
+        "FA-ArgumentUniqueness-1",
+        "FA-ArgumentUniqueness-2",
+        "FA-ArgumentUniqueness-3",
+        "FA-ArgumentUniqueness-4",
+        "FA-ArgumentUniqueness-5",
+        "FA-ArgumentUniqueness-6",
+        "FA-ArgumentUniqueness-7",
+        "FA-ArgumentUniqueness-8",
+        "FA-ArgumentUniqueness-9"
+      ],
       "fixtures": {
         "argumentUniqueness": 9
       },
@@ -801,6 +846,13 @@
       ],
       "summary": "with fragment arguments, §5.8.1 Variable Uniqueness isn't enforced: accepts documents that break only this rule",
       "cases": 5,
+      "vectors": [
+        "FA-VariableUniqueness-1",
+        "FA-VariableUniqueness-2",
+        "FA-VariableUniqueness-3",
+        "FA-VariableUniqueness-4",
+        "FA-VariableUniqueness-5"
+      ],
       "fixtures": {
         "variableUniqueness": 5
       },
@@ -823,6 +875,10 @@
       ],
       "summary": "with fragment arguments, rejects documents the proposal's rules allow; their invalid siblings break §5.8.5 All Variable Usages Are Allowed",
       "cases": 2,
+      "vectors": [
+        "FA-AllVariableUsagesAreAllowed-valid-27",
+        "FA-AllVariableUsagesAreAllowed-valid-40"
+      ],
       "fixtures": {
         "allVariableUsagesAreAllowed": 2
       },
@@ -860,6 +916,9 @@
       ],
       "summary": "with fragment arguments, §5.8.4 All Variables Used isn't enforced: accepts documents that break only this rule",
       "cases": 1,
+      "vectors": [
+        "FA-AllVariablesUsed-9"
+      ],
       "fixtures": {
         "allVariablesUsed": 1
       },
@@ -883,6 +942,9 @@
       ],
       "summary": "with fragment arguments, rejects documents the proposal's rules allow; their invalid siblings break §5.7.2 Directives Are in Valid Locations, §5.7.3 Directives Are Unique per Location",
       "cases": 1,
+      "vectors": [
+        "FA-DirectivesAreInValidLocations-valid-1"
+      ],
       "fixtures": {
         "directives": 1
       },

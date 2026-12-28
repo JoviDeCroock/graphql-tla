@@ -268,11 +268,13 @@ export const buildReport = ({ vectors, answers, strict, implementation, capabili
         kind: "malformed",
         summary: "the adapter's answer has no boolean `valid`",
         cases: 0,
+        vectors: [],
         fixtures: {},
         fixture: v.id,
         example: { input: v.sdl, response: answer, expected: "{ valid: boolean }" },
       };
       f.cases++;
+      f.vectors.push(v.id);
       f.fixtures[v.family] = (f.fixtures[v.family] ?? 0) + 1;
       findings.set("malformed", f);
       continue;
@@ -339,6 +341,7 @@ export const buildReport = ({ vectors, answers, strict, implementation, capabili
       ...base,
       summary,
       cases: f.cases,
+      vectors: f.members.map((v) => v.id),
       fixtures: f.fixtures,
       fixture: f.fixture,
       ...(f.problem !== undefined ? { problem: f.problem } : {}),

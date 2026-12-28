@@ -13,8 +13,6 @@
     "error-propagation-off",
     "fragment-arguments",
     "idle",
-    "incremental-defer",
-    "incremental-stream",
     "introspect",
     "invalid-results",
     "mutation",
@@ -34,8 +32,8 @@
     "validate"
   ],
   "provenance": {
-    "kit": "2a09a5c6a897",
-    "date": "2026-12-04",
+    "kit": "010f6087e506",
+    "date": "2026-12-28",
     "strict": true,
     "vectors": 2847,
     "outside": {
@@ -904,6 +902,10 @@
       ],
       "summary": "rejects what §2.10.4 String Value accepts",
       "cases": 2,
+      "vectors": [
+        44,
+        226
+      ],
       "fixtures": {
         "lexer-examples": 1,
         "strings": 1
