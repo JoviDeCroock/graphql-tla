@@ -30,7 +30,7 @@ import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, utimesSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 // tla-ts exports only its package.json and its library, so its CLI is found
 // next to the package.json, wherever the package manager put it.
@@ -121,6 +121,8 @@ export const cacheKey = (args, { cwd = process.cwd(), stack } = {}) => {
   const { command } = checker();
   const file = args.at(-1);
   if (command !== DEFAULT || !file?.endsWith(".tla") || !existsSync(join(cwd, file))) return undefined;
+  // A module elsewhere loads its own directory's modules, not cwd's.
+  if (basename(file) !== file) return undefined;
   const flag = args.indexOf("-config");
   const config = flag === -1 ? file.replace(/\.tla$/, ".cfg") : args[flag + 1];
   if (!existsSync(join(cwd, config))) return undefined;

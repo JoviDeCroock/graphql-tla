@@ -161,6 +161,8 @@ test("TLA_CACHE runs again when a reachable module, the config, the arguments or
     assert.notEqual(edited, key);
     writeFileSync(join(dir, "Main.cfg"), "INIT Init\nNEXT Next\n");
     assert.notEqual(cacheKey(args, { cwd: dir }), edited);
+    // A module outside cwd loads modules this doesn't read.
+    assert.equal(cacheKey(["-config", join(dir, "Main.cfg"), "./Main.tla"], { cwd: dir }), undefined);
   }));
 
 test("TLA_CACHE keeps nothing of a run that failed, was edited under, or used another checker", () =>
