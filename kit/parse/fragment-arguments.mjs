@@ -78,8 +78,9 @@ export const judge = (vectors, answers) => {
     if (!crash && answer.ok === v.expected.ok) return;
     (crash ? crashed : failed).push(i);
     const key = `${crash ? "crash" : "wrong"}\u0000${v.production}\u0000${v.expected.ok}`;
-    const f = findings.get(key) ?? { ...(crash ? { kind: "crash" } : {}), checks: [CHECK], summary: summaryOf(v, crash), cases: 0, fixtures: {} };
+    const f = findings.get(key) ?? { ...(crash ? { kind: "crash" } : {}), checks: [CHECK], summary: summaryOf(v, crash), cases: 0, vectors: [], fixtures: {} };
     f.cases++;
+    f.vectors.push(v.id);
     f.fixtures[v.family] = (f.fixtures[v.family] ?? 0) + 1;
     if (!f.shortest || shorter(v.source, f.shortest) < 0) {
       const sibling = byId.get(v.sibling);

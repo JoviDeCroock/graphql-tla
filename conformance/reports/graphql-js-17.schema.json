@@ -32,8 +32,8 @@
     "validate"
   ],
   "provenance": {
-    "kit": "047373eef58a",
-    "date": "2026-11-28",
+    "kit": "010f6087e506",
+    "date": "2026-12-28",
     "strict": true,
     "vectors": 505,
     "graded": 501,
@@ -1526,6 +1526,13 @@
       ],
       "summary": "DIRECTIVE_REFERENCES_ITSELF_INDIRECTLY not enforced: accepts a schema that breaks only this rule",
       "cases": 5,
+      "vectors": [
+        "directiveReferencesItselfIndirectly.2.invalid",
+        "directiveReferencesItselfIndirectly.4.invalid",
+        "directiveReferencesItselfIndirectly.5.invalid",
+        "directiveReferencesItselfIndirectly.6.invalid",
+        "directiveReferencesItselfIndirectly.7.invalid"
+      ],
       "fixtures": {
         "directive": 5
       },
@@ -1548,6 +1555,12 @@
       ],
       "summary": "DIRECTIVE_EXTENSION_REFERENCES_PREVIOUS not enforced: accepts a schema that breaks only this rule",
       "cases": 4,
+      "vectors": [
+        "directiveExtensionReferencesPrevious.1.invalid",
+        "directiveExtensionReferencesPrevious.2.invalid",
+        "directiveExtensionReferencesPrevious.3.invalid",
+        "directiveExtensionReferencesPrevious.4.invalid"
+      ],
       "fixtures": {
         "extension": 4
       },
@@ -1570,6 +1583,11 @@
       ],
       "summary": "TYPE_NAME_NOT_BUILTIN not enforced: accepts a schema that breaks only this rule",
       "cases": 3,
+      "vectors": [
+        "typeNameNotBuiltin.2.invalid",
+        "typeNameNotBuiltin.3.invalid",
+        "typeNameNotBuiltin.4.invalid"
+      ],
       "fixtures": {
         "names": 3
       },
@@ -1589,6 +1607,11 @@
       ],
       "summary": "DIRECTIVE_USES_ITSELF not enforced: accepts a schema that breaks only this rule",
       "cases": 3,
+      "vectors": [
+        "directiveUsesItself.1.invalid",
+        "directiveUsesItself.2.invalid",
+        "directiveUsesItself.3.invalid"
+      ],
       "fixtures": {
         "directive": 3
       },
@@ -1611,6 +1634,10 @@
       ],
       "summary": "APPLIED_DIRECTIVE_ARGUMENTS not enforced: accepts a schema that breaks only this rule (informational: §3 states no such rule)",
       "cases": 2,
+      "vectors": [
+        "appliedDirectiveArguments.7.invalid",
+        "appliedDirectiveArguments.9.invalid"
+      ],
       "fixtures": {
         "directive": 2
       },
@@ -1630,6 +1657,10 @@
       ],
       "summary": "EXTENSION_ONEOF not enforced: accepts a schema that breaks only this rule",
       "cases": 2,
+      "vectors": [
+        "extensionOneOf.1.invalid",
+        "extensionOneOf.2.invalid"
+      ],
       "fixtures": {
         "extension": 2
       },
@@ -1652,6 +1683,9 @@
       ],
       "summary": "ARG_DEFAULT_COMPATIBLE not enforced: accepts a schema that breaks only this rule",
       "cases": 1,
+      "vectors": [
+        "argDefaultCompatible.10.invalid"
+      ],
       "fixtures": {
         "defaults": 1
       },
@@ -1674,6 +1708,9 @@
       ],
       "summary": "DIRECTIVE_EXTENSION_DEFINED not enforced: accepts a schema that breaks only this rule",
       "cases": 1,
+      "vectors": [
+        "directiveExtensionDefined.1.invalid"
+      ],
       "fixtures": {
         "extension": 1
       },
@@ -1696,6 +1733,9 @@
       ],
       "summary": "DIRECTIVE_EXTENSION_USES_PREVIOUS not enforced: accepts a schema that breaks only this rule",
       "cases": 1,
+      "vectors": [
+        "directiveExtensionUsesPrevious.1.invalid"
+      ],
       "fixtures": {
         "extension": 1
       },

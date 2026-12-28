@@ -32,7 +32,7 @@
     "validate"
   ],
   "provenance": {
-    "kit": "a1c0ae345f59",
+    "kit": "590c3dc2ef36",
     "date": "2026-12-28",
     "strict": true,
     "vectors": 2246,
@@ -886,6 +886,13 @@
       ],
       "summary": "accepts what §2.3 (Document) rejects",
       "cases": 5,
+      "vectors": [
+        "coerce-2152",
+        "coerce-2153",
+        "coerce-2154",
+        "coerce-2155",
+        "coerce-2156"
+      ],
       "fixtures": {
         "not-executable": 5
       },
@@ -926,6 +933,10 @@
       ],
       "summary": "accepts what §3.5.2 (Float) rejects",
       "cases": 2,
+      "vectors": [
+        "coerce-0429",
+        "coerce-2222"
+      ],
       "fixtures": {
         "literal": 2
       },
@@ -966,6 +977,9 @@
       ],
       "summary": "answers with none of the three outcomes, under §6.3.2 (Field Collection)",
       "cases": 1,
+      "vectors": [
+        "coerce-2192"
+      ],
       "fixtures": {
         "subscription": 1
       },
@@ -1019,6 +1033,9 @@
       ],
       "summary": "accepts what §6.3.2 (Field Collection) rejects",
       "cases": 1,
+      "vectors": [
+        "coerce-2193"
+      ],
       "fixtures": {
         "subscription": 1
       },

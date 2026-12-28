@@ -30,8 +30,8 @@
     "validate"
   ],
   "provenance": {
-    "kit": "0625b35d64dd",
-    "date": "2026-11-16",
+    "kit": "010f6087e506",
+    "date": "2026-12-28",
     "strict": true,
     "vectors": 505,
     "graded": 501,
@@ -1521,6 +1521,22 @@
       ],
       "summary": "ARG_DEFAULT_COMPATIBLE not enforced: accepts a schema that breaks only this rule",
       "cases": 14,
+      "vectors": [
+        "argDefaultCompatible.1.invalid",
+        "argDefaultCompatible.2.invalid",
+        "argDefaultCompatible.3.invalid",
+        "argDefaultCompatible.4.invalid",
+        "argDefaultCompatible.5.invalid",
+        "argDefaultCompatible.6.invalid",
+        "argDefaultCompatible.7.invalid",
+        "argDefaultCompatible.8.invalid",
+        "argDefaultCompatible.9.invalid",
+        "argDefaultCompatible.10.invalid",
+        "argDefaultCompatible.11.invalid",
+        "argDefaultCompatible.12.invalid",
+        "argDefaultCompatible.13.invalid",
+        "argDefaultCompatible.14.invalid"
+      ],
       "fixtures": {
         "defaults": 14
       },
@@ -1551,6 +1567,17 @@
       "likelyOverStrict": false,
       "summary": "rejects 9 valid schemas with the same error, one edit from schemas that break directiveExtensionDefined, directiveExtensionNotReapplied, directiveExtensionReferencesPrevious, directiveExtensionUsesPrevious or directiveLocationsValid: one cause, which the pairs don't pin on any one rule; the message says what the implementation checked; all rely on September 2026",
       "cases": 9,
+      "vectors": [
+        "directiveExtensionDefined.1.valid",
+        "directiveExtensionNotReapplied.2.valid",
+        "directiveExtensionNotReapplied.3.valid",
+        "directiveExtensionUsesPrevious.1.valid",
+        "directiveExtensionReferencesPrevious.1.valid",
+        "directiveExtensionReferencesPrevious.2.valid",
+        "directiveExtensionReferencesPrevious.3.valid",
+        "directiveExtensionReferencesPrevious.4.valid",
+        "directiveLocationsValid.28.valid"
+      ],
       "fixtures": {
         "extension": 9
       },
@@ -1577,6 +1604,12 @@
       ],
       "summary": "ROOT_TYPES_DIFFERENT not enforced: accepts a schema that breaks only this rule",
       "cases": 4,
+      "vectors": [
+        "rootTypesDifferent.1.invalid",
+        "rootTypesDifferent.2.invalid",
+        "rootTypesDifferent.3.invalid",
+        "rootTypesDifferent.4.invalid"
+      ],
       "fixtures": {
         "root": 3,
         "extension": 1
@@ -1597,6 +1630,12 @@
       ],
       "summary": "INPUT_OBJECT_DEFAULT_VALUE_CYCLE: crashes on a schema that breaks only this rule, instead of rejecting it",
       "cases": 4,
+      "vectors": [
+        "inputObjectDefaultValueCycle.1.invalid",
+        "inputObjectDefaultValueCycle.2.invalid",
+        "inputObjectDefaultValueCycle.3.invalid",
+        "inputObjectDefaultValueCycle.4.invalid"
+      ],
       "fixtures": {
         "input": 4
       },
@@ -1615,6 +1654,12 @@
       ],
       "summary": "DIRECTIVE_REFERENCES_ITSELF_INDIRECTLY not enforced: accepts a schema that breaks only this rule",
       "cases": 4,
+      "vectors": [
+        "directiveReferencesItselfIndirectly.2.invalid",
+        "directiveReferencesItselfIndirectly.4.invalid",
+        "directiveReferencesItselfIndirectly.6.invalid",
+        "directiveReferencesItselfIndirectly.7.invalid"
+      ],
       "fixtures": {
         "directive": 4
       },
@@ -1640,6 +1685,12 @@
       "likelyOverStrict": false,
       "summary": "rejects 4 valid schemas with the same error, one edit from schemas that break directiveExtensionNotReapplied, directiveLocationsValid or directiveReferencesItselfIndirectly: one cause, which the pairs don't pin on any one rule; the message says what the implementation checked; all rely on September 2026",
       "cases": 4,
+      "vectors": [
+        "directiveLocationsValid.14.valid",
+        "directiveLocationsValid.19.valid",
+        "directiveReferencesItselfIndirectly.5.valid",
+        "directiveExtensionNotReapplied.1.valid"
+      ],
       "fixtures": {
         "directive": 3,
         "extension": 1
@@ -1667,6 +1718,11 @@
       ],
       "summary": "TYPE_NAME_NOT_BUILTIN not enforced: accepts a schema that breaks only this rule",
       "cases": 3,
+      "vectors": [
+        "typeNameNotBuiltin.2.invalid",
+        "typeNameNotBuiltin.3.invalid",
+        "typeNameNotBuiltin.4.invalid"
+      ],
       "fixtures": {
         "names": 3
       },
@@ -1686,6 +1742,11 @@
       ],
       "summary": "INPUT_OBJECT_UNBREAKABLE_CYCLE not enforced: accepts a schema that breaks only this rule",
       "cases": 3,
+      "vectors": [
+        "inputObjectUnbreakableCycle.4.invalid",
+        "inputObjectUnbreakableCycle.5.invalid",
+        "inputObjectUnbreakableCycle.6.invalid"
+      ],
       "fixtures": {
         "input": 2,
         "extension": 1
@@ -1712,6 +1773,11 @@
       ],
       "summary": "crashes on 3 valid schemas instead of accepting them; hint: inputObjectDefaultValueCycle, the rule their invalid siblings break",
       "cases": 3,
+      "vectors": [
+        "inputObjectDefaultValueCycle.1.valid",
+        "inputObjectDefaultValueCycle.2.valid",
+        "inputObjectDefaultValueCycle.4.valid"
+      ],
       "fixtures": {
         "input": 3
       },
@@ -1730,6 +1796,11 @@
       ],
       "summary": "APPLIED_DIRECTIVE_ARGUMENTS not enforced: accepts a schema that breaks only this rule (informational: §3 states no such rule)",
       "cases": 3,
+      "vectors": [
+        "appliedDirectiveArguments.3.invalid",
+        "appliedDirectiveArguments.7.invalid",
+        "appliedDirectiveArguments.9.invalid"
+      ],
       "fixtures": {
         "directive": 3
       },
@@ -1752,6 +1823,10 @@
       ],
       "summary": "IMPL_DEPRECATION not enforced: accepts a schema that breaks only this rule",
       "cases": 2,
+      "vectors": [
+        "implDeprecation.1.invalid",
+        "implDeprecation.2.invalid"
+      ],
       "fixtures": {
         "implementation": 2
       },
@@ -1774,6 +1849,10 @@
       ],
       "summary": "DIRECTIVE_USES_ITSELF not enforced: accepts a schema that breaks only this rule",
       "cases": 2,
+      "vectors": [
+        "directiveUsesItself.1.invalid",
+        "directiveUsesItself.2.invalid"
+      ],
       "fixtures": {
         "directive": 2
       },
@@ -1793,6 +1872,10 @@
       ],
       "summary": "EXTENSION_ONEOF not enforced: accepts a schema that breaks only this rule",
       "cases": 2,
+      "vectors": [
+        "extensionOneOf.1.invalid",
+        "extensionOneOf.2.invalid"
+      ],
       "fixtures": {
         "extension": 2
       },

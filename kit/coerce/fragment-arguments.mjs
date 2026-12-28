@@ -249,8 +249,9 @@ export const grade = (data, asked, answers, { skipped = {}, capabilities = [], c
     if (verdict.ok) return;
     failing++;
     const k = `${crash ? "crash" : ""}\u0000${verdict.reason}`;
-    const f = findings.get(k) ?? { ...(crash ? { kind: "crash" } : {}), checks: [CHECK], summary: `${WHEN}, ${verdict.reason}`, cases: 0, fixtures: {} };
+    const f = findings.get(k) ?? { ...(crash ? { kind: "crash" } : {}), checks: [CHECK], summary: `${WHEN}, ${verdict.reason}`, cases: 0, vectors: [], fixtures: {} };
     f.cases++;
+    f.vectors.push(vector.id);
     f.fixtures[vector.family] = (f.fixtures[vector.family] ?? 0) + 1;
     const input = inputOf(vector);
     if (!f.example || input.length < f.example.input.length) {

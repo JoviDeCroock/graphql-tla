@@ -187,7 +187,7 @@ stream:   cancelled while an event executes: kit emits event 1; result for event
 - **Vectors relying on rules after October 2021:** since September 2025, 2 of 130 vectors failing; new in September 2026, 30 of 31 vectors failing
 - **Adapter problems:** none
 - **Checker self-test:** passed (32 negative controls)
-- **Run:** kit 812aac14faa1, 2026-12-04, strict
+- **Run:** kit 010f6087e506, 2026-12-28, strict
 
 ### Findings
 
@@ -383,7 +383,7 @@ expected: {"ok":true}
 - **Vectors relying on rules after October 2021:** since September 2025, 25 of 248 vectors failing; new in September 2026, 5 of 3 vectors failing
 - **Adapter problems:** none
 - **Checker self-test:** passed (41 negative controls)
-- **Run:** kit 812aac14faa1, 2026-12-04, strict
+- **Run:** kit 010f6087e506, 2026-12-28, strict
 
 ### Findings
 
@@ -633,7 +633,7 @@ expected: valid
 - **Vectors relying on rules after October 2021:** since September 2025, 2 of 64 vectors failing; new in September 2026, 0 of 9 vectors failing
 - **Adapter problems:** none
 - **Checker self-test:** passed (38643 negative controls)
-- **Run:** kit a1c0ae345f59, 2026-12-28, strict
+- **Run:** kit 590c3dc2ef36, 2026-12-28, strict
 
 ### Findings
 
@@ -842,7 +842,7 @@ expected: a request error
 - **Vectors relying on rules after October 2021:** since September 2025, 19 of 67 vectors failing; new in September 2026, 16 of 31 vectors failing
 - **Adapter problems:** none
 - **Checker self-test:** passed (1015 negative controls)
-- **Run:** kit 0625b35d64dd, 2026-11-16, strict
+- **Run:** kit 010f6087e506, 2026-12-28, strict
 
 ### Findings
 
@@ -1216,7 +1216,7 @@ expected: invalid: breaks EXTENSION_ONEOF and no other rule
 - **Vectors relying on rules after October 2021:** since September 2025, 12 of 19 vectors failing; new in September 2026, 0 of 7 vectors failing
 - **Adapter problems:** none
 - **Checker self-test:** passed (353 negative controls)
-- **Run:** kit 0625b35d64dd, 2026-11-16, strict
+- **Run:** kit 010f6087e506, 2026-12-28, strict
 
 ### Findings
 
@@ -1322,7 +1322,7 @@ expected: {"kind":"OBJECT","name":"__Type","description":null,"specifiedByURL":n
 - **Vectors relying on rules after October 2021:** since September 2025, 0 of 210 vectors failing
 - **Adapter problems:** none
 - **Checker self-test:** passed (12 negative controls)
-- **Run:** kit 0625b35d64dd, 2026-11-16, strict
+- **Run:** kit 010f6087e506, 2026-12-28, strict
 
 ### Findings
 

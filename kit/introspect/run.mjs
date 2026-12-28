@@ -995,6 +995,7 @@ export const buildReport = ({
       ...(r.crash ? { kind: "crash" } : {}),
       summary: descriptions.join("; "),
       cases: 0,
+      vectors: [],
       fixtures: {},
       fixture: v.id,
       problem: [...r.envelope, ...(r.crash ? [r.crash] : r.malformed ? [r.malformed] : r.unbuilt ? [] : r.problems.map(([aspect, where]) => `${aspect} at ${where || "the root"}`).sort())].join(", "),
@@ -1004,6 +1005,7 @@ export const buildReport = ({
     const since = resultSince(v, r);
     if (since) count(f.since, since);
     f.cases++;
+    f.vectors.push(v.id);
     f.fixtures[v.family] = (f.fixtures[v.family] ?? 0) + 1;
     findings.set(findingKey, f);
   });

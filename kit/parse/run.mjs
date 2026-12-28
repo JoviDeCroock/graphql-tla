@@ -190,8 +190,9 @@ export const judge = (vectors, answers) => {
   const crashed = [];
   const malformed = [];
   const found = (key, vector, finding) => {
-    const f = findings.get(key) ?? { ...finding, cases: 0, fixtures: {}, since: {} };
+    const f = findings.get(key) ?? { ...finding, cases: 0, vectors: [], fixtures: {}, since: {} };
     f.cases++;
+    f.vectors.push(vector.id);
     f.fixtures[vector.family] = (f.fixtures[vector.family] ?? 0) + 1;
     // A crash fails in every release (see the top of this file).
     const since = key !== "malformed" && finding.kind !== "crash" ? vector.since : undefined;

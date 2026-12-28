@@ -465,8 +465,9 @@ export const run = async ({ adapter, strict, log = console.log }) => {
     countSince(stats.get(failure.check).failingSince, since);
     const key = `${failure.kind}\u0000${failure.check}\u0000${failure.hint ?? ""}\u0000${failure.since ?? ""}`;
     const input = `${vector.document}  variables: ${vector.variables}${vector.operationName !== undefined ? `  operationName: ${vector.operationName}` : ""}${vector.subscribe ? `  subscribe: ${vector.subscribe}` : ""}${vector.extensions !== undefined ? `  extensions: ${vector.extensions}` : ""}`;
-    const f = findings.get(key) ?? { ...(crash ? { kind: "crash" } : {}), checks: [failure.check], summary: summary(failure), cases: 0, since: {}, fixtures: {} };
+    const f = findings.get(key) ?? { ...(crash ? { kind: "crash" } : {}), checks: [failure.check], summary: summary(failure), cases: 0, vectors: [], since: {}, fixtures: {} };
     f.cases++;
+    f.vectors.push(vector.id);
     // How many of them are lists or input objects that fail through an item
     // or field that fails on its own (restsOn).
     if (failure.restsOn) f.throughInner = (f.throughInner ?? 0) + 1;

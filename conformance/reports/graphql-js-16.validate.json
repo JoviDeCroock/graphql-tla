@@ -30,8 +30,8 @@
     "validate"
   ],
   "provenance": {
-    "kit": "812aac14faa1",
-    "date": "2026-12-04",
+    "kit": "010f6087e506",
+    "date": "2026-12-28",
     "strict": true,
     "vectors": 3370,
     "graded": 3357,
@@ -714,6 +714,30 @@
       ],
       "summary": "§5.3.2 Field Selection Merging isn't enforced: accepts documents that break only this rule",
       "cases": 22,
+      "vectors": [
+        "FieldSelectionMerging-59",
+        "FieldSelectionMerging-60",
+        "FieldSelectionMerging-71",
+        "FieldSelectionMerging-73",
+        "FieldSelectionMerging-75",
+        "FieldSelectionMerging-82",
+        "FieldSelectionMerging-86",
+        "FieldSelectionMerging-219",
+        "FieldSelectionMerging-221",
+        "FieldSelectionMerging-230",
+        "FieldSelectionMerging-232",
+        "FieldSelectionMerging-298",
+        "FieldSelectionMerging-307",
+        "FieldSelectionMerging-321",
+        "FieldSelectionMerging-340",
+        "FieldSelectionMerging-357",
+        "FieldSelectionMerging-360",
+        "FieldSelectionMerging-370",
+        "FieldSelectionMerging-388",
+        "FieldSelectionMerging-409",
+        "FieldSelectionMerging-412",
+        "FieldSelectionMerging-429"
+      ],
       "fixtures": {
         "merging": 22
       },
@@ -733,6 +757,25 @@
       ],
       "summary": "§5.2.4.1 Single Root Field isn't enforced: accepts documents that break only this rule; 6 of 17 rely on rules since September 2025",
       "cases": 17,
+      "vectors": [
+        "SingleRootField-31",
+        "SingleRootField-32",
+        "SingleRootField-33",
+        "SingleRootField-34",
+        "SingleRootField-35",
+        "SingleRootField-36",
+        "SingleRootField-37",
+        "SingleRootField-38",
+        "SingleRootField-39",
+        "SingleRootField-40",
+        "SingleRootField-41",
+        "SingleRootField-51",
+        "SingleRootField-55",
+        "SingleRootField-56",
+        "SingleRootField-57",
+        "SingleRootField-58",
+        "SingleRootField-59"
+      ],
       "since": {
         "September2025": 6
       },
@@ -757,6 +800,23 @@
       ],
       "summary": "§5.2.1.1 Operation Type Existence isn't enforced: accepts documents that break only this rule; all rely on rules since September 2025",
       "cases": 15,
+      "vectors": [
+        "OperationTypeExistence-1",
+        "OperationTypeExistence-2",
+        "OperationTypeExistence-3",
+        "OperationTypeExistence-4",
+        "OperationTypeExistence-5",
+        "OperationTypeExistence-6",
+        "OperationTypeExistence-7",
+        "OperationTypeExistence-8",
+        "OperationTypeExistence-9",
+        "OperationTypeExistence-10",
+        "OperationTypeExistence-11",
+        "OperationTypeExistence-12",
+        "OperationTypeExistence-13",
+        "OperationTypeExistence-14",
+        "OperationTypeExistence-spec-2"
+      ],
       "since": {
         "September2025": 15
       },
@@ -782,6 +842,19 @@
       ],
       "summary": "crashes on documents that break only §5.2.4.1 Single Root Field, instead of rejecting them",
       "cases": 11,
+      "vectors": [
+        "SingleRootField-42",
+        "SingleRootField-43",
+        "SingleRootField-44",
+        "SingleRootField-45",
+        "SingleRootField-46",
+        "SingleRootField-47",
+        "SingleRootField-48",
+        "SingleRootField-49",
+        "SingleRootField-50",
+        "SingleRootField-spec-5",
+        "SingleRootField-added-1"
+      ],
       "fixtures": {
         "operations": 9,
         "spec": 1,
@@ -801,6 +874,14 @@
       ],
       "summary": "§5.6.1 Values of Correct Type isn't enforced: accepts documents that break only this rule",
       "cases": 6,
+      "vectors": [
+        "ValuesOfCorrectType-263",
+        "ValuesOfCorrectType-264",
+        "ValuesOfCorrectType-265",
+        "ValuesOfCorrectType-266",
+        "ValuesOfCorrectType-267",
+        "ValuesOfCorrectType-268"
+      ],
       "fixtures": {
         "twins": 6
       },
@@ -821,6 +902,10 @@
       ],
       "summary": "crashes on documents that break only §5.1.1 Executable Definitions, instead of rejecting them; all rely on rules since September 2026",
       "cases": 2,
+      "vectors": [
+        "ExecutableDefinitions-7",
+        "ExecutableDefinitions-10"
+      ],
       "since": {
         "September2026": 2
       },
@@ -842,6 +927,10 @@
       ],
       "summary": "crashes on documents that break only §5.3.3 Leaf Field Selections, instead of rejecting them; all rely on rules since September 2026",
       "cases": 2,
+      "vectors": [
+        "LeafFieldSelections-36",
+        "LeafFieldSelections-spec-3"
+      ],
       "since": {
         "September2026": 2
       },
@@ -863,6 +952,10 @@
       ],
       "summary": "§5.8.5 All Variable Usages Are Allowed isn't enforced: accepts documents that break only this rule; all rely on rules since September 2025",
       "cases": 2,
+      "vectors": [
+        "AllVariableUsagesAreAllowed-spec-8",
+        "AllVariableUsagesAreAllowed-spec-9"
+      ],
       "since": {
         "September2025": 2
       },
@@ -889,6 +982,9 @@
       ],
       "summary": "crashes on valid documents instead of accepting them; hint: §5.3.3 Leaf Field Selections, the rules their invalid siblings break; all rely on rules since September 2026",
       "cases": 1,
+      "vectors": [
+        "LeafFieldSelections-spec-8"
+      ],
       "since": {
         "September2026": 1
       },

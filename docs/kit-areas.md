@@ -60,7 +60,7 @@ Each area exports `run({ adapter, strict, option, flag, log })` from `kit/<area>
   cases: { submitted, distinct, malformed, crashed?, notGraded? },   // introspect: crashed, and notGraded { reason: n }
   adapterProblems: 0,
   checks: [{ id, title, level, spec: [section(...)], status, cases, failing, failingSince?, levels?, since?, basis?, note?, observed?, requires? }],   // failingSince: { September2025: n, September2026: n }, zeros left out; levels: older editions' levels where they differ; since: the release that introduced the check's rule, if after October 2021; requires: the capabilities the check needs (see below)
-  findings: [{ kind?, checks: [id], summary, cases, since?, fixtures: { family: n }, fixture, problem?,   // kind: "crash" for crashes; since: as failingSince
+  findings: [{ kind?, checks: [id], summary, cases, vectors?, since?, fixtures: { family: n }, fixture, problem?,   // kind: "crash" for crashes; since: as failingSince
                example: { input: "<the vector, briefly>", response: <the answer>, expected: "<the reference's answer>" } }],
   fixtures: [],
   ok,                                                  // the run's verdict, matching its exit code
@@ -68,7 +68,7 @@ Each area exports `run({ adapter, strict, option, flag, log })` from `kit/<area>
 ```
 
 - **Checks.** One per rule or grammar section, at the level the spec text gives it. `status` is `"fail"` if any vector broke it, `"pass"` if some vector exercised it and none broke it, `"subsumed"` for a rule that can't be told apart from a broader one, and `"untested"` otherwise. `cases` is the number of vectors that exercised it. A check that only vectors or fixtures behind a capability can exercise may list it in `requires` (`["subscription-stream"]`): where the report's `capabilities` lack one, the conformance sheet and the website show the check as untested for that reason ("– needs `subscription-stream`") rather than as never reached.
-- **Findings.** Group failures by root cause, such as "rule R not enforced" or "rejects valid documents". A vector counts toward one finding only. A crash's finding has `"kind": "crash"`, and its `problem` is the adapter's message.
+- **Findings.** Group failures by root cause, such as "rule R not enforced" or "rejects valid documents". A vector counts toward one finding only, and `vectors` lists the ids of all of them, so a list of known failures can tell a new one from a fixed one. The introspect finding for missing introspection fields has no vector, so it has no `vectors`. A crash's finding has `"kind": "crash"`, and its `problem` is the adapter's message.
 - **Self-test.** Every run also checks deliberately wrong answers against the same checker: every verdict flipped, and answers taken from a different vector. The checker must flag each of them, so a green run can't be vacuous.
 - **Exit code.** Non-zero if any MUST check fails, or a SHOULD check fails with `--strict`, or the self-test fails.
 
