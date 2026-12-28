@@ -67,7 +67,7 @@
   },
   "dependencies": {
     "graphql17": "npm:graphql@17.1.0",
-    "tla-ts": "0.0.22"
+    "tla-ts": "0.0.33"
   },
   "devDependencies": {
     "ajv": "^8.17.1",
