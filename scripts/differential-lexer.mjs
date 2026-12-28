@@ -69,11 +69,12 @@
 
 import { runChecker } from "../kit/checker.mjs";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as graphql16 from "graphql16";
 import * as graphql17 from "graphql17";
+import { lanes } from "./lib/lanes.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const arg = (name, fallback) => {
@@ -925,11 +926,13 @@ const checkChunk = async (dir, name, cases) => {
   };
 };
 
-const pool = async (items, worker, lanes = Math.max(1, availableParallelism() - 1)) => {
+const LANES = lanes((cpus) => cpus - 1);
+
+const pool = async (items, worker) => {
   const results = new Array(items.length);
   let next = 0;
   await Promise.all(
-    Array.from({ length: Math.min(lanes, items.length) }, async () => {
+    Array.from({ length: Math.min(LANES, items.length) }, async () => {
       while (next < items.length) {
         const index = next++;
         results[index] = await worker(items[index], index);

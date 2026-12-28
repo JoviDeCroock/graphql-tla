@@ -19,13 +19,15 @@
 //   --shard k/n   does only the kth of n even parts of the runs, so CI can
 //                 spread them over n jobs. Coverage is checked by part 1.
 //   CHECK_LANES   in the environment, how many checkers run at once (by
-//                 default, one per CPU)
+//                 default, one per CPU, or fewer on a busy machine; every
+//                 script here reads it, see lib/lanes.mjs)
 
 import { runChecker } from "../kit/checker.mjs";
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { lanes } from "./lib/lanes.mjs";
 
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const specsDir = join(root, "specs");
@@ -56,7 +58,7 @@ const run = (args, cwd) => runChecker(args, { cwd });
 
 // A checker runs with one worker and takes a few hundred MB, so one per CPU
 // fits.
-const LANES = Math.max(1, Number(process.env.CHECK_LANES) || availableParallelism());
+const LANES = lanes((cpus) => cpus);
 
 const pool = async (items, worker) => {
   const results = new Array(items.length);
