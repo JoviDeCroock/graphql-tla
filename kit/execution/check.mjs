@@ -408,6 +408,29 @@ const incrementalFormat = (results, add) => {
   return readable;
 };
 
+// What is wrong with a case's record of an incremental stream, or
+// undefined. The kit's own driver writes the record, but a case may also
+// come from a file. Each result says how many events of the trace came
+// before it, and the reference reads the outcomes settled by then, so a
+// position that is missing, outside the trace or before an earlier
+// result's would grade the stream against outcomes it didn't have.
+const ENDINGS = ["done", "error", "stalled"];
+const recordProblem = (c) => {
+  const record = c.incremental;
+  if (!isMap(record)) return "the case's incremental entry isn't a map";
+  if (c.stream !== undefined) return "the case is both a subscription's stream and an incremental stream";
+  if (!Array.isArray(record.updates) || !record.updates.every(isMap)) return "the case's incremental entry has no list of updates";
+  if (!ENDINGS.includes(record.ended)) return `the case's incremental stream has ended ${JSON.stringify(record.ended)}, not one of ${ENDINGS.join(", ")}`;
+  let from = 0;
+  for (const at of [record.at, ...record.updates.map((u) => u.at)]) {
+    if (!Number.isInteger(at) || at < from || at > c.trace.length) {
+      return `the case has an incremental result at ${JSON.stringify(at)}, which isn't a position in its trace of ${c.trace.length} events at or after the result before it`;
+    }
+    from = at;
+  }
+  return undefined;
+};
+
 // An incremental stream as the checks on one response can read it, and as
 // the reference reads it. `response` is what a client holds at the end: the
 // initial data with every incremental result merged in at its position, and
@@ -416,8 +439,8 @@ const incrementalFormat = (results, add) => {
 // gives the stream itself to Incremental!StreamClauses: each result, with
 // how many resolvers had settled when it arrived.
 const incrementalView = (c, add) => {
-  const sent = [{ at: c.incremental.at, response: c.response }, ...(Array.isArray(c.incremental.updates) ? c.incremental.updates : [])];
-  const results = sent.map((p) => p?.response);
+  const sent = [{ at: c.incremental.at, response: c.response }, ...c.incremental.updates];
+  const results = sent.map((p) => p.response);
   if (!incrementalFormat(results, add)) return undefined;
   if (c.incremental.ended !== "done") {
     add(
@@ -461,22 +484,29 @@ const incrementalView = (c, add) => {
     response: { data, ...(errors.length > 0 ? { errors } : {}) },
     // `usable` says error paths can be read (normalize); otherwise the
     // reference gets none, and only the clauses that read none count.
+    // An id is an opaque string, and TLA+ can't hold every string (str), so
+    // each distinct id is given as its number.
     payloads: (usable) => {
+      const ids = new Map();
+      const idOf = (id) => {
+        if (!ids.has(id)) ids.set(id, String(ids.size));
+        return ids.get(id);
+      };
       const paths = (list) => (usable ? (list ?? []).map((e) => e.path.map(String)) : []);
       return sent.map(({ at: index, response: r }, k) => ({
         hasData: k === 0,
         data: k === 0 ? (r.data ?? null) : null,
         errors: k === 0 ? paths(r.errors) : [],
-        pending: (r.pending ?? []).map((n) => ({ id: n.id, path: n.path.map(String), label: n.label ?? "" })),
+        pending: (r.pending ?? []).map((n) => ({ id: idOf(n.id), path: n.path.map(String), label: n.label ?? "" })),
         incremental: (r.incremental ?? []).map((e) => ({
-          id: e.id,
+          id: idOf(e.id),
           subPath: (e.subPath ?? []).map(String),
           items: "items" in e,
           data: "items" in e ? e.items : e.data,
           at: positionOf.get(e) ?? { path: [], from: 0 },
           errors: paths(e.errors),
         })),
-        completed: (r.completed ?? []).map((n) => ({ id: n.id, failed: "errors" in n, errors: paths(n.errors) })),
+        completed: (r.completed ?? []).map((n) => ({ id: idOf(n.id), failed: "errors" in n, errors: paths(n.errors) })),
         hasNext: r.hasNext,
         after: settlesBefore(index),
       }));
@@ -531,8 +561,10 @@ export const normalize = (fixture, c) => {
     warningIds.push(id);
     warnings.push(text);
   };
+  if (c.stream === undefined && !Array.isArray(c.trace)) return { problems: ["the case has no trace"], ids: ["protocol"] };
+  const unreadable = c.incremental !== undefined ? recordProblem(c) : undefined;
+  if (unreadable) return { problems: [unreadable], ids: ["protocol"] };
   if (c.stream !== undefined) return streamProblems(c);
-  if (!Array.isArray(c.trace)) return { problems: ["the case has no trace"], ids: ["protocol"] };
   const at = positions(fixture, c.trace);
   const uncoercible = c.trace.filter((e) => Array.isArray(e.settle) && e.outcome?.kind === "uncoercible");
   // scalar-results: a built-in scalar's resolver returned an internal value
@@ -845,7 +877,7 @@ export const normalize = (fixture, c) => {
 
 // A TLA+ string. TLA+ reads \" \\ \t \n \f \r and no other escape, so the
 // rest of what JSON writes (\b, \u0001) is spelled out, backslash and all:
-// an id or a label is the implementation's to choose.
+// a label or a response name is the implementation's to choose.
 const str = (s) => JSON.stringify(String(s)).replace(/\\(.)/g, (pair, ch) => ('"\\tnfr'.includes(ch) ? pair : `\\\\${ch}`));
 const seq = (items) => `<<${items.join(", ")}>>`;
 const NO_OUTCOME = { kind: "", type: "", length: 0 };
@@ -1081,7 +1113,10 @@ const responseText = (raw) =>
       ? `the response stream failed: ${JSON.stringify(raw.streamError)}`
       : "noResponse" in raw
         ? `no response: ${JSON.stringify(raw.noResponse)}`
-        : JSON.stringify(raw.response) + (raw.incremental ? `, then ${(raw.incremental.updates ?? []).map((u) => JSON.stringify(u.response)).join(", then ") || "nothing"}` : "");
+        : JSON.stringify(raw.response) + (raw.incremental ? `, then ${updatesOf(raw).map((r) => JSON.stringify(r)).join(", then ") || "nothing"}` : "");
+// The later results of a case's incremental stream, also of a record the
+// check refused.
+const updatesOf = (raw) => (Array.isArray(raw.incremental?.updates) ? raw.incremental.updates.map((u) => u?.response) : []);
 const answered = (raw) => !("streamError" in raw) && !("noResponse" in raw) && !("stream" in raw);
 
 // Sorts cases for checking and reporting: the malformed ones with their
@@ -1486,7 +1521,7 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
         ? { streamError: raw.streamError }
         : "noResponse" in raw
           ? { noResponse: raw.noResponse }
-          : { response: raw.response, ...(raw.incremental ? { updates: (raw.incremental.updates ?? []).map((u) => u.response) } : {}) }),
+          : { response: raw.response, ...(raw.incremental ? { updates: updatesOf(raw) } : {}) }),
     ...extra,
   });
 

@@ -44,6 +44,11 @@ export const startsIncrementalStream = (fixture, response) => usesIncremental(fi
 const lateUpdate = (message) =>
   `an update for execution ${message.id}, whose incremental stream had ended or gone quiet for too long: ${JSON.stringify(message.response)}`;
 
+// The most results one incremental stream may send. A fixture's stream has a
+// handful, so more is a stream that goes on for ever, and each result would
+// otherwise start a new wait for the next.
+const MAX_UPDATES = 1000;
+
 // The type named in a call, against the fixture's schema.
 const typeOf = (fixture, name) => {
   const type = graphql.typeFromAST(fixture.schema, graphql.parseType(name));
@@ -245,6 +250,15 @@ export class Driver {
     return this.parentValues ? withTokens(prefix, next.path, outcome) : outcome;
   }
 
+  // Fails on a message for a finished execution that would go ungraded: a
+  // second response, or a result of an incremental stream that had ended or
+  // that the kit gave up as stalled.
+  refuseLate(message) {
+    if (!this.finished.has(message.id)) return;
+    if (RESPONSES.has(message.type)) throw new Error(`a second response for execution ${message.id}: ${JSON.stringify(message.response)}`);
+    if (message.type === "update") throw new Error(lateUpdate(message));
+  }
+
   // Reads the adapter's messages for execution `id` until it is idle: an
   // `idle` message if it has the capability, otherwise `grace` ms of silence.
   // With nothing pending and no response yet, waits up to `timeout`.
@@ -267,12 +281,7 @@ export class Driver {
       if (message.id !== id) {
         // A late message from an earlier execution: the engine may still
         // call abandoned resolvers, but it must not respond twice.
-        if (this.finished.has(message.id) && RESPONSES.has(message.type)) {
-          throw new Error(`a second response for execution ${message.id}: ${JSON.stringify(message.response)}`);
-        }
-        // Nor may an incremental stream go on once it ended, or once the
-        // kit gave it up as stalled: that result would go ungraded.
-        if (this.finished.has(message.id) && message.type === "update") throw new Error(lateUpdate(message));
+        this.refuseLate(message);
         continue;
       }
       if (message.type === "idle") return;
@@ -290,6 +299,7 @@ export class Driver {
         // A later result of an incremental stream, and where in the trace
         // it arrived.
         const repeated = repeatedKeys(message);
+        if (run.incremental.updates.length >= MAX_UPDATES) throw new Error(`${run.fixture.id}: runaway incremental stream, more than ${MAX_UPDATES} results`);
         run.incremental.updates.push({ at: run.trace.length, response: message.response, ...(repeated.length ? { duplicateKeys: repeated } : {}) });
       } else if (message.type === "update" && run.response !== undefined && run.incremental === undefined && usesIncremental(run.fixture) && isMap(run.response)) {
         // The response had neither hasNext nor pending, and results follow
@@ -327,10 +337,7 @@ export class Driver {
     for (;;) {
       const message = await this.adapter.next(wait);
       if (message === null) return;
-      if (RESPONSES.has(message.type) && this.finished.has(message.id)) {
-        throw new Error(`a second response for execution ${message.id}: ${JSON.stringify(message.response)}`);
-      }
-      if (message.type === "update" && this.finished.has(message.id)) throw new Error(lateUpdate(message));
+      this.refuseLate(message);
     }
   }
 
@@ -415,9 +422,7 @@ export class Driver {
         return;
       }
       if (message.id !== s.id) {
-        if (this.finished.has(message.id) && RESPONSES.has(message.type)) {
-          throw new Error(`a second response for execution ${message.id}: ${JSON.stringify(message.response)}`);
-        }
+        this.refuseLate(message);
         continue;
       }
       if (message.type === "idle") return;

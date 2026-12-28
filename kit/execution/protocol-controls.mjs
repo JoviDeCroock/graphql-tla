@@ -277,8 +277,11 @@ const pathsCase = (entry) => {
 };
 
 // The `deferLate` fixture: `Bio` is deferred inside `Handle`, both at
-// `me`, and its `bio` goes in the `profile` that `Handle` brings.
-const lateCase = (updates) => {
+// `me`, and its `bio` goes in the `profile` that `Handle` brings. In
+// `deferLateShared`, `Shared` is a third fragment, with the same `bio`.
+// Each update is [how many events of the trace came before it, the result].
+const LATE_LABELS = ["Handle", "Bio", "Shared"];
+const lateCase = (fixture, updates) => {
   const trace = [
     call(["me"], "User"),
     settle(["me"], OBJECT("User")),
@@ -292,22 +295,33 @@ const lateCase = (updates) => {
     settle(["me", "profile", "bio"], LEAF),
   ];
   return incremental(
-    "deferLate",
+    fixture,
     trace,
     4,
     {
       data: { me: { id: "v" } },
-      pending: [
-        { id: "0", path: ["me"], label: "Handle" },
-        { id: "1", path: ["me"], label: "Bio" },
-      ],
+      pending: LATE_LABELS.slice(0, fixture === "deferLateShared" ? 3 : 2).map((label, i) => ({ id: String(i), path: ["me"], label })),
       hasNext: true,
     },
-    updates.map((update) => [trace.length, update]),
+    updates,
   );
 };
 const HANDLE_ENTRY = { id: "0", data: { profile: { handle: "v" } } };
 const BIO_ENTRY = { id: "1", subPath: ["profile"], data: { bio: "v" } };
+const SHARED_ENTRY = { ...BIO_ENTRY, id: "2" };
+
+// Records of a stream the reference can't be asked about: what is wrong
+// with where they say its results arrived, or how it ended.
+const RECORD_CONTROLS = [
+  ["is null", null],
+  ["has no list of updates", (r) => ({ ...r, updates: 5 })],
+  ["doesn't say where its initial result arrived", ({ at: _, ...r }) => r],
+  ["doesn't say where an update arrived", (r) => ({ ...r, updates: r.updates.map(({ at: _, ...u }) => u) })],
+  ["has a result before the trace starts", (r) => ({ ...r, at: -1 })],
+  ["has an update after the trace ends", (r) => ({ ...r, updates: r.updates.map((u) => ({ ...u, at: 99 })) })],
+  ["has an update before the initial result", (r) => ({ ...r, updates: r.updates.map((u) => ({ ...u, at: r.at - 1 })) })],
+  ["doesn't say how it ended", ({ ended: _, ...r }) => r],
+];
 
 // { fixtures, bases: [{ case, quiet? }], controls: [{ name, clause, check, case }] }
 export const protocolControls = (corpus, fixtures) => {
@@ -415,6 +429,17 @@ export const protocolControls = (corpus, fixtures) => {
     for (const base of [DEFER_OK, DEFER_NULLED, DEFER_FAILED]) bases.push({ case: base });
     for (const [name, clause, c] of DEFER_CONTROLS) controls.push({ name, clause, case: c });
     for (const [name, c] of FORMAT_CONTROLS) malformed(name, "incrementalFormat", c);
+    for (const [name, record] of RECORD_CONTROLS) {
+      malformed(`carries a record of an incremental stream that ${name}`, "protocol", { ...DEFER_OK, incremental: typeof record === "function" ? record(DEFER_OK.incremental) : record });
+    }
+    malformed("carries a subscription's stream and an incremental stream in one case", "protocol", { ...DEFER_OK, stream: { scenario: "", log: [] } });
+    // Two ids TLA+ has no way to write apart: a control character, and the
+    // escape that spells it.
+    const reId = (list, id) => list?.map((e) => ({ ...e, id }));
+    const named = (pending, later) =>
+      withUpdate(withInitial(DEFER_OK, (r) => ({ ...r, pending: reId(r.pending, pending) })), (r) => ({ ...r, incremental: reId(r.incremental, later), completed: reId(r.completed, later) }));
+    bases.push({ case: named("\u0001", "\u0001") });
+    controls.push({ name: "uses an id that only looks like its notice's once written down", clause: "incrementalKnown", case: named("\u0001", "\\u0001") });
     // The fragment's fields, merged in where the notice says, are at
     // positions the operation doesn't select.
     malformed("announces a @defer at a position it isn't at", "dataShape", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ id: "0", path: [], label: "Profile" }] })));
@@ -430,19 +455,32 @@ export const protocolControls = (corpus, fixtures) => {
     bases.push({ case: STREAM_OK });
     for (const [name, clause, c] of STREAM_INCREMENTAL_CONTROLS) controls.push({ name, clause, case: c });
   }
+  if (byId.has("deferLateShared")) {
+    const handled = [9, { hasNext: true, incremental: [HANDLE_ENTRY], completed: [{ id: "0" }] }];
+    bases.push({ case: lateCase("deferLateShared", [handled, [10, { hasNext: false, incremental: [SHARED_ENTRY], completed: [{ id: "1" }, { id: "2" }] }]]) });
+    controls.push({
+      name: "completes a fragment before the object its data goes in has come, and sends that data later under another fragment's id",
+      clause: "completedMatches",
+      case: lateCase("deferLateShared", [
+        [4, { hasNext: true, completed: [{ id: "1" }] }],
+        handled,
+        [10, { hasNext: false, incremental: [SHARED_ENTRY], completed: [{ id: "2" }] }],
+      ]),
+    });
+  }
   if (byId.has("deferLate")) {
     bases.push({
-      case: lateCase([
-        { hasNext: true, incremental: [HANDLE_ENTRY], completed: [{ id: "0" }] },
-        { hasNext: false, incremental: [BIO_ENTRY], completed: [{ id: "1" }] },
+      case: lateCase("deferLate", [
+        [10, { hasNext: true, incremental: [HANDLE_ENTRY], completed: [{ id: "0" }] }],
+        [10, { hasNext: false, incremental: [BIO_ENTRY], completed: [{ id: "1" }] }],
       ]),
     });
     controls.push({
       name: "completes a fragment before the object its data goes in has come, and never sends that data",
       clause: "completedMatches",
-      case: lateCase([
-        { hasNext: true, completed: [{ id: "1" }] },
-        { hasNext: false, incremental: [HANDLE_ENTRY], completed: [{ id: "0" }] },
+      case: lateCase("deferLate", [
+        [10, { hasNext: true, completed: [{ id: "1" }] }],
+        [10, { hasNext: false, incremental: [HANDLE_ENTRY], completed: [{ id: "0" }] }],
       ]),
     });
   }
