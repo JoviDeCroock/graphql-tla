@@ -30,8 +30,12 @@ jobs:
             run: npm run check:graphql-js
           - name: check:vectors
             run: npm run check:vectors
-          - name: check:differentials
-            run: npm run check:differentials
+          # npm run check:differentials without the validation and coercion
+          # scripts, whose --mutants runs below start with the whole plain
+          # differential and fail if it does. The other two scripts' --mutants
+          # runs don't, so their plain runs are here.
+          - name: check:differentials (lexer, type system)
+            run: node scripts/differential-lexer.mjs && node scripts/differential-type-system.mjs
           # npm run check:mutants, one job per differential instead of one
           # after another.
           - name: check:mutants (lexer 1/2)
