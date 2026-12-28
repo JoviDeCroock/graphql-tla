@@ -567,7 +567,9 @@ export const defines = (b, where) => {
 // ---------------------------------------------------------------------------
 // Evaluating cases with tla-ts
 
-const SHARD = 12;
+// Cases per tla-ts run. Every run reads the references and every schema again,
+// which costs far more than a case does.
+const SHARD = 120;
 
 // The parent of a problem's `where`: "__Field.args" for
 // "__Field.args(includeDeprecated:)", "__Type" for "__Type.fields".

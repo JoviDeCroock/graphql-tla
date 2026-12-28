@@ -28,7 +28,9 @@ import { positions, startOf } from "./positions.mjs";
 const root = resolve(fileURLToPath(import.meta.url), "../../..");
 
 export const CASE_FORMAT = 1;
-const SHARD_SIZE = 300;
+// Cases per tla-ts run. Loading the reference and the fixtures takes as long
+// as checking hundreds of cases; more cases per run take more memory.
+const SHARD_SIZE = 1500;
 
 // Checks that are SHOULDs in the spec: reported, but only fail with --strict.
 export const SHOULD = new Set(CHECKS.filter((c) => c.level === "SHOULD").map((c) => c.id));

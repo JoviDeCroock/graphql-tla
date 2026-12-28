@@ -69,7 +69,9 @@ import { CHECK_IDS, CHECKS } from "../kit/coerce/checks.mjs";
 const root = resolve(fileURLToPath(import.meta.url), "../..");
 const OUT = join(root, "kit/coerce/vectors.json");
 const WORKERS = 2;
-const SHARD_SIZE = 250;
+// Documents per tla-ts run. A run spends about half a second on
+// loading the reference, whatever its size; a larger one takes more memory.
+const SHARD_SIZE = 1000;
 
 // ---------------------------------------------------------------------------
 // The schema: differential-coercion.mjs's, plus the spec's

@@ -72,7 +72,9 @@ const RANDOM_DOCUMENTS = 1200;
 const SEED = 1;
 // tla-ts processes at once, each with one worker.
 const LANES = 2;
-const SHARD_SIZE = 250;
+// Documents per tla-ts run. A run spends about half a second on
+// loading the reference, whatever its size; a larger one takes more memory.
+const SHARD_SIZE = 1000;
 
 // ===========================================================================
 // Copied from scripts/differential-validation.mjs: the schema, the document
