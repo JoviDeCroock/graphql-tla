@@ -18,7 +18,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # What there is to check. Nothing, if a run of this repository already passed
+  # on the same files: a merge gives main the tree its pull request was checked
+  # with, unless main moved in between. Otherwise what the change can affect: a
+  # pull request is compared with its base, a push to main with the commit main
+  # was at. A re-run checks everything, and so does a run started by hand.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      tree: ${{ steps.changes.outputs.tree }}
+      checks: ${{ steps.changes.outputs.checks }}
+      reports: ${{ steps.changes.outputs.reports }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changes
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          if [ "$FULL" = true ]; then
+            node scripts/ci-changes.mjs >> "$GITHUB_OUTPUT"
+            exit
+          fi
+          # A fork's run can say it checked anything, so only this repository's count.
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=checked-$tree" --jq '
+            [.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)][0].workflow_run.id // empty') || run=
+          if [ -n "$run" ]; then
+            echo "Already checked: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" | tee -a "$GITHUB_STEP_SUMMARY"
+            printf 'checks=false\nreports=false\n' >> "$GITHUB_OUTPUT"
+          else
+            node scripts/ci-changes.mjs "$BASE" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          FULL: ${{ github.event_name == 'workflow_dispatch' || github.run_attempt != '1' }}
+          GH_TOKEN: ${{ github.token }}
+
   check:
+    needs: changes
+    if: needs.changes.outputs.checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -32,8 +74,6 @@ jobs:
             run: npm run check:specs -- --shard 2/3
           - name: check:specs (3/3)
             run: npm run check:specs -- --shard 3/3
-          - name: check:graphql-js
-            run: npm run check:graphql-js
           - name: check:vectors
             run: npm run check:vectors
           # npm run check:differentials without the validation and coercion
@@ -89,6 +129,44 @@ jobs:
       - name: Generated TLA+ is up to date
         run: git diff --exit-code -- specs/
 
+  # Reads the committed reports, which the jobs above don't.
+  graphql-js:
+    needs: changes
+    if: needs.changes.outputs.reports == 'true'
+    name: check:graphql-js
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check:fixtures
+      # As in the check job.
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with:
+          path: .tla-cache
+          key: tla-graphql-js-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: tla-graphql-js-
+      - run: npm run check:graphql-js
+        env:
+          TLA_CACHE: ${{ github.workspace }}/.tla-cache
+      - name: Model checks taken from an earlier run
+        if: always()
+        run: |
+          mkdir -p .tla-cache
+          find .tla-cache -type f -mtime +7 -delete
+          echo "$(find .tla-cache -type f -name '*.json' | wc -l) results kept, $(du -sh .tla-cache | cut -f1)"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .tla-cache
+          key: tla-graphql-js-${{ github.run_id }}-${{ github.run_attempt }}
+
   website:
     runs-on: ubuntu-latest
     steps:
@@ -113,3 +191,18 @@ jobs:
       - run: npm ci
       - run: npm run pack:check
       - run: npm run test:protocol
+
+  # Marks these files as checked, for the changes job of a later run. Skipped
+  # unless every job above ran and passed.
+  checked:
+    needs: [changes, check, graphql-js, website, package]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "$GITHUB_SHA" > checked.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checked-${{ needs.changes.outputs.tree }}
+          path: checked.txt
+          retention-days: 30
+          # A re-run of the same run may find its own.
+          overwrite: true
