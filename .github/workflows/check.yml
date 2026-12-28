@@ -34,10 +34,8 @@ jobs:
             run: npm run check:differentials
           # npm run check:mutants, one job per differential instead of one
           # after another.
-          - name: check:mutants (lexer 1/2)
-            run: node scripts/differential-lexer.mjs --mutants --shard 1/2
-          - name: check:mutants (lexer 2/2)
-            run: node scripts/differential-lexer.mjs --mutants --shard 2/2
+          - name: check:mutants (lexer)
+            run: node scripts/differential-lexer.mjs --mutants
           - name: check:mutants (validation)
             run: node scripts/differential-validation.mjs --mutants
           - name: check:mutants (coercion, type system)
