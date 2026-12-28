@@ -325,14 +325,11 @@ export const DATA_CLAUSES = new Set([
   "incrementalKnown",
   "incrementalOwner",
   "completedKnown",
+  // For a notice whose errors can't be read, Incremental!Unread.
+  "completedMatches",
   "pendingCompleted",
   "hasNext",
 ]);
-// completedMatches reads error paths only for a completion notice that has
-// errors, so it counts too for a stream none of whose notices has.
-const countsWithoutPaths = (c, clause) =>
-  DATA_CLAUSES.has(clause) || (clause === "completedMatches" && Boolean(c.payloads) && !c.payloads.some((p) => p.completed.some((n) => n.failed)));
-
 // ---------------------------------------------------------------------------
 // Incremental streams (the incremental delivery proposal, graphql-spec#1110)
 
@@ -419,25 +416,45 @@ const incrementalFormat = (results, add) => {
 // position that is missing, outside the trace or before an earlier
 // result's would grade the stream against outcomes it didn't have.
 const ENDINGS = ["done", "error", "stalled"];
+// A repeated key of an adapter's line, as the driver records it (ndjson.mjs):
+// the keys and list indices that lead to it.
+const isKeyPaths = (v) =>
+  v === undefined || (Array.isArray(v) && v.every((path) => Array.isArray(path) && path.length > 0 && path.every((k) => typeof k === "string" || Number.isInteger(k))));
+
 // Evaluating a stream recurses over its results and the entries in them, so
 // the checker's stack bounds how many it can be given (it holds 200, not
-// 400). A fixture's stream has a handful.
+// 400). A valid stream of a fixture is far below this once what says nothing
+// is left out (telling): each notice is for a directive, each entry brings a
+// field or an item, and the fixtures have a handful of each.
 const MAX_ENTRIES = 100;
-const entriesIn = (r) => ["pending", "incremental", "completed"].reduce((n, key) => n + (Array.isArray(r?.[key]) ? r[key].length : 0), 0);
-// A result that only says the stream goes on: nothing but hasNext, true.
-const saysNothing = (r) => isMap(r) && r.hasNext === true && Object.keys(r).every((key) => key === "hasNext" || key === "extensions");
-const isKeyPath = (path) => Array.isArray(path) && path.length > 0;
+const entriesIn = (r) => ["pending", "incremental", "completed"].reduce((n, key) => n + (r[key] ?? []).length, 0);
+// The results of a stream without what breaks no clause and changes no
+// other's reading: a list result with no items and no errors after another
+// of the same stream, unless the stream was completed in between, and a
+// result that only says the stream goes on. The first and the last result
+// always stay.
+const telling = (sent) => {
+  const emptied = new Set();
+  const isRepeat = (e) => {
+    if (!("items" in e) || e.items.length > 0 || "errors" in e || "subPath" in e) return false;
+    if (emptied.has(e.id)) return true;
+    emptied.add(e.id);
+    return false;
+  };
+  return sent
+    .map(({ at, response: { incremental, ...rest } }) => {
+      const entries = (incremental ?? []).filter((e) => !isRepeat(e));
+      for (const { id } of rest.completed ?? []) emptied.delete(id);
+      return { at, response: { ...rest, ...(entries.length > 0 ? { incremental: entries } : {}) } };
+    })
+    .filter(({ response: r }, k) => k === 0 || k === sent.length - 1 || !r.hasNext || entriesIn(r) > 0);
+};
 const recordProblem = (c) => {
   const record = c.incremental;
   if (!isMap(record)) return "the case's incremental entry isn't a map";
   if (c.stream !== undefined) return "the case is both a subscription's stream and an incremental stream";
   if (!Array.isArray(record.updates) || !record.updates.every((u) => isMap(u) && "response" in u)) return "the case's incremental entry has no list of updates, each with its response";
-  if (record.updates.some((u) => u.duplicateKeys !== undefined && !(Array.isArray(u.duplicateKeys) && u.duplicateKeys.every(isKeyPath)))) {
-    return "an update of the case's incremental stream has duplicateKeys that aren't a list of paths";
-  }
-  // A result with no entry counts as one, unless it says nothing.
-  const entries = [c.response, ...record.updates.map((u) => u.response)].reduce((n, r) => n + (saysNothing(r) ? 0 : Math.max(1, entriesIn(r))), 0);
-  if (entries > MAX_ENTRIES) return `the case's incremental stream has ${entries} notices and incremental results, more than the ${MAX_ENTRIES} the kit can check`;
+  if (!record.updates.every((u) => isKeyPaths(u.duplicateKeys))) return "an update of the case's incremental stream has duplicateKeys that aren't a list of paths";
   if (!ENDINGS.includes(record.ended)) return `the case's incremental stream has ended ${JSON.stringify(record.ended)}, not one of ${ENDINGS.join(", ")}`;
   let from = 0;
   for (const at of [record.at, ...record.updates.map((u) => u.at)]) {
@@ -460,6 +477,12 @@ const incrementalView = (c, add) => {
   const sent = [{ at: c.incremental.at, response: c.response }, ...c.incremental.updates];
   const results = sent.map((p) => p.response);
   if (!incrementalFormat(results, add)) return undefined;
+  const read = telling(sent);
+  const entries = read.reduce((n, p) => n + entriesIn(p.response), 0);
+  if (entries > MAX_ENTRIES) {
+    add("incrementalFormat", `the incremental stream has ${entries} notices and incremental results, not counting empty ones, and no valid stream of a fixture has over ${MAX_ENTRIES}`);
+    return undefined;
+  }
   if (c.incremental.ended !== "done") {
     add(
       "incrementalEnds",
@@ -511,9 +534,6 @@ const incrementalView = (c, add) => {
         return ids.get(id);
       };
       const paths = (list) => (usable ? (list ?? []).map((e) => e.path.map(String)) : []);
-      // A result that says nothing breaks no clause and changes no other's
-      // reading, unless it is the last, whose hasNext must be false.
-      const read = sent.filter(({ response: r }, k) => k === 0 || k === sent.length - 1 || !saysNothing(r));
       return read.map(({ at: index, response: r }, k) => ({
         hasData: k === 0,
         data: k === 0 ? (r.data ?? null) : null,
@@ -561,7 +581,7 @@ const referenceCase = (c, data, errorPaths, outcomes = new Map(), typenames = ne
 // A malformed case can still be checked against the reference when its
 // problems leave the trace and data usable: then it also has `case`, and
 // `clauses` is "all", or "data" when its error paths are unusable and only
-// the clauses that read none count (countsWithoutPaths). So one problem doesn't hide a failure of the
+// the clauses that read none count (DATA_CLAUSES). So one problem doesn't hide a failure of the
 // reference: an Int fraction truncated to 1 doesn't hide a dropped error
 // elsewhere in the case, and errors without a path don't hide data nulled
 // past a nullable position. A position whose resolver returned a value its
@@ -586,6 +606,7 @@ export const normalize = (fixture, c) => {
   const unreadable = c.incremental !== undefined ? recordProblem(c) : undefined;
   if (unreadable) return { problems: [unreadable], ids: ["protocol"] };
   if (c.stream !== undefined) return streamProblems(c);
+  if (!isKeyPaths(c.duplicateKeys)) return { problems: ["the case has duplicateKeys that aren't a list of paths"], ids: ["protocol"] };
   const at = positions(fixture, c.trace);
   const uncoercible = c.trace.filter((e) => Array.isArray(e.settle) && e.outcome?.kind === "uncoercible");
   // scalar-results: a built-in scalar's resolver returned an internal value
@@ -1192,7 +1213,7 @@ const split = (collected, verdicts) => ({
   results: verdicts.slice(0, collected.cases.length),
   partialResults: collected.partials.map((p, i) => {
     const r = verdicts[collected.cases.length + i];
-    return { ...r, failures: r.failures.filter((f) => p.clauses === "all" || countsWithoutPaths(p.case, f)) };
+    return { ...r, failures: r.failures.filter((f) => p.clauses === "all" || DATA_CLAUSES.has(f)) };
   }),
 });
 
@@ -1643,7 +1664,7 @@ const buildReport = ({ byId, rawCases, malformed, warnings, cases, partials = []
   };
   cases.forEach((c, i) => graded(c, results[i].failures, results[i].expected, () => true));
   partials.forEach((p, i) =>
-    graded(p, partialResults[i].failures, partialResults[i].expected, (id) => p.clauses === "all" || countsWithoutPaths(p.case, id)),
+    graded(p, partialResults[i].failures, partialResults[i].expected, (id) => p.clauses === "all" || DATA_CLAUSES.has(id)),
   );
 
   const ran = new Set(rawCases.map((c) => c.fixture));

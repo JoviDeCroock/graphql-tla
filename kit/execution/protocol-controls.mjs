@@ -215,6 +215,7 @@ const FORMAT_CONTROLS = [
   ["sends an incremental result with both data and items", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: [{ id: "0", data: PROFILE, items: [] }] }))],
   ["sends a completion notice with an empty list of errors", withUpdate(DEFER_OK, (r) => ({ ...r, completed: [{ id: "0", errors: [] }] }))],
   ["adds an entry to a pending notice", withInitial(DEFER_OK, (r) => ({ ...r, pending: [{ ...r.pending[0], subPath: [] }] }))],
+  ["sends a thousand incremental results where one is due", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: Array(1000).fill(r.incremental[0]) }))],
   ["gives an incremental result extensions that aren't a map", withUpdate(DEFER_OK, (r) => ({ ...r, incremental: [{ ...r.incremental[0], extensions: 17 }] }))],
 ];
 
@@ -324,7 +325,7 @@ const RECORD_CONTROLS = [
   ["doesn't say how it ended", ({ ended: _, ...r }) => r],
   ["has an update without its response", (r) => ({ ...r, updates: r.updates.map(({ response: _, ...u }) => u) })],
   ["has an update whose repeated keys aren't a list", (r) => ({ ...r, updates: r.updates.map((u) => ({ ...u, duplicateKeys: {} })) })],
-  ["has more notices than the kit can check", (r) => ({ ...r, updates: [...Array(1000).fill({ at: r.at, response: { hasNext: true, incremental: [{ id: "0", data: {} }] } }), ...r.updates] })],
+  ["has an update whose repeated key's path holds a map", (r) => ({ ...r, updates: r.updates.map((u) => ({ ...u, duplicateKeys: [[{ toString: "x" }]] })) })],
 ];
 
 // { fixtures, bases: [{ case, quiet? }], controls: [{ name, clause, check, case }] }
@@ -353,6 +354,7 @@ export const protocolControls = (corpus, fixtures) => {
   // A repeated key (Appendix B, §7.1.1): what the kit records when the
   // adapter's line repeats a key in one map.
   const keyed = recorded.find((b) => b.response.data && Object.keys(b.response.data).length > 0);
+  if (keyed) malformed("carries repeated keys that aren't a list of paths", "protocol", { ...keyed, duplicateKeys: [[{ toString: "x" }]] });
   if (keyed) malformed("repeats a key in data", "uniqueKeys", { ...keyed, duplicateKeys: [["data", Object.keys(keyed.response.data)[0]]] });
 
   // Parent values (§6.4.2): bases as an adapter with parent-values reports
@@ -460,6 +462,15 @@ export const protocolControls = (corpus, fixtures) => {
   }
   if (byId.has("stream")) {
     bases.push({ case: STREAM_OK });
+    // §7 lets a list result hold no items, and as many of them as it likes.
+    const EMPTY = { id: "0", items: [] };
+    const withEmpty = (after) => withUpdate(STREAM_OK, (r) => ({ ...r, incremental: [...Array(500).fill(EMPTY), ...r.incremental, ...after] }));
+    bases.push({ case: withEmpty([EMPTY]) });
+    controls.push({
+      name: "sends an empty list result of a stream after completing it",
+      clause: "incrementalKnown",
+      case: { ...STREAM_OK, incremental: { ...STREAM_OK.incremental, updates: [...withUpdate(withEmpty([]), (r) => ({ ...r, hasNext: true })).incremental.updates, { at: STREAM_OK.incremental.at, response: { hasNext: false, incremental: [EMPTY] } }] } },
+    });
     for (const [name, clause, c] of STREAM_INCREMENTAL_CONTROLS) controls.push({ name, clause, case: c });
   }
   if (byId.has("deferLateShared")) {

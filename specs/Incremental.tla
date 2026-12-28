@@ -690,6 +690,28 @@ FragmentIsDelivered(last, final, now, notice) ==
        \A unit \in {u \in GroupsAt(last, path) : fragment \in FragmentsOf(u)} :
          GroupKeys(last, path, unit) \subseteq KeysOf(JsonAt(now, path))
 
+\* The execution groups of a deferred fragment at every object that has
+\* settled, each with the object's path.
+GroupsOf(x, fragment) ==
+  UNION {{[path |-> path, unit |-> unit] : unit \in {u \in GroupsAt(x, path) : fragment \in FragmentsOf(u)}}
+         : path \in {<<>>} \cup DOMAIN x.O}
+
+\* A completion notice whose errors can't be read: the kit gives it none,
+\* and a real one has at least one. Nothing is asked of its errors.
+Unread(completion) == completion.failed /\ completion.errors = <<>>
+
+\* Whether a completion notice with errors reports the failure of a group
+\* that `other`, a fragment completed without errors, is in too. A
+\* group that failed failed every fragment it is in.
+\* (Notices of one label and path can't be told apart, so they don't
+\* contradict each other.)
+Contradicts(x, notice, completion, other) ==
+  LET fragment == Deferred(notice.label, notice.path)
+      reported(g) ==
+        LET result == GroupResult(x, g.path, g.unit) IN
+        result.kind = "error" /\ \E i \in DOMAIN completion.errors : completion.errors[i] \in result.cause
+  IN fragment # other /\ \E g \in GroupsOf(x, fragment) : other \in FragmentsOf(g.unit) /\ reported(g)
+
 \* An incremental completion notice against the plan, with the client's
 \* data once it has read the payload the notice is in.
 \*
@@ -728,10 +750,7 @@ CompletionHolds(x, data, last, final, notice, completion, isStream) ==
        ELSE held = length
   ELSE
     LET fragment == Deferred(notice.label, notice.path)
-        groups == UNION {{[path |-> path, unit |-> unit]
-                          : unit \in {u \in GroupsAt(x, path) : fragment \in FragmentsOf(u)}}
-                         : path \in {<<>>} \cup DOMAIN x.O}
-        failures == {r \in {GroupResult(x, g.path, g.unit) : g \in groups} : r.kind = "error"}
+        failures == {r \in {GroupResult(x, g.path, g.unit) : g \in GroupsOf(x, fragment)} : r.kind = "error"}
     IN IF completion.failed
        THEN /\ \E r \in failures : \E i \in DOMAIN completion.errors : completion.errors[i] \in r.cause
             /\ ErrorsWereRaised(completion.errors, failures)
@@ -785,7 +804,8 @@ CompletionHolds(x, data, last, final, notice, completion, isStream) ==
 \*                      the data is with the client, the fragment's data at
 \*                      objects that come later included; one with errors
 \*                      comes when it failed, with an error that failed it
-\*                      (CompletionHolds).
+\*                      (CompletionHolds), and no other fragment that the
+\*                      failure is in completes without errors.
 \*   pendingCompleted   every pending notice is completed by the end. No
 \*                      sentence of §7 says so (a notice only says clients
 \*                      "should expect the associated data"); it is what
@@ -868,14 +888,22 @@ StreamClauses(fx, settles, payloads) ==
           /\ \A j \in DOMAIN payloads[k].completed :
                i # j => payloads[k].completed[i].id # payloads[k].completed[j].id,
    completedMatches |->
+     LET succeeded == {Deferred(n.label, n.path) : n \in
+           UNION {{NoticeOf(notices(k), payloads[k].completed[i].id) :
+                     i \in {j \in DOMAIN payloads[k].completed :
+                              /\ ~payloads[k].completed[j].failed
+                              /\ HasNotice(notices(k), payloads[k].completed[j].id)}} : k \in DOMAIN payloads}}
+     IN
      \A k \in DOMAIN payloads : \A i \in DOMAIN payloads[k].completed :
        LET completion == payloads[k].completed[i] IN
-       HasNotice(notices(k), completion.id) =>
+       (HasNotice(notices(k), completion.id) /\ ~Unread(completion)) =>
          LET notice == NoticeOf(notices(k), completion.id) IN
          (isStream(k, notice) \/ isDefer(k, notice)) =>
-           CompletionHolds(X(k), DataAfter(payloads, k),
-                           X(Len(payloads)), DataAfter(payloads, Len(payloads)),
-                           notice, completion, isStream(k, notice)),
+           /\ CompletionHolds(X(k), DataAfter(payloads, k),
+                              X(Len(payloads)), DataAfter(payloads, Len(payloads)),
+                              notice, completion, isStream(k, notice))
+           /\ (completion.failed /\ ~isStream(k, notice)) =>
+                \A other \in succeeded : ~Contradicts(X(k), notice, completion, other),
    pendingCompleted |->
      \A i \in DOMAIN all : all[i].id \in ClosedUpTo(payloads, Len(payloads)),
    hasNext |-> \A k \in DOMAIN payloads : payloads[k].hasNext = (k < Len(payloads))]

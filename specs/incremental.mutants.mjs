@@ -192,14 +192,26 @@ const mutants = [
   },
   {
     name: "a fragment can't fail before the object its data goes in has come",
-    find: "                         : path \\in {<<>>} \\cup DOMAIN x.O}",
-    replace: "                         : path \\in ObjectPaths(data, <<>>)}",
+    find: "GroupResult(x, g.path, g.unit) : g \\in GroupsOf(x, fragment)}",
+    replace: "GroupResult(x, g.path, g.unit) : g \\in {h \\in GroupsOf(x, fragment) : h.path \\in ObjectPaths(data, <<>>)}}",
     property: "ExecutionPlansHold",
   },
   {
     name: "a fragment can't fail at an object the client never gets",
-    find: "                         : path \\in {<<>>} \\cup DOMAIN x.O}",
-    replace: "                         : path \\in ObjectPaths(final, <<>>)}",
+    find: "GroupResult(x, g.path, g.unit) : g \\in GroupsOf(x, fragment)}",
+    replace: "GroupResult(x, g.path, g.unit) : g \\in {h \\in GroupsOf(x, fragment) : h.path \\in ObjectPaths(final, <<>>)}}",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "of two fragments that share a failed group, one may complete without errors",
+    find: "~Contradicts(X(k), notice, completion, other)",
+    replace: "TRUE",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "errors of a completion notice that can't be read are judged all the same",
+    find: "Unread(completion) == completion.failed /\\ completion.errors = <<>>",
+    replace: "Unread(completion) == FALSE",
     property: "ExecutionPlansHold",
   },
   {

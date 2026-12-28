@@ -170,6 +170,12 @@ BothFail == SubSeq(LateSettles, 1, 3) \o <<S(MP \o <<"bio">>, Out("error")), S(M
 HandleNulled == IncE("0", <<>>, Obj(<<E("profile", Null)>>), <<MP \o <<"handle">>>>)
 M11 == <<SharedInitial, Update(<<>>, <<>>, <<BioFailed("1"), BioFailed("2")>>, 4), Last(Update(<<>>, <<HandleNulled>>, <<Done("0")>>, 5))>>
 M12 == <<SharedInitial, Last(Update(<<>>, <<HandleNulled>>, <<Done("0"), BioFailed("1"), BioFailed("2")>>, 5))>>
+\* Shared reports the failure of the group it has with Bio, which has none.
+M13 == <<SharedInitial, Update(<<>>, <<>>, <<Done("1"), BioFailed("2")>>, 4), Last(Update(<<>>, <<HandleNulled>>, <<Done("0")>>, 5))>>
+M14 == <<SharedInitial, Update(<<>>, <<>>, <<BioFailed("2")>>, 4), Last(Update(<<>>, <<HandleNulled>>, <<Done("0"), Done("1")>>, 5))>>
+\* Errors that can't be read are given as none: what they say isn't judged,
+\* and the other notices are.
+M15(bio) == <<SharedInitial, Last(Update(<<>>, <<Handle>>, <<Done("0"), bio, Failed("2", <<>>)>>, 5))>>
 ProfileNull == <<S(Me, Object("User")), S(MP, Out("null")), S(<<"me", "name">>, Out("leaf"))>>
 B7 == <<Initial(MeObj(<<E("profile", Null)>>), <<Notice("0", Me, "Outer")>>, 2),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0")>>, 3))>>
@@ -414,6 +420,10 @@ ExecutionPlansHold == ~done =>
   /\ Fails("deferLateShared", SharedFails, M10) = {"completedMatches"} \* M10 completedMatches: of two fragments that share a failed group, one completed without errors
   /\ Fails("deferLateShared", BothFail, M11) = {} \* M11 a failure told before the object it is under was nulled
   /\ Fails("deferLateShared", BothFail, M12) = {} \* M12 both in one result
+  /\ Fails("deferLateShared", BothFail, M13) = {"completedMatches"} \* M13 completedMatches: one fragment reports the failed group, the other completes without errors
+  /\ Fails("deferLateShared", BothFail, M14) = {"completedMatches"} \* M14 completedMatches: so too once the object was nulled
+  /\ Fails("deferLateShared", SharedFails, M15(BioFailed("1"))) = {} \* M15 errors that can't be read
+  /\ Fails("deferLateShared", SharedFails, M15(Done("1"))) = {"completedMatches"} \* M15 completedMatches: bio never came, whatever Shared's errors say
   /\ Fails("deferPaths", PathsSettles, D1) = {} \* D1 longest path
   /\ Fails("deferPaths", PathsSettles, D2) = {"incrementalOwner"} \* D2 incrementalOwner (shorter path)
   /\ Fails("deferSpreads", SpreadsSettles, K1) = {} \* K1 spreads
