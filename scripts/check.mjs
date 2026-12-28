@@ -152,11 +152,29 @@ const modules = readdirSync(specsDir)
 // graph, and one run that checks two takes about as long as two runs. The
 // properties in `separately` each get a run of their own on each piece, and
 // the config's other invariants and properties share one.
+//
+// A property in `implied` gets no run while the property it follows `from`
+// holds: a pass of its own could only repeat that answer. Where `from`
+// fails on a piece, the implied property is checked there too, so the report
+// still says which part broke. `because` lists the lines the implication
+// rests on, as [file, text]; if one is gone, the script stops.
 const SHARDED = {
   "ExecutionConformance.tla": {
     variable: "fixture",
     from: "Execution.tla",
-    separately: ["Refines", "EventuallyResponds"],
+    separately: ["Refines"],
+    implied: {
+      // Refines is the contract's Spec, and <>sent is a conjunct of it.
+      EventuallyResponds: {
+        from: "Refines",
+        because: [
+          ["ExecutionConformance.tla", "Refines == Contract!Spec\n"],
+          ["ExecutionConformance.tla", "  sent <- sent,\n"],
+          ["ExecutionConformance.tla", "EventuallyResponds == <>sent\n"],
+          ["GraphQLResponse.tla", "Spec == Init /\\ [][Next]_vars /\\ <>sent\n"],
+        ],
+      },
+    },
   },
 };
 
@@ -170,17 +188,26 @@ const shardValues = (module) => {
 
 // The configs each piece of a sharded module is checked with.
 const shardConfigs = (module) => {
-  const { separately } = SHARDED[module];
+  const { separately, implied = {} } = SHARDED[module];
   const text = readFileSync(join(specsDir, module.replace(/\.tla$/, ".cfg")), "utf8");
   const { invariants, properties, rest } = readConfig(text);
-  const unknown = separately.filter((p) => !properties.includes(p));
+  const unknown = [...separately, ...Object.keys(implied)].filter((p) => !properties.includes(p));
   if (unknown.length > 0) throw new Error(`${module}'s config has no property ${unknown.join(", ")}`);
+  for (const [property, { from, because }] of Object.entries(implied)) {
+    if (!separately.includes(from)) throw new Error(`${property} is implied by ${from}, which has no run of its own`);
+    for (const [file, line] of because) {
+      if (!readFileSync(join(specsDir, file), "utf8").includes(line)) {
+        throw new Error(`${file} no longer says "${line.trim()}", which is why ${from} implies ${property}`);
+      }
+    }
+  }
   const spec = rest.map((line) => line.replace(/^SPECIFICATION\s+Spec\s*$/, "SPECIFICATION ShardSpec"));
   if (!spec.includes("SPECIFICATION ShardSpec")) {
     throw new Error(`${module}'s config must say SPECIFICATION Spec to be sharded`);
   }
-  const together = properties.filter((p) => !separately.includes(p));
+  const together = properties.filter((p) => !separately.includes(p) && !implied[p]);
   const config = (label, lines) => ({ label, text: `${[...spec, ...lines].join("\n")}\n` });
+  const alone = (p) => config(p, [`PROPERTY ${p}`]);
   return [
     ...(invariants.length + together.length > 0
       ? [
@@ -190,7 +217,10 @@ const shardConfigs = (module) => {
           ]),
         ]
       : []),
-    ...separately.map((p) => config(p, [`PROPERTY ${p}`])),
+    ...separately.map((p) => ({
+      ...alone(p),
+      ifItFails: Object.keys(implied).filter((q) => implied[q].from === p).map(alone),
+    })),
   ];
 };
 
@@ -340,6 +370,13 @@ const runs = all.filter((r) => (r.kind === "shard" ? r.part : dealt++) % SHARD.c
 const results = await pool(runs, (r) => r.check());
 const done = runs.map((r, index) => ({ ...r, ...results[index] }));
 
+// What a failed property implied is unknown now, so it gets its run.
+const unsettled = done
+  .filter((r) => r.kind === "shard" && !r.ok)
+  .flatMap(({ module, value, config }) => (config.ifItFails ?? []).map((implied) => ({ kind: "shard", module, value, config: implied })));
+const settled = await pool(unsettled, runShard);
+done.push(...unsettled.map((r, index) => ({ ...r, ...settled[index] })));
+
 const label = (file, output) => {
   const count = states(output);
   return `${file}${count ? ` (${count} distinct states)` : ""}`;
@@ -366,6 +403,7 @@ for (const module of selectedModules) {
     failed.length === 0,
     `${module} (${mine.length} runs: ${new Set(mine.map((r) => r.value)).size} values of ${variable}, ` +
       `each property group on its own; ` +
+      Object.entries(SHARDED[module].implied ?? {}).map(([p, { from }]) => `${p} follows from ${from}; `).join("") +
       `${mine
         .filter((r) => r.config.label === mine[0].config.label)
         .reduce((sum, r) => sum + Number((states(r.output) ?? "0").replaceAll(",", "")), 0)
