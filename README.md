@@ -84,6 +84,8 @@ npm run check:mutants        # each differential must catch every bug planted in
 npm run fixtures             # regenerate fixture data after editing fixtures/
 ```
 
+With `TLA_CACHE=<directory>` in the environment, each finished model check's result is kept there, and a check whose modules, config, arguments and tla-ts version are all unchanged takes its result from it. CI does this too. To run everything again there, start the `check` workflow by hand with `fresh`.
+
 [docs/writing-specs.md](docs/writing-specs.md) covers the layout, the mutant format and tla-ts pitfalls.
 
 ## Limits
