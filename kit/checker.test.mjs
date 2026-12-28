@@ -3,12 +3,12 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { checker, runChecker, splitCommand } from "./checker.mjs";
+import { cacheKey, checker, runChecker, splitCommand } from "./checker.mjs";
 
 const module = fileURLToPath(new URL("./checker.mjs", import.meta.url));
 
@@ -100,3 +100,83 @@ test("--checker is taken out of argv and passed on as TLA_CHECKER", () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Two modules and a config, with a counter `Main` steps to `limit` and an
+// invariant that a limit over 3 violates.
+const counter = (dir, limit) => {
+  writeFileSync(join(dir, "Limit.tla"), `---- MODULE Limit ----\nMax == ${limit}\n====\n`);
+  writeFileSync(join(dir, "Unrelated.tla"), "---- MODULE Unrelated ----\n====\n");
+  writeFileSync(
+    join(dir, "Main.tla"),
+    "---- MODULE Main ----\nEXTENDS Integers, Limit\nVARIABLE n\nInit == n = 0\nNext == n' = IF n < Max THEN n + 1 ELSE n\nSmall == n <= 3\n====\n",
+  );
+  writeFileSync(join(dir, "Main.cfg"), "INIT Init\nNEXT Next\nINVARIANT Small\n");
+};
+const withCache = async (use) => {
+  const dir = mkdtempSync(join(tmpdir(), "graphql-tla-checker-"));
+  const cache = mkdtempSync(join(tmpdir(), "graphql-tla-cache-"));
+  const old = process.env.TLA_CACHE;
+  process.env.TLA_CACHE = cache;
+  const entries = () => readdirSync(cache, { recursive: true }).filter((f) => f.endsWith(".json")).sort();
+  try {
+    await withEnv(undefined, () => use({ dir, cache, entries, run: () => runChecker(["-workers", "1", "Main.tla"], { cwd: dir }) }));
+  } finally {
+    if (old === undefined) delete process.env.TLA_CACHE;
+    else process.env.TLA_CACHE = old;
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(cache, { recursive: true, force: true });
+  }
+};
+
+test("TLA_CACHE keeps passes and violations, and answers the same run from them", () =>
+  withCache(async ({ dir, cache, entries, run }) => {
+    for (const [limit, status] of [[2, 0], [5, 12]]) {
+      counter(dir, limit);
+      const before = entries();
+      const first = await run();
+      assert.equal(first.status, status, first.output);
+      const [added] = entries().filter((e) => !before.includes(e));
+      assert.ok(added, "the result is kept");
+      // Marks the entry, to see that the second answer comes from it.
+      const path = join(cache, added);
+      writeFileSync(path, JSON.stringify({ ...first, output: `${first.output}from the cache` }));
+      const second = await run();
+      assert.equal(second.status, status);
+      assert.match(second.output, /from the cache$/);
+    }
+  }));
+
+test("TLA_CACHE runs again when a reachable module, the config, the arguments or the stack change, and not for others", () =>
+  withCache(async ({ dir }) => {
+    counter(dir, 2);
+    const args = ["-workers", "1", "Main.tla"];
+    const key = cacheKey(args, { cwd: dir });
+    assert.match(key, /^[0-9a-f]{64}$/);
+    writeFileSync(join(dir, "Unrelated.tla"), "---- MODULE Unrelated ----\nX == 1\n====\n");
+    assert.equal(cacheKey(args, { cwd: dir }), key);
+    assert.notEqual(cacheKey(args, { cwd: dir, stack: "large" }), key);
+    assert.notEqual(cacheKey(["-workers", "2", "Main.tla"], { cwd: dir }), key);
+    writeFileSync(join(dir, "Limit.tla"), "---- MODULE Limit ----\nMax == 3\n====\n");
+    const edited = cacheKey(args, { cwd: dir });
+    assert.notEqual(edited, key);
+    writeFileSync(join(dir, "Main.cfg"), "INIT Init\nNEXT Next\n");
+    assert.notEqual(cacheKey(args, { cwd: dir }), edited);
+  }));
+
+test("TLA_CACHE keeps nothing of a run that failed, was edited under, or used another checker", () =>
+  withCache(async ({ dir, entries, run }) => {
+    counter(dir, 2);
+    writeFileSync(join(dir, "Limit.tla"), "---- MODULE Limit ----\nMax ==\n====\n");
+    assert.notEqual((await run()).status, 0);
+    assert.deepEqual(entries(), []);
+    counter(dir, 2);
+    const running = run();
+    writeFileSync(join(dir, "Limit.tla"), "---- MODULE Limit ----\nMax == 1\n====\n");
+    await running;
+    assert.deepEqual(entries(), []);
+    await withEnv(fake(dir), async () => {
+      assert.equal(cacheKey(["Main.tla"], { cwd: dir }), undefined);
+      await run();
+    });
+    assert.deepEqual(entries(), []);
+  }));
