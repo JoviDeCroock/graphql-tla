@@ -152,3 +152,5 @@ jobs:
           name: checked-${{ needs.changes.outputs.tree }}
           path: checked.txt
           retention-days: 30
+          # A re-run of the same run may find its own.
+          overwrite: true
