@@ -72,7 +72,7 @@ On graphql-js 17 the kit tries every combination of resolver outcomes in two set
 
 `Incremental.tla` states the proposal over the fixtures, as `Reference.tla` states September 2026. The proposal lets a service ignore any `@defer` or `@stream` and doesn't say when results are sent, so the module doesn't compute a stream. It says whether one is allowed: it reads what the service acted on off the stream's pending notices, works out what the initial result, each execution group and each streamed item must then be, and checks every result against that, with the resolvers that had settled when it was sent. `StreamClauses` has 16 named clauses.
 
-`IncrementalVectors.tla` holds 114 streams with the exact clauses each breaks, the proposal's two examples among them. The kit grades an implementation's streams with the same clauses ([conformance.md](conformance.md#incremental-delivery)), and [incremental-delivery.md](incremental-delivery.md) lists the readings and the gaps in the proposal's text.
+`IncrementalVectors.tla` holds 115 streams with the exact clauses each breaks, the proposal's two examples among them. The kit grades an implementation's streams with the same clauses ([conformance.md](conformance.md#incremental-delivery)), and [incremental-delivery.md](incremental-delivery.md) lists the readings and the gaps in the proposal's text.
 
 The executor in `specs/execution.ts` ignores both directives, which a service may do, so it doesn't run the 19 fixtures that use them. `IncrementalIgnored.tla` checks what that rests on, for all 51 fixtures and every set of outcomes their resolvers may have produced (10,295 of them): with neither directive acted on, `Incremental.tla` completes to exactly `Reference!ExecuteQuery`.
 
