@@ -22,8 +22,7 @@ jobs:
   # on the same files: a merge gives main the tree its pull request was checked
   # with, unless main moved in between. Otherwise what the change can affect: a
   # pull request is compared with its base, a push to main with the commit main
-  # was at. A re-run checks everything, and so would a
-  # run started by hand.
+  # was at. A re-run checks everything, and so does a run started by hand.
   changes:
     runs-on: ubuntu-latest
     permissions:
@@ -141,7 +140,27 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run check:fixtures
+      # As in the check job.
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.fresh }}
+        with:
+          path: .tla-cache
+          key: tla-graphql-js-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: tla-graphql-js-
       - run: npm run check:graphql-js
+        env:
+          TLA_CACHE: ${{ github.workspace }}/.tla-cache
+      - name: Model checks taken from an earlier run
+        if: always()
+        run: |
+          mkdir -p .tla-cache
+          find .tla-cache -type f -mtime +7 -delete
+          echo "$(find .tla-cache -type f -name '*.json' | wc -l) results kept, $(du -sh .tla-cache | cut -f1)"
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .tla-cache
+          key: tla-graphql-js-${{ github.run_id }}-${{ github.run_attempt }}
 
   website:
     runs-on: ubuntu-latest
