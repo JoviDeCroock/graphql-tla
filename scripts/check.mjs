@@ -155,34 +155,12 @@ const modules = readdirSync(specsDir)
 // is a module that EXTENDS the original, with SPECIFICATION
 // Spec /\ variable = value.
 //
-// tla-ts checks each temporal property in a pass of its own over the state
-// graph, and one run that checks two takes about as long as two runs. The
-// properties in `separately` each get a run of their own on each piece, and
-// the config's other invariants and properties share one.
-//
-// A property in `implied` gets no run while the property it follows `from`
-// holds: a pass of its own could only repeat that answer. Where `from`
-// fails on a piece, the implied property is checked there too, so the report
-// still says which part broke. `because` lists the lines the implication
-// rests on, as [file, text]; if one is gone, the script stops.
+// Each piece is checked in one run, with every invariant and property of the
+// config: tla-ts evaluates them all on one state graph, and building that
+// graph is a large part of a run. A piece that fails is checked again with
+// each of them alone, so the report names every one that broke.
 const SHARDED = {
-  "ExecutionConformance.tla": {
-    variable: "fixture",
-    from: "Execution.tla",
-    separately: ["Refines"],
-    implied: {
-      // Refines is the contract's Spec, and <>sent is a conjunct of it.
-      EventuallyResponds: {
-        from: "Refines",
-        because: [
-          ["ExecutionConformance.tla", "Refines == Contract!Spec\n"],
-          ["ExecutionConformance.tla", "  sent <- sent,\n"],
-          ["ExecutionConformance.tla", "EventuallyResponds == <>sent\n"],
-          ["GraphQLResponse.tla", "Spec == Init /\\ [][Next]_vars /\\ <>sent\n"],
-        ],
-      },
-    },
-  },
+  "ExecutionConformance.tla": { variable: "fixture", from: "Execution.tla" },
 };
 
 const shardValues = (module) => {
@@ -193,45 +171,16 @@ const shardValues = (module) => {
   return [...set.matchAll(/"([^"]*)"/g)].map((m) => m[1]);
 };
 
-// The configs each piece of a sharded module is checked with.
-const shardConfigs = (module) => {
-  const { separately, implied = {} } = SHARDED[module];
+// The config a piece of a sharded module is checked with: the module's own, or
+// with only one of its properties.
+const shardConfig = (module, property) => {
   const text = readFileSync(join(specsDir, module.replace(/\.tla$/, ".cfg")), "utf8");
-  const { invariants, properties, rest } = readConfig(text);
-  const unknown = [...separately, ...Object.keys(implied)].filter((p) => !properties.includes(p));
-  if (unknown.length > 0) throw new Error(`${module}'s config has no property ${unknown.join(", ")}`);
-  for (const [property, { from, because }] of Object.entries(implied)) {
-    if (!separately.includes(from)) throw new Error(`${property} is implied by ${from}, which has no run of its own`);
-    for (const [file, line] of because) {
-      if (!readFileSync(join(specsDir, file), "utf8").includes(line)) {
-        throw new Error(`${file} no longer says "${line.trim()}", which is why ${from} implies ${property}`);
-      }
-    }
-  }
-  const spec = rest.map((line) => line.replace(/^SPECIFICATION\s+Spec\s*$/, "SPECIFICATION ShardSpec"));
-  if (!spec.includes("SPECIFICATION ShardSpec")) {
-    throw new Error(`${module}'s config must say SPECIFICATION Spec to be sharded`);
-  }
-  const together = properties.filter((p) => !separately.includes(p) && !implied[p]);
-  const config = (label, lines) => ({ label, text: `${[...spec, ...lines].join("\n")}\n` });
-  const alone = (p) => config(p, [`PROPERTY ${p}`]);
-  return [
-    ...(invariants.length + together.length > 0
-      ? [
-          config([...invariants, ...together].join(", "), [
-            ...(invariants.length > 0 ? [`INVARIANTS ${invariants.join(" ")}`] : []),
-            ...(together.length > 0 ? [`PROPERTIES ${together.join(" ")}`] : []),
-          ]),
-        ]
-      : []),
-    ...separately.map((p) => ({
-      ...alone(p),
-      ifItFails: Object.keys(implied).filter((q) => implied[q].from === p).map(alone),
-    })),
-  ];
+  const sharded = text.replace(/^SPECIFICATION\s+Spec\s*$/m, "SPECIFICATION ShardSpec");
+  if (sharded === text) throw new Error(`${module}'s config must say SPECIFICATION Spec to be sharded`);
+  return property === undefined ? sharded : `${onlyProperty(sharded, property)}\n`;
 };
 
-const runShard = async ({ module, value, config }) => {
+const runShard = async ({ module, value, property }) => {
   const dir = mkdtempSync(join(tmpdir(), "graphql-tla-"));
   try {
     cpSync(specsDir, dir, { recursive: true });
@@ -240,7 +189,7 @@ const runShard = async ({ module, value, config }) => {
       `---- MODULE Shard ----\nEXTENDS ${module.replace(/\.tla$/, "")}\n` +
         `ShardSpec == Spec /\\ ${SHARDED[module].variable} = ${JSON.stringify(value)}\n====\n`,
     );
-    writeFileSync(join(dir, "Shard.cfg"), config.text);
+    writeFileSync(join(dir, "Shard.cfg"), shardConfig(module, property));
     const { status, output } = await run(["-workers", "1", "Shard.tla"], dir);
     // A value Init can't pick would give no states, and pass having checked
     // nothing.
@@ -317,21 +266,14 @@ const checkModule = async (file) => {
 // are the longest runs, and the mutants fill the lanes around them.
 //
 // With --shard k/n, only the kth of n parts is done here. Runs are dealt
-// round-robin, except a sharded module's pieces: the piece for the ith value
-// and the jth group of properties goes to part (i + j) mod n. Dealing them
-// round-robin would give a part the same group for every value whenever n
-// divides the number of groups, and one group (Refines, say) costs several
-// times another.
+// round-robin.
 
 const selectedEntries = entries.filter(matches);
 const selectedModules = modules.filter(matches);
 const selectedMutants = mutants.filter((m) => matches(m.source) || matches(m.checked));
 const shards = selectedModules
   .filter((module) => SHARDED[module])
-  .flatMap((module) => {
-    const configs = shardConfigs(module);
-    return shardValues(module).flatMap((value, i) => configs.map((config, j) => ({ module, value, config, part: i + j })));
-  });
+  .flatMap((module) => shardValues(module).map((value) => ({ module, value })));
 
 // Checking a .ts spec makes tla-ts write its .tla and .cfg into specs/,
 // which the shards and mutants copy while they run. So each one is written
@@ -371,18 +313,20 @@ if (filter && all.length === 0) {
   console.error(`nothing matches ${JSON.stringify(filter)}`);
   process.exit(2);
 }
-let dealt = 0;
-const runs = all.filter((r) => (r.kind === "shard" ? r.part : dealt++) % SHARD.count === SHARD.index - 1);
+const runs = all.filter((_, i) => i % SHARD.count === SHARD.index - 1);
 
 const results = await pool(runs, (r) => r.check());
 const done = runs.map((r, index) => ({ ...r, ...results[index] }));
 
-// What a failed property implied is unknown now, so it gets its run.
-const unsettled = done
+// Which properties a failed piece breaks.
+const broken = done
   .filter((r) => r.kind === "shard" && !r.ok)
-  .flatMap(({ module, value, config }) => (config.ifItFails ?? []).map((implied) => ({ kind: "shard", module, value, config: implied })));
-const settled = await pool(unsettled, runShard);
-done.push(...unsettled.map((r, index) => ({ ...r, ...settled[index] })));
+  .flatMap(({ module, value }) => {
+    const { invariants, properties } = readConfig(shardConfig(module));
+    return [...invariants, ...properties].map((property) => ({ module, value, property }));
+  });
+const alone = await pool(broken, runShard);
+const failedAlone = broken.map((r, index) => ({ ...r, ...alone[index] })).filter((r) => !r.ok);
 
 const label = (file, output) => {
   const count = states(output);
@@ -408,14 +352,14 @@ for (const module of selectedModules) {
   const failed = mine.filter((r) => !r.ok);
   report(
     failed.length === 0,
-    `${module} (${mine.length} runs: ${new Set(mine.map((r) => r.value)).size} values of ${variable}, ` +
-      `each property group on its own; ` +
-      Object.entries(SHARDED[module].implied ?? {}).map(([p, { from }]) => `${p} follows from ${from}; `).join("") +
-      `${mine
-        .filter((r) => r.config.label === mine[0].config.label)
-        .reduce((sum, r) => sum + Number((states(r.output) ?? "0").replaceAll(",", "")), 0)
-        .toLocaleString("en-US")} distinct states for [${mine[0].config.label}])`,
-    failed.map((r) => `${variable} = "${r.value}" [${r.config.label}]: ${firstError(r.output)}`).join("\n    "),
+    `${module} (${mine.length} values of ${variable}, ` +
+      `${mine.reduce((sum, r) => sum + Number((states(r.output) ?? "0").replaceAll(",", "")), 0).toLocaleString("en-US")} distinct states)`,
+    failed
+      .flatMap((r) => {
+        const names = failedAlone.filter((x) => x.module === module && x.value === r.value);
+        return (names.length > 0 ? names : [r]).map((x) => `${variable} = "${r.value}"${x.property ? ` [${x.property}]` : ""}: ${firstError(x.output)}`);
+      })
+      .join("\n    "),
   );
 }
 
