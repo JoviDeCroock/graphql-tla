@@ -53,6 +53,12 @@
 (* Not here: @defer and @stream in a mutation or a subscription, an        *)
 (* initialCount below 0, a source of items that fails or never ends, and   *)
 (* a client that cancels. The fixtures have none of these.                 *)
+(*                                                                         *)
+(* A payload's framing is taken as read: that an update has no data or     *)
+(* errors of its own, that the initial result has pending notices, and     *)
+(* the entries and types §7 gives each map. A payload here has a place for *)
+(* no more than that, and whoever builds one checks it first: the kit does *)
+(* (incrementalFormat in kit/execution/check.mjs).                         *)
 (***************************************************************************)
 EXTENDS Reference
 
@@ -676,6 +682,14 @@ ItemsEntry(x, data, notices, entry) ==
 EntryView(x, data, notices, entry) ==
   IF entry.items THEN ItemsEntry(x, data, notices, entry) ELSE ObjectEntry(x, data, notices, entry)
 
+\* Whether every execution group of a deferred fragment, at every object of
+\* the data at the end of the stream (`last` and `final`), is in `now`.
+FragmentIsDelivered(last, final, now, notice) ==
+  LET fragment == Deferred(notice.label, notice.path)
+  IN \A path \in ObjectPaths(final, <<>>) :
+       \A unit \in {u \in GroupsAt(last, path) : fragment \in FragmentsOf(u)} :
+         GroupKeys(last, path, unit) \subseteq KeysOf(JsonAt(now, path))
+
 \* An incremental completion notice against the plan, with the client's
 \* data once it has read the payload the notice is in.
 \*
@@ -684,9 +698,11 @@ EntryView(x, data, notices, entry) ==
 \* result in which this incremental completion notice appears", or before
 \* it. For a deferred fragment that is every execution group it is in, at
 \* every object the client has; for a stream, every item of the list.
-\* StreamClauses asks it again of the data at the end of the stream: a
-\* group of the fragment at an object that came after the notice was its
-\* data too, and nothing can bring it once the notice is completed.
+\* An object may also come after the notice, and the groups of the fragment
+\* there were its data too. So the groups are those at every object of the
+\* data at the end of the stream (`last` and `final`), and each must be in
+\* the client's data when it reads the notice: also a group that another
+\* fragment shares and delivers later, under its own id.
 \*
 \* With errors: "the delivery of the data from the associated incremental
 \* pending notice has failed, due to an execution error propagating to a
@@ -695,7 +711,7 @@ EntryView(x, data, notices, entry) ==
 \* item of the list or one after it did, the errors were raised in what
 \* failed, and one of them is a cause. Not necessarily every one:
 \* Reference.tla's nullsExplained is as strict about a null.
-CompletionHolds(x, data, notice, completion, isStream) ==
+CompletionHolds(x, data, last, final, notice, completion, isStream) ==
   IF isStream
   THEN
     LET path == notice.path
@@ -715,7 +731,7 @@ CompletionHolds(x, data, notice, completion, isStream) ==
     IN IF completion.failed
        THEN /\ \E r \in failures : \E i \in DOMAIN completion.errors : completion.errors[i] \in r.cause
             /\ ErrorsWereRaised(completion.errors, failures)
-       ELSE \A g \in groups : GroupKeys(x, g.path, g.unit) \subseteq KeysOf(JsonAt(data, g.path))
+       ELSE FragmentIsDelivered(last, final, data, notice)
 
 \* A stream of payloads is valid for a fixture and the resolvers that
 \* settled along the way. Each clause is named, as in Reference!Clauses,
@@ -762,8 +778,8 @@ CompletionHolds(x, data, notice, completion, isStream) ==
 \*                      notice of its payload or an earlier one, and each
 \*                      id is completed once.
 \*   completedMatches   a completion notice without errors comes when all
-\*                      the data is with the client, and none of the
-\*                      fragment's is missing at the end; one with errors
+\*                      the data is with the client, the fragment's data at
+\*                      objects that come later included; one with errors
 \*                      comes when it failed, with an error that failed it
 \*                      (CompletionHolds).
 \*   pendingCompleted   every pending notice is completed by the end. No
@@ -853,9 +869,9 @@ StreamClauses(fx, settles, payloads) ==
        HasNotice(notices(k), completion.id) =>
          LET notice == NoticeOf(notices(k), completion.id) IN
          (isStream(k, notice) \/ isDefer(k, notice)) =>
-           /\ CompletionHolds(X(k), DataAfter(payloads, k), notice, completion, isStream(k, notice))
-           /\ (~completion.failed /\ ~isStream(k, notice)) =>
-                CompletionHolds(X(Len(payloads)), DataAfter(payloads, Len(payloads)), notice, completion, FALSE),
+           CompletionHolds(X(k), DataAfter(payloads, k),
+                           X(Len(payloads)), DataAfter(payloads, Len(payloads)),
+                           notice, completion, isStream(k, notice)),
    pendingCompleted |->
      \A i \in DOMAIN all : all[i].id \in ClosedUpTo(payloads, Len(payloads)),
    hasNext |-> \A k \in DOMAIN payloads : payloads[k].hasNext = (k < Len(payloads))]

@@ -162,33 +162,38 @@ const mutants = [
   // Completion notices.
   {
     name: "a fragment may be completed with errors though nothing failed",
-    find: "       THEN /\\ \\E r \\in failures : \\E i \\in DOMAIN completion.errors : completion.errors[i] \\in r.cause\n            /\\ ErrorsWereRaised(completion.errors, failures)\n       ELSE \\A g \\in groups",
-    replace: "       THEN TRUE\n       ELSE \\A g \\in groups",
+    find: "       THEN /\\ \\E r \\in failures : \\E i \\in DOMAIN completion.errors : completion.errors[i] \\in r.cause\n            /\\ ErrorsWereRaised(completion.errors, failures)\n       ELSE FragmentIsDelivered",
+    replace: "       THEN TRUE\n       ELSE FragmentIsDelivered",
     property: "DeferredFragmentsHold",
   },
   {
     name: "a fragment may be completed before all its data is with the client",
-    find: "       ELSE \\A g \\in groups : GroupKeys(x, g.path, g.unit) \\subseteq KeysOf(JsonAt(data, g.path))",
+    find: "       ELSE FragmentIsDelivered(last, final, data, notice)",
     replace: "       ELSE TRUE",
     property: "DeferredFragmentsHold",
   },
   {
     name: "a fragment is complete once the fields at its own position are there, whatever it adds deeper",
-    find: "                         : path \\in ObjectPaths(data, <<>>)}",
-    replace: "                         : path \\in {notice.path}}",
+    find: "  IN \\A path \\in ObjectPaths(final, <<>>) :",
+    replace: "  IN \\A path \\in {notice.path} :",
     property: "ExecutionPlansHold",
   },
   {
     name: "of two fragments that share a failed group, one may be completed without errors",
-    find: "       ELSE \\A g \\in groups : GroupKeys(x, g.path, g.unit) \\subseteq KeysOf(JsonAt(data, g.path))",
-    replace:
-      "       ELSE \\A g \\in {h \\in groups : FragmentsOf(h.unit) = {fragment}} : GroupKeys(x, g.path, g.unit) \\subseteq KeysOf(JsonAt(data, g.path))",
+    find: "       \\A unit \\in {u \\in GroupsAt(last, path) : fragment \\in FragmentsOf(u)} :",
+    replace: "       \\A unit \\in {u \\in GroupsAt(last, path) : FragmentsOf(u) = {fragment}} :",
     property: "ExecutionPlansHold",
   },
   {
     name: "a fragment completed before an object of its data came owes nothing there",
-    find: "           /\\ (~completion.failed /\\ ~isStream(k, notice)) =>\n                CompletionHolds(X(Len(payloads)), DataAfter(payloads, Len(payloads)), notice, completion, FALSE),",
-    replace: "           /\\ TRUE,",
+    find: "  IN \\A path \\in ObjectPaths(final, <<>>) :",
+    replace: "  IN \\A path \\in ObjectPaths(now, <<>>) :",
+    property: "ExecutionPlansHold",
+  },
+  {
+    name: "a fragment may be completed before its data, if another fragment that shares it brings it later",
+    find: "         GroupKeys(last, path, unit) \\subseteq KeysOf(JsonAt(now, path))",
+    replace: "         GroupKeys(last, path, unit) \\subseteq KeysOf(JsonAt(final, path))",
     property: "ExecutionPlansHold",
   },
   {

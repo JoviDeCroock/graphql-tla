@@ -151,6 +151,15 @@ M1 == <<LateInitial, Update(<<>>, <<Handle>>, <<Done("0")>>, 4),
 M2 == <<LateInitial, Update(<<>>, <<>>, <<Done("1")>>, 2), Last(Update(<<>>, <<Handle>>, <<Done("0")>>, 5))>>
 M3 == <<LateInitial, Last(Update(<<>>, <<Handle, Inc("1", <<"profile">>, Obj(<<E("bio", Leaf)>>))>>, <<Done("0"), Done("1")>>, 5))>>
 M4 == <<LateInitial, Last(Update(<<>>, <<Inc("1", <<"profile">>, Obj(<<E("bio", Leaf)>>)), Handle>>, <<Done("0"), Done("1")>>, 5))>>
+\* deferLateShared: `Bio` and `Shared` share the group with `bio`.
+SharedInitial ==
+  Initial(MeObj(<<E("id", Leaf)>>), <<Notice("0", Me, "Handle"), Notice("1", Me, "Bio"), Notice("2", Me, "Shared")>>, 2)
+SharedBio == Inc("2", <<"profile">>, Obj(<<E("bio", Leaf)>>))
+M5 == <<SharedInitial, Update(<<>>, <<Handle>>, <<Done("0")>>, 4), Last(Update(<<>>, <<SharedBio>>, <<Done("1"), Done("2")>>, 5))>>
+M6 == <<SharedInitial, Update(<<>>, <<>>, <<Done("1")>>, 2), Update(<<>>, <<Handle>>, <<Done("0")>>, 4),
+        Last(Update(<<>>, <<SharedBio>>, <<Done("2")>>, 5))>>
+M7 == <<SharedInitial, Update(<<>>, <<Handle>>, <<Done("0"), Done("1")>>, 4), Last(Update(<<>>, <<SharedBio>>, <<Done("2")>>, 5))>>
+M8 == <<SharedInitial, Update(<<>>, <<Handle, SharedBio>>, <<Done("0"), Done("2")>>, 5), Last(Update(<<>>, <<>>, <<Done("1")>>, 5))>>
 ProfileNull == <<S(Me, Object("User")), S(MP, Out("null")), S(<<"me", "name">>, Out("leaf"))>>
 B7 == <<Initial(MeObj(<<E("profile", Null)>>), <<Notice("0", Me, "Outer")>>, 2),
         Last(Update(<<>>, <<Inc("0", <<>>, Obj(<<E("name", Leaf)>>))>>, <<Done("0")>>, 3))>>
@@ -386,6 +395,10 @@ ExecutionPlansHold == ~done =>
   /\ Fails("deferLate", LateSettles, M2) = {"completedMatches"} \* M2 completedMatches: completed before that object came, and bio never sent
   /\ Fails("deferLate", LateSettles, M3) = {} \* M3 both in one result
   /\ Fails("deferLate", LateSettles, M4) = {"dataMatches", "completedMatches"} \* M4 dataMatches: bio before the object it goes in, so the client never has it
+  /\ Fails("deferLateShared", LateSettles, M5) = {} \* M5 a group two fragments share, under an object a third brings
+  /\ Fails("deferLateShared", LateSettles, M6) = {"completedMatches"} \* M6 completedMatches: Bio completed before that object came, and Shared brings bio later
+  /\ Fails("deferLateShared", LateSettles, M7) = {"completedMatches"} \* M7 completedMatches: Bio completed with the object, before bio
+  /\ Fails("deferLateShared", LateSettles, M8) = {} \* M8 Bio completed after its data came under Shared
   /\ Fails("deferPaths", PathsSettles, D1) = {} \* D1 longest path
   /\ Fails("deferPaths", PathsSettles, D2) = {"incrementalOwner"} \* D2 incrementalOwner (shorter path)
   /\ Fails("deferSpreads", SpreadsSettles, K1) = {} \* K1 spreads

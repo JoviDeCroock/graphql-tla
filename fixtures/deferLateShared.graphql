@@ -1,0 +1,43 @@
+# Outside every release: @defer (graphql-spec#1110), deferLate with a third
+# fragment. `Bio` and `Shared` are both deferred inside `Handle`, at `me`,
+# and select the same `profile { bio }`: one execution group, in both, whose
+# data comes once, under either id, after `Handle` brings `profile`. So
+# `Bio` isn't complete until `bio` is with the client, also when `Shared`'s
+# id brings it. The fixture cites no section, and the kit reports its
+# failures under the informational incrementalDefer check.
+# maxListLength: 0
+
+type Query {
+  me: User
+}
+
+type User {
+  id: ID
+  profile: Profile
+}
+
+type Profile {
+  handle: String
+  bio: String
+}
+
+query {
+  me {
+    id
+    ... @defer(label: "Handle") {
+      profile {
+        handle
+      }
+      ... @defer(label: "Bio") {
+        profile {
+          bio
+        }
+      }
+      ... @defer(label: "Shared") {
+        profile {
+          bio
+        }
+      }
+    }
+  }
+}
