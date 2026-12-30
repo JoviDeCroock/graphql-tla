@@ -13,6 +13,17 @@ Execution is where an executable reference earns its keep. One query has many co
 
 The kit grades the [September 2026 edition](https://spec.graphql.org/September2026/) and labels anything that relies on a rule newer than October 2021 ("since September 2025", "new in September 2026"), so implementations of older editions can tell those failures apart.
 
+## Can a subscription deliver a result after you cancel it?
+
+Try it from a checkout with Node 22+. The [example](scripts/repro/subscription-cancel.mjs) pauses the second event's resolver, calls `return()` on the subscription, then lets the resolver finish.
+
+```shell
+npm ci
+node scripts/repro/subscription-cancel.mjs
+```
+
+In graphql-js 17.1.0, the pending `next()` delivers event 2 **after the source is cancelled but before `return()` resolves**. The kit grades this as a SHOULD because the September 2026 spec leaves the fate of an event already executing unclear. [Run the same scenario through the kit](docs/graphql-js.md#replay-a-subscription-cancellation) or [see the recorded trace](conformance/graphql-js-17.md#execution-finding-1).
+
 ## Checking your implementation
 
 The kit is on npm as `@0no-co/graphql-tla` (Node 22+):

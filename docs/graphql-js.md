@@ -11,6 +11,20 @@ graphql-js 16.15.0 and 17.1.0 are the references' oracle (see [references.md](re
 - **Coordinate:** both pass every check.
 - **Fragment arguments** (17 with `experimentalFragmentArguments`, informational): agrees on every parse and coerce vector, and on 587 of 605 validate vectors ([fragment-arguments.md](fragment-arguments.md)).
 
+## Replay a subscription cancellation
+
+The [standalone example](../scripts/repro/subscription-cancel.mjs) calls graphql-js directly. To compare it with the kit, run this from a checkout after `npm ci`:
+
+```shell
+node kit/cli.mjs run execution --adapter "node adapters/graphql-js/adapter.mjs --graphql 17" --fixtures subscription --no-exhaustive --random 0
+```
+
+The [stream scenarios](conformance.md#subscription-streams) still run with zero random runs. Look for `cancelled while an event executes`. The client has already asked for the second result when it cancels. The source stops, the pending request receives its result, then the response stream completes. No third event is needed.
+
+The kit runs that scenario twice on this fixture, so the warning covers two cases. The [full report](../conformance/graphql-js-17.md#execution-finding-1) includes two more from `subscriptionAlias`. The command exits successfully unless you add `--strict`, which also fails on SHOULD findings.
+
+[§6.2.3.2](https://spec.graphql.org/September2026/#sec-Subscription.Response-Stream) calls for cancelling the source and completing the response stream. It leaves open what to do with work already in progress, hence the kit's SHOULD grade for `nothingAfterCancel`. When comparing adapters, check where each one [pauses the event](conformance.md#subscription-streams). Some can only pause the request for the next event, before execution starts.
+
 ## Outside the kit's fixtures
 
 Reading and running graphql-js while writing the specs turned up:
